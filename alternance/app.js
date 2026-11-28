@@ -144,7 +144,6 @@
     S.profil = p; save();
     if (changed) R.data = null;
     tab(S.cvMode ? "recherche" : "cv", true);
-    if (!S.compte && !S.sansCompte) setTimeout(ouvreCompte, 900);
   });
 
   /* ---------- recherche ---------- */
