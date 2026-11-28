@@ -2,7 +2,10 @@
    - Rien de non essentiel n'est lu ni écrit sur l'appareil avant un choix explicite.
    - « Accepter », « Refuser » et « Personnaliser » ont exactement le même poids visuel.
    - Le choix est conservé 6 mois, puis redemandé. Il se modifie à tout moment (lien « Gérer les cookies »).
-   - Seul traceur soumis à consentement : la mesure d'audience interne (stats.js). */
+   - Seul traceur soumis à consentement : la mesure d'audience détaillée (stats.js).
+   - Sans consentement : un simple compteur de pages vues, exempté de consentement (CNIL) :
+     aucun cookie, aucun identifiant, rien de lu ni écrit sur l'appareil, données anonymes
+     servant uniquement aux statistiques de ce site. Opposition possible (page Confidentialité). */
 (function () {
   var KEY = "tw-consent", VERSION = 1, DUREE = 182 * 864e5;
   window.twTrack = window.twTrack || function () {};
@@ -92,7 +95,26 @@
       var a = e.target.closest("[data-cookies]"); if (!a) return; e.preventDefault(); ouvrir(true);
     });
     var c = lire();
+    if (!(c && c.stats)) compteurAnonyme();
     if (c) appliquer(c); else ouvrir(false);
+  }
+  /* Compteur exempté : une page vue, sans identifiant ni stockage. */
+  function compteurAnonyme() {
+    try {
+      if (localStorage.getItem("tw-admin") === "1" || localStorage.getItem("tw-noaudience") === "1") return;
+      if (/^(localhost|127\.|file)/.test(location.hostname || "file") || navigator.webdriver) return;
+      var ref = "", src = "direct", q = new URLSearchParams(location.search);
+      try { if (document.referrer) { var h = new URL(document.referrer).hostname.replace(/^www\./, ""); if (h && h !== location.hostname.replace(/^www\./, "")) ref = h.slice(0, 80); } } catch (e) {}
+      if (q.get("utm_source")) src = q.get("utm_source");
+      else if (/google\./.test(ref)) src = "google"; else if (/bing\.|duckduckgo|qwant|ecosia|yahoo/.test(ref)) src = "autre moteur";
+      else if (/instagram/.test(ref)) src = "instagram"; else if (/facebook|fb\./.test(ref)) src = "facebook";
+      else if (/tiktok/.test(ref)) src = "tiktok"; else if (/linkedin/.test(ref)) src = "linkedin"; else if (ref) src = "autre site";
+      var dev = /iPad|Tablet/i.test(navigator.userAgent) ? "tablette" : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "ordinateur";
+      window.__twVueAnonyme = 1;
+      fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/rest/v1/visites", { method: "POST", keepalive: true,
+        headers: { apikey: "sb_publishable_THAhHaBkdN8wkeFG7BculA_EgfjV6QV", "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ event: "view", page: (location.pathname || "/").slice(0, 120), source: String(src).slice(0, 40), ref: ref, lang: (navigator.language || "fr").slice(0, 2), device: dev, session: null }) }).catch(function () {});
+    } catch (e) {}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

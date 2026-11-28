@@ -25,7 +25,7 @@
         body: JSON.stringify({ event: event, page: (location.pathname || "/").slice(0, 120), source: String(src).slice(0, 40), ref: ref, lang: lang, device: dev, session: ses.slice(0, 24) }) }).catch(function () {});
     } catch (e) {}
   };
-  twTrack("view");
+  if (!window.__twVueAnonyme) twTrack("view");   // déjà comptée par le compteur anonyme si l'accord arrive après
   if (/merci/.test(location.pathname)) twTrack("form");
   // Actions utiles à compter
   document.addEventListener("click", function (e) {
