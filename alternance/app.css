@@ -474,3 +474,15 @@ fieldset{border-color:var(--line);box-shadow:var(--shadow)}
 .parr-link input{flex:1;min-width:0;font-size:13px}
 .parr small{color:var(--muted);font-size:12.5px}
 .of-parr{margin:4px 0 0;font-size:13.5px;color:var(--muted);text-align:center}
+
+/* recherche rapide (accueil) */
+.quick{margin:18px 0 14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.quick-t{margin:0 0 10px;font-weight:600}
+.quick-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.quick select,.quick input{width:100%;min-height:48px;border-radius:12px;padding:0 12px;font:inherit;font-size:16px}
+.quick .btn{min-height:48px;white-space:nowrap}
+.quick-n{display:block;margin-top:8px;opacity:.75}
+.quick .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:640px){.quick-row{grid-template-columns:1fr}}
+.hero .btn-ghost{border-color:rgba(255,255,255,.45);color:#fff}.hero .btn-ghost:hover{background:rgba(255,255,255,.1)}
+.quick select,.quick input{background:#fff;color:#14151F;border:0}

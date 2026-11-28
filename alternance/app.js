@@ -22,6 +22,23 @@
 
   /* ---------- outils ---------- */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  /* Compteur anonyme (sans cookie ni identifiant, exempté de consentement CNIL) */
+  var CNT = (function () {
+    var off = false; try { off = localStorage.getItem("tw-admin") === "1" || localStorage.getItem("tw-noaudience") === "1"; } catch (e) {}
+    if (/^(localhost|127\.|file)/.test(location.hostname || "file") || navigator.webdriver) off = true;
+    var q = new URLSearchParams(location.search), ref = "", src = "direct";
+    try { if (document.referrer) { var h = new URL(document.referrer).hostname.replace(/^www\./, ""); if (h && h !== location.hostname.replace(/^www\./, "")) ref = h.slice(0, 80); } } catch (e) {}
+    if (q.get("utm_source")) src = q.get("utm_source"); else if (q.get("fbclid") || /facebook|fb\./.test(ref)) src = "facebook"; else if (/instagram/.test(ref)) src = "instagram";
+    else if (/google\./.test(ref)) src = "google"; else if (/tiktok/.test(ref)) src = "tiktok"; else if (ref) src = "autre site";
+    var dev = /iPad|Tablet/i.test(navigator.userAgent) ? "tablette" : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "ordinateur";
+    var vu = {};
+    return function (ev) {
+      if (off || (ev !== "view" && vu[ev])) return; vu[ev] = 1;
+      try { fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/rest/v1/visites", { method: "POST", keepalive: true, headers: { apikey: "sb_publishable_THAhHaBkdN8wkeFG7BculA_EgfjV6QV", "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ event: ev, page: "/alternance/", source: String(src).slice(0, 40), ref: ref, lang: "fr", device: dev, session: null }) }).catch(function () {}); } catch (e) {}
+    };
+  })();
+  CNT("view");
   function toast(t) { var el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
   function jours(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); }
   function dateFr(iso) { return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); }
@@ -41,7 +58,7 @@
     $$(".view").forEach(function (v) { v.hidden = v.id !== "v-" + name; });
     if (name === "suivi") renderSuivi();
     if (name === "cv") renderCv();
-    if (name === "recherche" && S.profil && !R.data && !R.loading) search(1);
+    if (name === "recherche" && (S.profil || S.quick) && !R.data && !R.loading) search(1);
     if (focus) { var top = $("#app").getBoundingClientRect().top + scrollY - 70; scrollTo({ top: top, behavior: "smooth" }); }
   }
   $$(".tabs [data-tab]").forEach(function (b) { b.addEventListener("click", function () { tab(b.dataset.tab, true); }); });
@@ -49,6 +66,33 @@
 
   /* ---------- profil ---------- */
   var F = $("#f-profil");
+  /* ---------- recherche rapide depuis l'accueil (sans profil) ---------- */
+  (function () {
+    var qf = $("#quick"); if (!qf) return;
+    var sel = $("#q-secteur");
+    [].forEach.call(F.secteur.options, function (o) { if (o.value && o.value !== "autre") sel.appendChild(new Option(o.textContent, o.value)); });
+    if (S.profil) { sel.value = S.profil.secteur || ""; $("#q-ville").value = S.profil.ville || ""; }
+    qf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var sec = sel.value, vil = $("#q-ville").value.trim();
+      sel.toggleAttribute("aria-invalid", !sec); $("#q-ville").toggleAttribute("aria-invalid", !vil);
+      if (!sec) { toast("Choisis ton domaine"); sel.focus(); return; }
+      if (!vil) { toast("Indique ta ville"); $("#q-ville").focus(); return; }
+      CNT("alt_rapide");
+      if (S.profil) { S.profil.secteur = sec; S.profil.ville = vil; save(); }
+      else { S.quick = { contrat: "alternance", secteur: sec, ville: vil, q: "" }; }
+      try { if (!F.secteur.value) F.secteur.value = sec; if (!F.ville.value) F.ville.value = vil; } catch (x) {}
+      R.data = null; tab("recherche", true); search(1);
+    });
+    /* Sans profil : une action sur une entreprise demande d'abord le profil */
+    $("#r-list").addEventListener("click", function (e) {
+      if (S.profil) return;
+      var b = e.target.closest && e.target.closest("button,a"); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      toast("Remplis ton profil (1 min) pour postuler à cette entreprise");
+      tab("profil", true);
+    }, true);
+  })();
   function fillForm() {
     var p = S.profil || {};
     $$("input,select,textarea", F).forEach(function (el) {
@@ -79,6 +123,7 @@
   $$('input[name="contrat"]', F).forEach(function (r) { r.addEventListener("change", majContrat); });
   F.secteur.addEventListener("change", kw);
   F.addEventListener("submit", function (e) {
+    CNT("alt_profil");
     e.preventDefault();
     var p = {}, bad = [];
     $$("input,select,textarea", F).forEach(function (el) {
@@ -99,6 +144,7 @@
     S.profil = p; save();
     if (changed) R.data = null;
     tab(S.cvMode ? "recherche" : "cv", true);
+    if (!S.compte && !S.sansCompte) setTimeout(ouvreCompte, 900);
   });
 
   /* ---------- recherche ---------- */
@@ -119,7 +165,8 @@
   $$("[data-source]").forEach(function (b) { b.addEventListener("click", function () { S.source = b.dataset.source; save(); majSource(); search(1); }); });
 
   async function search(page) {
-    var p = S.profil; if (!p) { tab("profil"); return; }
+    var p = S.profil || S.quick; if (!p) { tab("profil"); return; }
+    CNT("alt_rech");
     R.loading = true;
     await getInfo();
     var list = $("#r-list");
@@ -582,12 +629,14 @@
       var id = keyOf(x), s = S.suivi[id] || (S.suivi[id] = { e: x, statut: "envoye", date: new Date().toISOString(), textes: {} });
       if (m === "lba") {
         var msg = curDoc === "lettre" ? $("#sh-texte").value : (s.textes && s.textes.lettre) || texteLettre(S.profil, x);
+        CNT("alt_envoi");
         await api("postuler", { recipient_id: x.apply.recipient_id, profil: S.profil, cv: { name: PJ.cv.name, content: await dataUrl(PJ.cv) }, message: $("#sh-texte").value || msg });
         s.via = "lba";
       } else {
         var j = gmailOk() ? S.gmail.v : jetonValide() || await demanderVerif();
         if (!j) throw new Error("Adresse non vérifiée, envoi annulé");
         var rel = $("#sh-auto-rel-cb").checked ? { subject: "Relance – " + $("#sh-objet").value, text: texteRelance(S.profil, x, { date: new Date().toISOString() }, true) } : null;
+        CNT("alt_envoi");
         var d = await api("envoyer", { jeton: j, profil: S.profil, to: $("#sh-to").value.trim(), to_name: nomCourt(x.nom), subject: $("#sh-objet").value, text: corpsMail(), pass: S.pass && S.pass.v,
           attachments: [{ name: PJ.cv.name, content: await dataUrl(PJ.cv) }, { name: PJ.lettre.name, content: await dataUrl(PJ.lettre) }], relance: rel });
         s.via = d.via === "gmail" ? "gmail" : "auto"; s.envoiId = d.id; s.relanceAuto = d.relance_at || null;
@@ -1056,7 +1105,7 @@
     var g = sessionStorage.getItem("tw-alt-login");
     if (g) { sessionStorage.removeItem("tw-alt-login"); try { if (recoit(JSON.parse(g), true)) return; toast("Connecté avec Google ✓"); } catch (e) {} }
     majCompte();
-    if (!S.compte) { if (!S.sansCompte) ouvreCompte(); return; }
+    if (!S.compte) return;   // plus de fenêtre de compte à l'arrivée : proposée après le profil
     api("compte", { cjeton: S.compte.cj, pass: S.pass && S.pass.v }).then(function (d) { recoit(d, false); })
       .catch(function (e) { if (e.status === 401) deconnexion(true); });
   }
