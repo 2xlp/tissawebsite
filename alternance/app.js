@@ -158,10 +158,11 @@
   function source() { return FL.lba && S.source !== "sirene" && K(S.profil) === "alternance" ? "lba" : "sirene"; }
   function majSource() {
     $("#src-chips").hidden = !FL.lba || K(S.profil) !== "alternance";
-    $$("[data-source]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.source === source())); });
+    var vu = source() === "lba" && (S.source === "offre" || S.source === "recrute") ? S.source : source();
+    $$("[data-source]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.source === vu)); });
     $("#tip-src").innerHTML = source() === "lba" ? "<b>Entreprises qui recrutent en alternance</b> (service public La bonne alternance) : offres publiées et entreprises qui embauchent souvent des alternants." : "<b>Astuce :</b> les PME répondent plus souvent aux candidatures spontanées. Les grands groupes passent plutôt par leur site carrières.";
   }
-  $$("[data-source]").forEach(function (b) { b.addEventListener("click", function () { S.source = b.dataset.source; save(); majSource(); search(1); }); });
+  $$("[data-source]").forEach(function (b) { b.addEventListener("click", function () { var av = source(); S.source = b.dataset.source; save(); majSource(); if (R.data && av === source()) { renderList(); return; } search(1); }); });
 
   async function search(page) {
     var p = S.profil || S.quick; if (!p) { tab("profil"); return; }
@@ -213,12 +214,14 @@
     var list = $("#r-list");
     var items = R.items.filter(function (x) {
       if (S.masques[keyOf(x)]) return false;
+      if (R.data && R.data.source === "lba" && (S.source === "offre" || S.source === "recrute") && x.type !== S.source) return false;
       if (R.taille === "petit") return !x.groupe;
       if (R.taille === "groupe") return x.groupe;
       return true;
     });
     list.innerHTML = items.length ? items.map(function (x) { return cardHtml(x); }).join("") :
-      '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>";
+      (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
+      '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>");
   }
   $("#r-list").addEventListener("click", function (e) {
     var o = e.target.closest("[data-open]"), h = e.target.closest("[data-hide]");
