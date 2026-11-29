@@ -790,7 +790,7 @@
   var PW_WHY = {
     modele: "Ce modèle fait partie des 8 modèles premium, inclus dès l'offre Essentiel.",
     suivi: "Tu suis déjà " + SUIVI_MAX + " candidatures, le maximum de l'offre gratuite.",
-    envoi: "Tu as utilisé tes 3 envois automatiques du mois. Avec Pro, l'appli envoie et relance pour toi sans limite.",
+    envoi: "Tu as utilisé tes 3 envois automatiques du mois. Tu peux continuer à envoyer toi-même sans limite (copie le mail ou ouvre-le dans ta boîte mail). Avec Pro, l'appli envoie et relance pour toi sans limite.",
     menu: "Garde l'offre gratuite ou passe à la vitesse supérieure.",
     export: "L'export Excel de ton suivi est inclus dès l'offre Essentiel.",
     kit: "Le kit entretien fait partie de l'offre Pro.",
@@ -1612,7 +1612,8 @@
   function ouvreAvis() {
     if (S.avisFait) { toast("Merci, ton avis est déjà envoyé 🕷️"); return; }
     $("#av").hidden = false; document.body.style.overflow = "hidden"; $("#av-err").hidden = true;
-    $(".av-pro").hidden = !(S.compte && S.compte.email);
+    $(".av-pro").hidden = true;
+    if (S.compte && S.compte.email) rpc("alt_avis_pro_restants", {}).then(function (n) { n = +n || 0; if (n > 0) { $("#av-rest").textContent = n; $(".av-pro").hidden = false; } }).catch(function () {});
   }
   function avFerme() { $("#av").hidden = true; document.body.style.overflow = ""; }
   $$("[data-av-close]").forEach(function (b) { b.addEventListener("click", avFerme); });
@@ -1631,8 +1632,8 @@
         if (!r.ok) throw new Error(r.status);
         S.avisFait = 1; save(); avFerme(); confettis(); CNT("alt_avis");
         if (S.compte && S.compte.cj) {
-          toast("Merci ! 🕷️ Ton offre Pro arrive…");
-          setTimeout(function () { api("compte", { cjeton: S.compte.cj, pass: S.pass && S.pass.v }).then(function (d) { recoit(d, false); majPass(); renderList(); toast("🎁 Offre Pro débloquée, merci pour ton avis !"); }).catch(function () {}); }, 1200);
+          toast("Merci pour ton avis ! 🕷️");
+          setTimeout(function () { api("compte", { cjeton: S.compte.cj, pass: S.pass && S.pass.v }).then(function (d) { recoit(d, false); majPass(); renderList(); if (tier() === "pro") toast("🎁 Offre Pro débloquée, merci pour ton avis !"); }).catch(function () {}); }, 1200);
         } else toast("Merci pour ton avis ! 🕷️");
       })
       .catch(function () { err.textContent = "Oups, l'envoi n'a pas marché. Réessaie dans un instant."; err.hidden = false; })

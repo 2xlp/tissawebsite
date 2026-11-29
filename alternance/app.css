@@ -730,3 +730,5 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .temoin-u{margin-top:12px;border-left-color:#FFC21A!important}
 .t-stars{color:#FFC21A;font-size:16px;letter-spacing:2px;margin-bottom:4px}
 .temoin-u figcaption small{display:block;margin-top:3px;opacity:.7;font-size:12px}
+.of-sub{display:block;font-size:11.5px;opacity:.7;margin-top:2px;font-weight:400}
+.temoin-u figcaption small a{color:inherit;text-decoration:underline}

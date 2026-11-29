@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=40">
+<link rel="stylesheet" href="app.css?v=41">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -88,7 +88,7 @@
       <figure class="temoin temoin-u">
         <div class="t-stars" aria-label="5 étoiles sur 5">★★★★★</div>
         <blockquote>« Franchement super appli ! J'ai pu trouver facilement des entreprises qui recrutent en compta et leurs adresses mail, et ça m'a beaucoup aidée pour préparer mes candidatures (lettres de motivation et mails). »</blockquote>
-        <figcaption><b>Louiza</b> · Mastère manager administratif et financier · Paris<small>Avis vérifié laissé depuis l'appli · a reçu l'offre Pro en remerciement de son avis</small></figcaption>
+        <figcaption><b>Louiza</b> · Mastère manager administratif et financier · Paris<small>Avis du 29 novembre 2026, laissé depuis l'appli · <a href="/confidentialite.html#avis">avis vérifiés</a> · a reçu l'offre Pro en remerciement de son avis</small></figcaption>
       </figure>
       <button type="button" class="avis-rapide" data-avis-open>⭐ Tu as testé ? Laisse un avis rapide</button>
     </div>
@@ -645,7 +645,7 @@
         <div class="of-row" role="row"><span role="cell">Sans mention « Créé avec TissAlternance »</span><span role="cell" data-col="gratuit"><i class="no" aria-label="non"></i></span><span role="cell" data-col="essentiel"><i class="ok"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
         <div class="of-row of-sec" role="row"><span role="cell">Postuler</span><span role="cell" data-col="gratuit"></span><span role="cell" data-col="essentiel"></span><span role="cell" data-col="pro"></span></div>
         <div class="of-row" role="row"><span role="cell">Lettre de motivation au nom de chaque entreprise</span><span role="cell" data-col="gratuit"><i class="ok"></i></span><span role="cell" data-col="essentiel"><i class="ok"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
-        <div class="of-row" role="row"><span role="cell">Envois automatiques depuis ton Gmail</span><span role="cell" data-col="gratuit">3 / mois</span><span role="cell" data-col="essentiel">3 / mois</span><span role="cell" data-col="pro"><b>Illimité</b></span></div>
+        <div class="of-row" role="row"><span role="cell">Envois automatiques depuis ton Gmail<small class="of-sub">Envoyer toi-même (copier le mail, l'ouvrir dans ta boîte) : illimité, même gratuit</small></span><span role="cell" data-col="gratuit">3 / mois</span><span role="cell" data-col="essentiel">3 / mois</span><span role="cell" data-col="pro"><b>Illimité</b></span></div>
         <div class="of-row" role="row"><span role="cell">Relances automatiques à 7 jours</span><span role="cell" data-col="gratuit">3 / mois</span><span role="cell" data-col="essentiel">3 / mois</span><span role="cell" data-col="pro"><b>Illimité</b></span></div>
         <div class="of-row of-sec" role="row"><span role="cell">Suivre</span><span role="cell" data-col="gratuit"></span><span role="cell" data-col="essentiel"></span><span role="cell" data-col="pro"></span></div>
         <div class="of-row" role="row"><span role="cell">Candidatures suivies</span><span role="cell" data-col="gratuit">10</span><span role="cell" data-col="essentiel"><b>Illimité</b></span><span role="cell" data-col="pro"><b>Illimité</b></span></div>
@@ -691,7 +691,7 @@
     <textarea id="av-txt" rows="3" maxlength="800" placeholder="Ce qui t'a plu, ce qui bloque… (facultatif)"></textarea>
     <label class="av-ok"><input type="checkbox" id="av-pub" checked> J'accepte que mon prénom et mon avis soient publiés sur tissaweb.fr</label>
     <button class="btn btn-accent btn-wide" type="submit" id="av-go">Envoyer mon avis</button>
-    <p class="av-pro">🎁 Pour te remercier, tout avis laissé avec ton compte (positif ou négatif) débloque l'offre <b>Pro</b>.</p>
+    <p class="av-pro" hidden>🎁 Pour te remercier, ton avis (positif ou négatif) débloque l'offre <b>Pro</b> : réservé aux <b>20 premiers avis</b>, plus que <b id="av-rest">…</b> places. Compte créé depuis au moins 24 h.</p>
     <p class="av-err" id="av-err" hidden></p>
   </form>
 </div>
@@ -730,6 +730,6 @@
 </footer>
 
 <script src="cv.js" defer></script>
-<script src="app.js?v=39" defer></script>
+<script src="app.js?v=41" defer></script>
 </body>
 </html>
