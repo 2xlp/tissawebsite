@@ -212,6 +212,8 @@
     b.addEventListener("click", function () { R.taille = b.dataset.taille; $$("[data-taille]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); renderList(); });
   });
   $("#r-more").addEventListener("click", function () { search(R.page + 1); });
+  R.tri = "match";
+  $$("[data-tri]").forEach(function (b) { b.addEventListener("click", function () { R.tri = b.dataset.tri; $$("[data-tri]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); renderList(); }); });
   function source() { return FL.lba && S.source !== "sirene" && K(S.profil) === "alternance" ? "lba" : "sirene"; }
   function majSource() {
     $("#src-chips").hidden = !FL.lba || K(S.profil) !== "alternance";
@@ -266,6 +268,7 @@
     var id = keyOf(x), s = S.suivi[id];
     var court = nomCourt(x.nom);
     var tags = [];
+    if (mode !== "suivi") { var mm = match(x); tags.push('<span class="tag mtag mt-' + mm.niv + '" title="' + esc(mm.why.join(", ")) + '">' + mm.pct + " % pour toi</span>"); }
     if (x.type === "offre") tags.push('<span class="tag hot">Offre d\'alternance</span>');
     if (x.type === "recrute") tags.push('<span class="tag g">Recrute des alternants</span>');
     if (x.debut) tags.push('<span class="tag">Début ' + esc(new Date(x.debut).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })) + "</span>");
@@ -296,6 +299,7 @@
       if (R.taille === "groupe") return x.groupe;
       return true;
     });
+    items = items.map(function (x, i) { return [R.tri === "km" ? -(x.km == null ? 999 : x.km) : match(x).pct, i, x]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).map(function (a) { return a[2]; });
     if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
     list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
       (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
@@ -330,6 +334,35 @@
   $$("[data-rmode]").forEach(function (b) { b.addEventListener("click", function () { S.vue = b.dataset.rmode; save(); renderList(); }); });
   function initiale(n) { var m = String(n || "?").replace(/^(sarl|sas|sasu|eurl|sa|sci|ets|ste|société)\s+/i, "").match(/[A-Za-zÀ-ÿ0-9]/); return m ? m[0].toUpperCase() : "?"; }
   var TEINTES = [["#0B1B33", "#12A585"], ["#0E2A4A", "#2BC6A0"], ["#0B6B58", "#3FD1A9"], ["#123A5E", "#1FA88A"], ["#0A4D47", "#5CC4A8"]];
+  /* ---------- score "pour toi" ---------- */
+  var MOIS = ["janv", "f\u00e9v", "mars", "avr", "mai", "juin", "juil", "ao\u00fbt", "sept", "oct", "nov", "d\u00e9c"];
+  function moisDe(t) {
+    t = String(t || "").toLowerCase().replace(/fevr|fév/, "fév").replace(/aout|août/, "août").replace(/dec|déc/, "déc");
+    var y = (t.match(/20\d\d/) || [])[0], m = -1;
+    MOIS.forEach(function (n, i) { if (t.indexOf(n) >= 0) m = i; });
+    if (m < 0 || !y) return null;
+    return +y * 12 + m;
+  }
+  function mots(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z]+/).filter(function (w) { return w.length > 3 && !/^(pour|dans|avec|alternance|alternant|alternante|poste|charge|chargee|assistant|assistante)$/.test(w); }); }
+  function match(x) {
+    var p = S.profil || S.quick || {}, sc = 48, why = [];
+    if (x.type === "offre") { sc += 22; why.push("recrute maintenant"); }
+    else if (x.type === "recrute") { sc += 14; why.push("prend souvent des alternants"); }
+    if (x.km != null) {
+      if (x.km <= 2) { sc += 18; why.push("tout près de chez toi"); }
+      else if (x.km <= 5) { sc += 14; why.push("à moins de 5 km"); }
+      else if (x.km <= 10) sc += 9;
+      else if (x.km <= 20) sc += 4;
+      else if (x.km > 30) sc -= 6;
+    }
+    var a = moisDe(p.debut), b = x.debut ? (function (d) { d = new Date(d); return d.getFullYear() * 12 + d.getMonth(); })(x.debut) : null;
+    if (a != null && b != null) { if (Math.abs(a - b) <= 2) { sc += 10; why.push("la date de début colle"); } else sc -= 8; }
+    if (p.metier && x.titre) { var mp = mots(p.metier), mt = mots(x.titre); if (mp.some(function (w) { return mt.some(function (v) { return v.indexOf(w.slice(0, 5)) === 0; }); })) { sc += 9; why.push("le poste correspond à ce que tu cherches"); } }
+    if (!x.groupe) { sc += 4; if (x.type !== "offre") why.push("PME : elles répondent plus"); }
+    if (x.dirigeant) { sc += 2; why.push("on connaît le nom du patron"); }
+    sc = Math.max(32, Math.min(98, Math.round(sc)));
+    return { pct: sc, why: why.slice(0, 3), niv: sc >= 80 ? "top" : sc >= 65 ? "bon" : "ok" };
+  }
   function swCard(x, i) {
     var id = keyOf(x), court = nomCourt(x.nom), t = TEINTES[hash(court) % TEINTES.length];
     var tags = [];
@@ -342,11 +375,13 @@
     var km = x.km != null ? (x.km < 1 ? "< 1 km" : String(x.km).replace(".", ",") + " km") : "";
     return '<article class="sw-card" data-id="' + esc(id) + '" style="--a:' + t[0] + ";--b:" + t[1] + ";--i:" + i + '"' + (i ? ' aria-hidden="true"' : "") + ">" +
       '<div class="sw-top"><span class="sw-av">' + esc(initiale(court)) + "</span>" + (km ? '<span class="sw-km">📍 ' + km + "</span>" : "") +
+      (function (m) { return '<span class="mt mt-' + m.niv + '" style="--p:' + m.pct + '"><b>' + m.pct + '<small>%</small></b><em>pour toi</em></span>'; })(match(x)) +
       '<span class="sw-stamp yes">GARDÉE</span><span class="sw-stamp no">PASSE</span></div>' +
       '<div class="sw-body">' +
       (x.titre ? '<p class="sw-job">' + esc(x.titre) + "</p>" : "") +
       "<h3>" + esc(court) + "</h3>" +
       '<p class="sw-act">' + esc(x.activite || "") + "</p>" +
+      (function (m) { return m.why.length ? '<p class="sw-why"><b>Pourquoi ' + m.pct + " % :</b> " + esc(m.why.join(" · ")) + "</p>" : ""; })(match(x)) +
       '<div class="sw-tags">' + tags.join("") + "</div>" +
       (x.description ? '<p class="sw-desc">' + esc(x.description) + "</p>" : "") +
       '<p class="sw-addr">' + esc(x.adresse || "") + "</p>" +

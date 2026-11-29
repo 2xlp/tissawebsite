@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=34">
+<link rel="stylesheet" href="app.css?v=35">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -372,6 +372,10 @@
         <button class="chip" data-zone="ville" aria-pressed="true">Ma ville</button>
         <button class="chip" data-zone="dep" aria-pressed="false">Mon département</button>
       </div>
+      <div class="chips" role="group" aria-label="Tri">
+        <button class="chip" data-tri="match" aria-pressed="true">✨ Pour moi d'abord</button>
+        <button class="chip" data-tri="km" aria-pressed="false">📍 Plus proches</button>
+      </div>
       <div class="chips" role="group" aria-label="Taille">
         <button class="chip" data-taille="tout" aria-pressed="true">Toutes</button>
         <button class="chip" data-taille="petit" aria-pressed="false">PME (moins de 50)</button>
@@ -664,6 +668,6 @@
 </footer>
 
 <script src="cv.js" defer></script>
-<script src="app.js?v=32" defer></script>
+<script src="app.js?v=33" defer></script>
 </body>
 </html>
