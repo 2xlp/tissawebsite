@@ -14,10 +14,18 @@
 <link rel="stylesheet" href="/seo.css">
 <link rel="stylesheet" href="/legal.css">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebPage", "name": "Conditions générales de vente", "url": "https://tissaweb.fr/cgv.html", "inLanguage": "fr-FR", "dateModified": "2026-11-08", "isPartOf": {"@type": "WebSite", "name": "TissaWeb", "url": "https://tissaweb.fr/"}, "publisher": {"@id": "https://tissaweb.fr/#entreprise"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://tissaweb.fr/"}, {"@type": "ListItem", "position": 2, "name": "Conditions générales de vente", "item": "https://tissaweb.fr/cgv.html"}]}]</script>
+<style>
+/* Tissa : animation du logo */
+.tissa-logo{transform-origin:50% 15%;animation:tissaBob 3.2s ease-in-out infinite}
+.logo:hover .tissa-logo{animation:tissaWiggle .7s ease-in-out}
+@keyframes tissaBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
+@keyframes tissaWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) scale(1.08)}40%{transform:rotate(12deg) scale(1.08)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.tissa-logo{animation:none!important}}
+</style>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
-<header class="top"><div class="wrap"><a href="/" class="logo" aria-label="TissaWeb, accueil"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></a>
+<header class="top"><div class="wrap"><a href="/" class="logo" aria-label="TissaWeb, accueil"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></a>
 <nav aria-label="Principale" style="display:flex;gap:8px"><a class="btn btn-outline btn-sm" href="/#realisations">Nos démos</a><a class="btn btn-accent btn-sm" href="/#contact">Devis gratuit</a></nav></div></header>
 <main id="contenu" class="legal wrap">
 <nav class="crumbs" aria-label="Fil d'Ariane"><ol><li><a href="/">Accueil</a></li><li aria-current="page">Conditions générales de vente</li></ol></nav>
