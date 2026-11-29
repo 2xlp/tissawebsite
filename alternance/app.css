@@ -520,7 +520,7 @@ fieldset{border-color:var(--line);box-shadow:var(--shadow)}
 .sw-act{margin:0;font-size:14.5px;color:var(--muted)}
 .sw-tags{flex:none;display:flex;flex-wrap:wrap;gap:6px}
 .sw-t{white-space:nowrap;font:600 12.5px var(--body);padding:5px 10px;border-radius:99px;background:#F0EFF6;color:var(--ink-2)}
-.sw-t.hot{background:#FFE8DC;color:#C2410C}.sw-t.ok{background:var(--accent-soft);color:var(--accent-hover)}
+.sw-t.hot{background:#FFE8DC;color:#C2410C}.sw-t.alt{background:var(--accent-soft);color:var(--accent-hover)}
 .sw-desc{flex:none;margin:2px 0 0;font-size:14.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .sw-addr,.sw-who{margin:0;font-size:13.5px;color:var(--muted)}
 .sw-ctl{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;transition:opacity .2s}
@@ -590,3 +590,33 @@ input:not([type=radio]):not([type=checkbox]):not([type=file]):focus,select:focus
   #toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
   .sheet{z-index:60}
 }
+
+/* ---------- Animations en direct ---------- */
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#18C964;box-shadow:0 0 0 0 rgba(24,201,100,.6);animation:livePulse 1.6s ease-out infinite;margin-right:7px;vertical-align:1px;flex:none}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(24,201,100,.6)}80%,100%{box-shadow:0 0 0 9px rgba(24,201,100,0)}}
+.live{display:inline-flex;align-items:center;font:800 11px var(--body);letter-spacing:.08em;color:#0B8A45;background:#E3F9EC;border-radius:99px;padding:4px 10px 4px 9px;margin:0 8px 6px 0;vertical-align:2px}
+.scan{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 0 30px}
+.scan-radar{position:relative;width:180px;height:180px;display:grid;place-items:center}
+.scan-radar span{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:ping 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.scan-radar span:nth-child(2){animation-delay:.8s}.scan-radar span:nth-child(3){animation-delay:1.6s}
+.scan-radar::before{content:"";position:absolute;inset:18px;border-radius:50%;background:conic-gradient(from 0deg,rgba(91,71,251,.28),rgba(91,71,251,0) 35%);animation:spin 1.8s linear infinite}
+.scan-radar img{position:relative;width:92px;height:auto;animation:tissaSwing 1.6s ease-in-out infinite}
+@keyframes ping{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1);opacity:0}}
+@keyframes spin{to{transform:rotate(1turn)}}
+.scan-t{display:flex;align-items:center;margin:0;font-size:15px;color:var(--ink-2);min-height:24px}
+.scan-t b.in{animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}}
+#sh-texte.tape{caret-color:var(--accent);background-image:linear-gradient(90deg,transparent,rgba(91,71,251,.06),transparent);background-size:200% 100%;animation:sk 1.2s linear infinite}
+#sh-gen .live-dot{background:var(--accent);animation-name:livePulseV}
+@keyframes livePulseV{0%{box-shadow:0 0 0 0 rgba(91,71,251,.6)}80%,100%{box-shadow:0 0 0 9px rgba(91,71,251,0)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.confetti i{position:absolute;top:-20px;border-radius:2px;animation:tombe var(--d) cubic-bezier(.25,.6,.4,1) forwards}
+@keyframes tombe{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+.heart{position:fixed;z-index:80;color:#E8467C;font-size:26px;pointer-events:none;animation:monte 1.2s ease-out forwards;text-shadow:0 4px 12px rgba(232,70,124,.4)}
+@keyframes monte{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),-180px) scale(var(--s));opacity:0}}
+#fav-n.bump{animation:bump .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{40%{transform:scale(1.6)}}
+.list .card{animation-delay:calc(var(--n,0) * 60ms)}
+.sw-card:not([aria-hidden]){animation:cardIn .45s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes cardIn{from{transform:translateY(12px) scale(.955)}}
+@media (prefers-reduced-motion:reduce){.live-dot,.scan-radar span,.scan-radar::before,.scan-radar img,.sw-card,#sh-texte.tape{animation:none!important}}

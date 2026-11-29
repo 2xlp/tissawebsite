@@ -40,6 +40,40 @@
   })();
   CNT("view");
   function toast(t) { var el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
+  /* ---------- animations "en direct" ---------- */
+  var CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function compte(el, fin, ms) {
+    if (!el) return; fin = +fin || 0;
+    if (CALME || fin < 2) { el.textContent = fin.toLocaleString("fr-FR"); return; }
+    var t0 = performance.now(); ms = ms || 900;
+    (function f(t) { var k = Math.min((t - t0) / ms, 1), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(fin * e).toLocaleString("fr-FR"); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+  var TAPE = null;
+  function tapeFin() { if (TAPE) { TAPE.el.value = TAPE.txt; var r = TAPE.res; TAPE = null; r(); } }
+  function tape(el, txt) {
+    tapeFin();
+    if (CALME) { el.value = txt; return Promise.resolve(); }
+    return new Promise(function (res) {
+      var T = TAPE = { el: el, txt: txt, res: res }, i = 0, pas = Math.max(2, Math.ceil(txt.length / 70));
+      el.value = ""; el.classList.add("tape");
+      (function f() {
+        if (TAPE !== T) { el.classList.remove("tape"); return; }
+        i += pas; el.value = txt.slice(0, i); el.scrollTop = el.scrollHeight;
+        if (i >= txt.length) { el.classList.remove("tape"); TAPE = null; el.scrollTop = 0; res(); } else requestAnimationFrame(f);
+      })();
+    });
+  }
+  function confettis() {
+    if (CALME) return;
+    var c = ["#5B47FB", "#8F7BFF", "#E8467C", "#FFB020", "#3FD1A9", "#fff"], box = document.createElement("div");
+    box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 60; i++) {
+      var p = document.createElement("i");
+      p.style.cssText = "left:" + (Math.random() * 100) + "%;background:" + c[i % c.length] + ";--d:" + (1.6 + Math.random() * 1.4) + "s;--x:" + (Math.random() * 160 - 80) + "px;--r:" + (Math.random() * 720 - 360) + "deg;animation-delay:" + (Math.random() * .25) + "s;width:" + (6 + Math.random() * 6) + "px;height:" + (8 + Math.random() * 8) + "px";
+      box.appendChild(p);
+    }
+    document.body.appendChild(box); setTimeout(function () { box.remove(); }, 3400);
+  }
   function jours(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); }
   function dateFr(iso) { return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); }
   function nomCourt(n) { var s = String(n || "").replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, "").trim(); return s || n; }
@@ -62,6 +96,7 @@
     if (focus) { var top = $("#app").getBoundingClientRect().top + scrollY - 70; scrollTo({ top: top, behavior: "smooth" }); }
   }
   $$(".tabs [data-tab]").forEach(function (b) { b.addEventListener("click", function () { tab(b.dataset.tab, true); }); });
+  $("#t-suivi").addEventListener("click", function () { setTimeout(function () { $$("#s-stats .stat b").forEach(function (b) { compte(b, parseInt(b.textContent, 10) || 0, 700); }); }, 30); });
   $$("[data-go]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); tab(!S.profil ? "profil" : !S.cvMode ? "cv" : "recherche", true); }); });
 
   /* ---------- profil ---------- */
@@ -170,7 +205,7 @@
     R.loading = true;
     await getInfo();
     var list = $("#r-list");
-    if (page === 1) { R.items = []; list.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>'; $("#r-resume").textContent = "Recherche en cours…"; }
+    if (page === 1) { R.items = []; scan(true, p.ville); $("#r-resume").textContent = "Recherche en cours…"; }
     $("#r-more").disabled = true;
     try {
       var d = await api("search", { source: source(), secteur: p.secteur, ville: p.ville, q: p.secteur === "autre" ? p.q : "", zone: S.zone, page: page });
@@ -180,14 +215,31 @@
       var nOff = d.results.filter(function (x) { return x.type === "offre"; }).length;
       $("#r-resume").innerHTML = d.source === "lba" ? "<b>" + d.total + "</b> entreprise" + (d.total > 1 ? "s" : "") + " qui recrute" + (d.total > 1 ? "nt" : "") + " en alternance" + (nOff ? " (dont <b>" + nOff + "</b> offre" + (nOff > 1 ? "s" : "") + " publiée" + (nOff > 1 ? "s" : "") + ")" : "") + (S.zone === "dep" ? " autour de " : " près de ") + esc(d.commune.nom) + ", les offres d'abord." : "<b>" + d.total.toLocaleString("fr-FR") + "</b> entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + (S.zone === "dep" ? " dans le département " + esc(d.commune.dep) : " à " + esc(d.commune.nom)) + ", classées de la plus proche à la plus loin.";
       $("#r-more").hidden = d.page >= d.pages;
+      if (page === 1) {
+        scan(false);
+        var h = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+        $("#r-resume").insertAdjacentHTML("afterbegin", '<span class="live"><i class="live-dot"></i>EN DIRECT · ' + h + "</span>");
+        compte($("#r-resume > b"), d.total);
+      }
       renderList();
     } catch (e) {
+      scan(false);
       if (page === 1) list.innerHTML = '<div class="empty"><b>Oups</b>' + esc(e.message) + '</div>';
       else toast(e.message);
       $("#r-resume").textContent = "La recherche n'a pas marché.";
     } finally { R.loading = false; $("#r-more").disabled = false; }
   }
 
+  function scan(on, ville) {
+    clearInterval(scan.t);
+    var el = $("#r-scan");
+    if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement("div"); el.id = "r-scan"; el.className = "scan"; $("#r-list").parentNode.insertBefore(el, $("#r-list")); }
+    var M = ["Je fouille " + esc(ville || "ta ville") + "…", "Je regarde les offres publiées…", "Je repère les boîtes qui prennent des alternants…", "Je trie de la plus proche à la plus loin…"], i = 0;
+    el.innerHTML = '<div class="scan-radar"><span></span><span></span><span></span><img src="/img/tissa.webp" alt="" width="90" height="59"></div><p class="scan-t"><i class="live-dot"></i><b>' + M[0] + "</b></p>";
+    $("#r-list").innerHTML = ""; $("#sw-stack").innerHTML = "";
+    scan.t = setInterval(function () { var b = $(".scan-t b", el); if (!b) return; i = (i + 1) % M.length; b.classList.remove("in"); void b.offsetWidth; b.innerHTML = M[i]; b.classList.add("in"); }, 1300);
+  }
   function cardHtml(x, mode) {
     var id = keyOf(x), s = S.suivi[id];
     var court = nomCourt(x.nom);
@@ -223,7 +275,7 @@
       return true;
     });
     if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
-    list.innerHTML = items.length ? items.map(function (x) { return cardHtml(x); }).join("") :
+    list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
       (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
       '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>");
   }
@@ -260,7 +312,7 @@
     var id = keyOf(x), court = nomCourt(x.nom), t = TEINTES[hash(court) % TEINTES.length];
     var tags = [];
     if (x.type === "offre") tags.push('<span class="sw-t hot">🔥 Offre publiée</span>');
-    if (x.type === "recrute") tags.push('<span class="sw-t ok">Recrute des alternants</span>');
+    if (x.type === "recrute") tags.push('<span class="sw-t alt">Recrute des alternants</span>');
     if (!x.groupe && x.type !== "recrute") tags.push('<span class="sw-t">PME</span>');
     if (x.debut) tags.push('<span class="sw-t">Début ' + esc(new Date(x.debut).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })) + "</span>");
     if (x.duree) tags.push('<span class="sw-t">' + esc(x.duree) + "</span>");
@@ -312,7 +364,7 @@
     SW.hist.push({ id: id, dir: dir });
     if (SW.hist.length > 20) SW.hist.shift();
     if (dir === "no") S.masques[id] = 1;
-    else S.likes[id] = { e: x, t: new Date().toISOString() };
+    else { S.likes[id] = { e: x, t: new Date().toISOString() }; coeur(card); }
     CNT(dir === "no" ? "alt_swipe_no" : "alt_swipe_yes");
     save();
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
@@ -358,6 +410,16 @@
     }
     card.addEventListener("pointerup", fin);
     card.addEventListener("pointercancel", fin);
+  }
+  function coeur(card) {
+    if (CALME) return;
+    var n = $("#fav-n"), r = card.getBoundingClientRect();
+    setTimeout(function () { n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); }, 320);
+    for (var i = 0; i < 7; i++) {
+      var h = document.createElement("i"); h.className = "heart"; h.textContent = "♥"; h.setAttribute("aria-hidden", "true");
+      h.style.cssText = "left:" + (r.left + r.width * (.3 + Math.random() * .4)) + "px;top:" + (r.top + r.height * .45) + "px;--x:" + (Math.random() * 120 - 60) + "px;--s:" + (.8 + Math.random() * .9) + ";animation-delay:" + (i * 50) + "ms";
+      document.body.appendChild(h); setTimeout(function (el) { el.remove(); }.bind(null, h), 1500);
+    }
   }
   function renderFav() {
     var list = $("#r-list"), ids = Object.keys(S.likes).sort(function (a, b) { return S.likes[b].t < S.likes[a].t ? -1 : 1; });
@@ -507,7 +569,7 @@
     setDoc(doc || "mail").then(prepare);
     setTimeout(function () { $(".x", $("#sheet")).focus(); }, 50);
   }
-  function closeSheet() { $("#sheet").hidden = true; document.body.style.overflow = ""; cur = null; PJ = { cv: null, lettre: null }; }
+  function closeSheet() { tapeFin(); $("#sheet").hidden = true; document.body.style.overflow = ""; cur = null; PJ = { cv: null, lettre: null }; }
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
   $$("[data-doc]").forEach(function (b) { b.addEventListener("click", function () { setDoc(b.dataset.doc).then(prepare); }); });
@@ -521,14 +583,16 @@
     var saved = s.textes && s.textes[doc];
     if (saved) { $("#sh-texte").value = saved; $("#sh-gen").innerHTML = "Ton texte enregistré."; majMail(); return; }
     var modele = doc === "lettre" ? texteLettre(p, x) : doc === "relance" ? texteRelance(p, x, s) : texteMail(p, x);
-    $("#sh-texte").value = modele;
+    $("#sh-gen").innerHTML = '<i class="live-dot"></i>Tissa écrit pour <b>' + esc(nomCourt(x.nom)) + "</b>…";
+    await tape($("#sh-texte"), modele);
+    if (cur !== x || curDoc !== doc) return;
     $("#sh-gen").innerHTML = "Écrit pour <b>" + esc(nomCourt(x.nom)) + "</b> avec ton profil. Relis-le avant d'envoyer.";
     majMail();
     if (IA) {
       $("#sh-gen").innerHTML = "<b>L'IA écrit ton texte…</b>";
       try {
         var d = await api("rediger", { type: doc, profil: p, entreprise: { nom: nomCourt(x.nom), activite: x.activite, ville: x.ville, effectif: x.effectif, dirigeant: x.dirigeant } });
-        if (cur === x && curDoc === doc && d.texte) { $("#sh-texte").value = d.texte + (doc !== "lettre" && d.texte.indexOf(p.tel) < 0 ? "\n" + p.tel + "\n" + p.email : ""); $("#sh-gen").innerHTML = "<b>Rédigé par l'IA</b> pour " + esc(nomCourt(x.nom)) + ". Relis-le avant d'envoyer."; majMail(); }
+        if (cur === x && curDoc === doc && d.texte) { await tape($("#sh-texte"), d.texte + (doc !== "lettre" && d.texte.indexOf(p.tel) < 0 ? "\n" + p.tel + "\n" + p.email : "")); if (cur !== x || curDoc !== doc) return; $("#sh-gen").innerHTML = "<b>Rédigé par l'IA</b> pour " + esc(nomCourt(x.nom)) + ". Relis-le avant d'envoyer."; majMail(); }
       } catch (e) { if (cur === x) $("#sh-gen").innerHTML = "Écrit pour <b>" + esc(nomCourt(x.nom)) + "</b> avec ton profil. Relis-le avant d'envoyer."; }
     }
   }
@@ -538,6 +602,7 @@
     if (curDoc === "lettre") body = "Madame, Monsieur,\n\nVeuillez trouver ci-joint ma candidature (CV et lettre de motivation) pour " + unCt(S.profil) + ".\n\nJe vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.\n\n" + signature(S.profil);
     $("#sh-mail").href = "mailto:" + encodeURIComponent(to).replace(/%40/g, "@") + "?subject=" + encodeURIComponent($("#sh-objet").value) + "&body=" + encodeURIComponent(body);
   }
+  ["focus", "pointerdown", "keydown"].forEach(function (ev) { $("#sh-texte").addEventListener(ev, tapeFin); });
   ["#sh-to", "#sh-texte", "#sh-objet"].forEach(function (s) { $(s).addEventListener("input", majMail); });
   $("#sh-to").addEventListener("input", function () { majAuto(); });
   $("#sh-texte").addEventListener("input", function () { clearTimeout(prepare.t); prepare.t = setTimeout(prepare, 600); });
@@ -577,7 +642,8 @@
   });
   $("#sh-mail").addEventListener("click", function () { if (!$("#sh-to").value.trim()) toast("Ajoute l'adresse de l'entreprise dans ta boîte mail"); });
   $("#sh-done").addEventListener("click", function () {
-    var x = cur, id = keyOf(x), s = S.suivi[id];
+    tapeFin();
+    var x = cur, id = keyOf(x), s = S.suivi[id], nouveau = !s;
     if (!s && suiviPlein()) { paywall("suivi"); return; }
     if (!s) s = S.suivi[id] = { e: x, statut: "envoye", date: new Date().toISOString(), textes: {} };
     s.to = $("#sh-to").value.trim();
@@ -585,6 +651,7 @@
     s.textes = s.textes || {}; s.textes[curDoc] = $("#sh-texte").value;
     if (curDoc === "relance") { s.relance = new Date().toISOString(); s.statut = "relance"; }
     save(); closeSheet(); renderList(); badge();
+    if (nouveau || curDoc === "relance") confettis();
     toast(curDoc === "relance" ? "Relance notée" : s.date && jours(s.date) === 0 ? "Bravo ! On te rappelle de relancer dans " + RELANCE_J + " jours." : "Enregistré");
   });
 
