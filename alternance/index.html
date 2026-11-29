@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=35">
+<link rel="stylesheet" href="app.css?v=36">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -356,10 +356,12 @@
       <h2>Entreprises autour de toi</h2>
       <p id="r-resume">Remplis ton profil pour lancer la recherche.</p>
     </div>
+    <button type="button" class="veille-bar" id="veille-bar" hidden></button>
     <div class="r-mode" role="group" aria-label="Affichage">
       <button class="rm" data-rmode="swipe" aria-pressed="true"><i aria-hidden="true">🃏</i>Swipe</button>
       <button class="rm" data-rmode="liste" aria-pressed="false"><i aria-hidden="true">☰</i>Liste</button>
       <button class="rm rm-fav" data-rmode="fav" aria-pressed="false"><i aria-hidden="true">♥</i>Gardées <b id="fav-n">0</b></button>
+      <span class="lk-left" id="lk-left" hidden></span>
     </div>
     <div class="chips src" id="src-chips" role="group" aria-label="Quelles entreprises" hidden>
       <button class="chip" data-source="lba" aria-pressed="true">Tout ce qui recrute</button>
@@ -405,6 +407,7 @@
     </div>
     <div class="stats" id="s-stats"></div>
     <div class="s-tools">
+      <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true">🕷️</i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>
       <button type="button" class="tool" id="s-kit"><i aria-hidden="true">🎤</i><span><b>Kit entretien</b><small>15 questions, conseils, mail de remerciement</small></span><em class="lock" data-lock="pro">Pro</em></button>
       <button type="button" class="tool" id="s-export"><i aria-hidden="true">📊</i><span><b>Exporter en Excel</b><small>Tout ton suivi dans un tableau</small></span><em class="lock" data-lock="essentiel">Essentiel</em></button>
     </div>
@@ -626,6 +629,8 @@
         <div class="of-row of-sec" role="row"><span role="cell">Trouver</span><span role="cell" data-col="gratuit"></span><span role="cell" data-col="essentiel"></span><span role="cell" data-col="pro"></span></div>
         <div class="of-row" role="row"><span role="cell">Entreprises qui recrutent près de chez toi</span><span role="cell" data-col="gratuit"><i class="ok"></i></span><span role="cell" data-col="essentiel"><i class="ok"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
         <div class="of-row" role="row"><span role="cell">Offres d'alternance de La bonne alternance</span><span role="cell" data-col="gratuit"><i class="ok"></i></span><span role="cell" data-col="essentiel"><i class="ok"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
+        <div class="of-row" role="row"><span role="cell">Entreprises gardées (♥ du swipe)</span><span role="cell" data-col="gratuit">20 / jour</span><span role="cell" data-col="essentiel"><b>60 / jour</b></span><span role="cell" data-col="pro"><b>Illimité</b></span></div>
+        <div class="of-row" role="row"><span role="cell">🔔 Tissa surveille tes gardées et te prévient quand elles recrutent</span><span role="cell" data-col="gratuit"><i class="no" aria-label="non"></i></span><span role="cell" data-col="essentiel"><i class="no" aria-label="non"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
         <div class="of-row of-sec" role="row"><span role="cell">Ton CV</span><span role="cell" data-col="gratuit"></span><span role="cell" data-col="essentiel"></span><span role="cell" data-col="pro"></span></div>
         <div class="of-row" role="row"><span role="cell">Modèles de CV</span><span role="cell" data-col="gratuit">6</span><span role="cell" data-col="essentiel"><b>14</b></span><span role="cell" data-col="pro"><b>14</b></span></div>
         <div class="of-row" role="row"><span role="cell">Couleurs et photo</span><span role="cell" data-col="gratuit"><i class="ok"></i></span><span role="cell" data-col="essentiel"><i class="ok"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
@@ -638,10 +643,12 @@
         <div class="of-row" role="row"><span role="cell">Candidatures suivies</span><span role="cell" data-col="gratuit">10</span><span role="cell" data-col="essentiel"><b>Illimité</b></span><span role="cell" data-col="pro"><b>Illimité</b></span></div>
         <div class="of-row" role="row"><span role="cell">Export du suivi en Excel</span><span role="cell" data-col="gratuit"><i class="no" aria-label="non"></i></span><span role="cell" data-col="essentiel"><i class="ok"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
         <div class="of-row" role="row"><span role="cell">Kit entretien : 15 questions + mail de remerciement</span><span role="cell" data-col="gratuit"><i class="no" aria-label="non"></i></span><span role="cell" data-col="essentiel"><i class="no" aria-label="non"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
+        <div class="of-row" role="row"><span role="cell">🎤 Entretien blanc avec Tissa, noté sur 20</span><span role="cell" data-col="gratuit"><i class="no" aria-label="non"></i></span><span role="cell" data-col="essentiel"><i class="no" aria-label="non"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
         <div class="of-row" role="row"><span role="cell">Aide prioritaire par mail</span><span role="cell" data-col="gratuit"><i class="no" aria-label="non"></i></span><span role="cell" data-col="essentiel"><i class="no" aria-label="non"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
         <div class="of-row" role="row"><span role="cell">Sauvegarde dans ton compte</span><span role="cell" data-col="gratuit"><i class="ok"></i></span><span role="cell" data-col="essentiel"><i class="ok"></i></span><span role="cell" data-col="pro"><i class="ok"></i></span></div>
       </div>
 
+      <p class="of-garantie">🛡️ <b>Garantie Tissa</b> : avec Pro, pas un seul entretien décroché en 30 jours ? On te rembourse. <a href="/cgv.html#garantie" target="_blank" rel="noopener">Conditions</a></p>
       <p class="of-parr">🎁 Ou invite 3 amis et l'offre Pro est offerte. <button type="button" class="linklike" id="of-parr">Mon lien de parrainage</button></p>
       <p class="of-warn" id="of-warn" hidden>Tu n'as pas de compte : ton offre restera seulement sur ce téléphone. <button type="button" class="linklike" id="of-compte">Créer mon compte d'abord</button></p>
       <p class="pw-small of-small">Paiement sécurisé par Stripe (carte, Apple Pay, Google Pay) · <a href="/cgv.html#alternance">Conditions</a> · <button type="button" class="linklike" id="pw-restore">Déjà payé ? Récupérer mon offre</button></p>
@@ -660,6 +667,23 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<div class="sheet eb" id="eb" role="dialog" aria-modal="true" aria-labelledby="eb-t" hidden>
+  <div class="sheet-bg" data-eb-close></div>
+  <div class="sheet-in eb-in">
+    <div class="eb-head"><img src="/img/tissa.webp" alt="" width="54" height="36"><div><b id="eb-t">Entretien blanc</b><small id="eb-sub">Tissa joue le recruteur</small></div><button type="button" class="x" data-eb-close aria-label="Fermer">×</button></div>
+    <div class="eb-pick" id="eb-pick">
+      <p>Choisis l'entreprise pour laquelle tu veux t'entraîner :</p>
+      <div id="eb-list" class="eb-list"></div>
+    </div>
+    <div class="eb-chat" id="eb-chat" hidden aria-live="polite"></div>
+    <form class="eb-form" id="eb-form" hidden>
+      <textarea id="eb-in" rows="2" placeholder="Ta réponse…" maxlength="1500"></textarea>
+      <button class="btn btn-accent" type="submit" id="eb-send">Répondre</button>
+    </form>
+    <p class="eb-prog" id="eb-prog" hidden></p>
+  </div>
+</div>
+
 <footer class="foot">
   <div class="wrap">
     <p><b>Comment ça marche :</b> les entreprises viennent de services publics : La bonne alternance (offres et entreprises qui recrutent des alternants) et l'annuaire des entreprises de l'État (données Sirene de l'Insee). Ton profil, ton CV, tes textes et ton suivi restent sur ton appareil, et sont sauvegardés dans ton compte si tu en crées un ; ils ne sont jamais revendus ni partagés (détails dans la page Confidentialité).</p>
@@ -668,6 +692,6 @@
 </footer>
 
 <script src="cv.js" defer></script>
-<script src="app.js?v=33" defer></script>
+<script src="app.js?v=34" defer></script>
 </body>
 </html>

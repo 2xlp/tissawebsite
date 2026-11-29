@@ -653,3 +653,45 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .tag.mtag{font-weight:800}
 .tag.mt-top{background:#0B1B33;color:#7FE0C4}.tag.mt-bon{background:#FFF4C7;color:#7A5A00}.tag.mt-ok{background:#EDF2F1;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.sw-card .mt{animation:none!important}}
+
+/* ---------- Pro : gardées / veille / entretien blanc ---------- */
+.lk-left{align-self:center;font:700 12px var(--body);color:var(--muted);padding:0 8px;white-space:nowrap}
+.lk-left.low{color:#C2410C}
+.r-mode{align-items:center;flex-wrap:wrap}
+.veille-bar{appearance:none;width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;cursor:pointer;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(120deg,#0B1B33,#0E5A4C);color:#fff;font:inherit;font-size:14px;box-shadow:0 12px 26px -14px rgba(11,27,51,.7);animation:fadeUp .4s ease both}
+.veille-bar b{flex:1}.veille-bar span{font-weight:700;color:#7FE0C4;white-space:nowrap}
+.fav-pro{display:flex;align-items:center;color:var(--accent-hover)!important;font-weight:600}
+.fav-lock{grid-column:1/-1;appearance:none;text-align:left;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 16px;border-radius:18px;border:1.5px dashed var(--accent);background:var(--accent-soft);font:inherit;color:var(--ink)}
+.fav-lock b{font:800 16px var(--display)}.fav-lock span{grid-column:1;font-size:13.5px;color:var(--ink-2)}
+.fav-lock .lock{grid-row:1/3;grid-column:2;align-self:center}
+.alerte{margin:0;padding:8px 12px;border-radius:12px;background:#FFF4C7;color:#5C4300;font-size:14px;animation:fadeUp .4s ease both}
+.btn-blanc{flex:none!important;width:46px;padding:0!important;font-size:19px!important}
+.tool-hot{border-color:var(--accent)!important;background:linear-gradient(120deg,#fff,var(--accent-soft))!important}
+.lock.gift{background:#FFD23F!important;color:#0B1B33!important}
+.of-garantie{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#E3F9EC;color:#0B4D2E;font-size:14px;line-height:1.45}
+.of-garantie a{color:inherit;font-weight:700}
+.eb .eb-in{display:flex;flex-direction:column;max-height:92vh;height:92vh;padding:0;overflow:hidden}
+@media (min-width:760px){.eb .eb-in{height:min(760px,90vh);max-width:560px}}
+.eb-head{flex:none;display:flex;align-items:center;gap:10px;padding:14px 16px;background:#0B1B33;color:#fff}
+.eb-head img{width:54px;height:auto;animation:tissaSwing 3s ease-in-out infinite}
+.eb-head div{flex:1;min-width:0}.eb-head b{display:block;font:800 17px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eb-head small{color:#9BE7CF;font-size:13px}
+.eb-head .x{color:#fff;background:rgba(255,255,255,.1);border:0;width:36px;height:36px;border-radius:50%;font-size:22px;cursor:pointer}
+.eb-pick{padding:16px;overflow:auto}
+.eb-pick p{margin:0 0 10px;color:var(--ink-2)}
+.eb-list{display:grid;gap:8px}
+.eb-co{appearance:none;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;display:grid;gap:2px}
+.eb-co:hover{border-color:var(--accent)}.eb-co b{font-weight:700}.eb-co small{color:var(--muted)}
+.eb-chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.eb-m{max-width:86%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.45;animation:fadeUp .3s ease both}
+.eb-r{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px}
+.eb-u{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
+.eb-wait{color:var(--muted);letter-spacing:.2em;animation:pulseTxt 1s ease-in-out infinite}
+@keyframes pulseTxt{50%{opacity:.4}}
+.eb-note{display:inline-flex;align-items:baseline;gap:2px;font:800 15px var(--display);color:var(--accent)}.eb-note b{font-size:34px;line-height:1}
+.eb-fin{align-self:stretch;text-align:center;padding:10px 0 4px}.eb-fin p{margin:0 0 10px;color:var(--ink-2)}
+.eb-form{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+.eb-form textarea{flex:1;resize:none;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line)}
+.eb-form .btn{flex:none;min-height:46px}
+.eb-prog{flex:none;margin:0;padding:6px 16px;font-size:12.5px;color:var(--muted);background:#fff;text-align:center;order:-1}
+.eb-prog b{color:var(--accent)}
+.eb-head{order:-2}.eb-prog{order:-1}

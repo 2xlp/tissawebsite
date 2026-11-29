@@ -310,7 +310,10 @@
     if (o) openSheet(findItem(o.dataset.open), S.suivi[o.dataset.open] ? (S.suivi[o.dataset.open].doc || "mail") : "mail");
     if (h) { S.masques[h.dataset.hide] = 1; save(); renderList(); toast("Entreprise masquée"); }
     var u = e.target.closest("[data-unlike]");
-    if (u) { delete S.likes[u.dataset.unlike]; save(); renderList(); toast("Retirée de tes gardées"); }
+    if (u) { veilleDel(S.likes[u.dataset.unlike] && S.likes[u.dataset.unlike].e); delete S.likes[u.dataset.unlike]; save(); renderList(); toast("Retirée de tes gardées"); }
+    var pw = e.target.closest("[data-pw]"); if (pw) paywall(pw.dataset.pw);
+    var eb = e.target.closest("[data-blanc]");
+    if (eb) ouvreBlanc(eb.dataset.blanc);
   });
   function findItem(id) {
     for (var i = 0; i < R.items.length; i++) if (keyOf(R.items[i]) === id) return R.items[i];
@@ -324,7 +327,7 @@
   function majVue() {
     var v = modeR(), n = Object.keys(S.likes || {}).length;
     $$("[data-rmode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.rmode === v)); });
-    $("#fav-n").textContent = n;
+    $("#fav-n").textContent = n; majLk();
     $("#r-swipe").hidden = v !== "swipe";
     $("#r-list").hidden = v === "swipe";
     $("#tip-src").hidden = v !== "liste";
@@ -334,6 +337,52 @@
   $$("[data-rmode]").forEach(function (b) { b.addEventListener("click", function () { S.vue = b.dataset.rmode; save(); renderList(); }); });
   function initiale(n) { var m = String(n || "?").replace(/^(sarl|sas|sasu|eurl|sa|sci|ets|ste|société)\s+/i, "").match(/[A-Za-zÀ-ÿ0-9]/); return m ? m[0].toUpperCase() : "?"; }
   var TEINTES = [["#0B1B33", "#12A585"], ["#0E2A4A", "#2BC6A0"], ["#0B6B58", "#3FD1A9"], ["#123A5E", "#1FA88A"], ["#0A4D47", "#5CC4A8"]];
+  /* ---------- gardées par jour ---------- */
+  var LIKES_J = { gratuit: 20, essentiel: 60, pro: Infinity };
+  function likesMax() { if (!FL.pay || (S.pass && S.pass.admin)) return Infinity; return LIKES_J[tier() || "gratuit"] || 20; }
+  function jourCle() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function likesAuj() { var j = S.lj || {}; return j.d === jourCle() ? j.n : 0; }
+  function majLk() {
+    var m = likesMax(), el = $("#lk-left"); if (!el) return;
+    if (m === Infinity) { el.hidden = true; return; }
+    var r = Math.max(0, m - likesAuj());
+    el.hidden = false; el.textContent = r + " ♥ restant" + (r > 1 ? "s" : "") + " aujourd'hui";
+    el.classList.toggle("low", r <= 5);
+  }
+
+  /* ---------- fonctions Pro (tw-alt-pro) ---------- */
+  var API2 = API.replace("tw-alternance", "tw-alt-pro"), FLP = {}, VEILLE = [];
+  async function api2(action, body) {
+    var r = await fetch(API2 + "?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var e = new Error(d.error || "Erreur " + r.status); e.status = r.status; throw e; }
+    return d;
+  }
+  function veilleOk() { return FLP.veille && isPro() && S.pass && S.pass.v && S.profil && S.profil.email; }
+  function veilleBody(x) { return { pass: S.pass.v, email: S.profil.email, prenom: S.profil.prenom, siret: x.siret || x.siren || "", nom: nomCourt(x.nom), secteur: S.profil.secteur, ville: S.profil.ville }; }
+  function veilleAdd(x) { if (!veilleOk() || !x || x.type === "offre" || !(x.siret || x.siren)) return; api2("veille_add", veilleBody(x)).catch(function () {}); }
+  function veilleDel(x) { if (!veilleOk() || !x) return; api2("veille_del", veilleBody(x)).catch(function () {}); }
+  function majVeille() {
+    if (!veilleOk()) { $("#veille-bar").hidden = true; return; }
+    S.vsync = S.vsync || {};
+    var n = 0;
+    Object.keys(S.likes || {}).forEach(function (id) { if (!S.vsync[id] && n < 40) { S.vsync[id] = 1; n++; veilleAdd(S.likes[id].e); } });
+    if (n) save();
+    api2("veille_list", { pass: S.pass.v, email: S.profil.email }).then(function (d) {
+      VEILLE = (d.veilles || []).filter(function (v) { return v.notified_at; });
+      var vues = S.avues || {}, neuves = VEILLE.filter(function (v) { return !vues[v.siret]; });
+      var bar = $("#veille-bar");
+      bar.hidden = !neuves.length;
+      if (neuves.length) bar.innerHTML = '<i class="live-dot"></i><b>' + neuves.length + " entreprise" + (neuves.length > 1 ? "s" : "") + " que Tissa surveille " + (neuves.length > 1 ? "viennent" : "vient") + " de publier une offre !</b><span>Voir →</span>";
+      if (modeR() === "fav") renderFav();
+    }).catch(function () {});
+  }
+  $("#veille-bar").addEventListener("click", function () {
+    S.avues = S.avues || {}; VEILLE.forEach(function (v) { S.avues[v.siret] = 1; }); save();
+    $("#veille-bar").hidden = true; S.vue = "fav"; save(); renderList();
+  });
+  api2("info").then(function (d) { FLP = d || {}; getInfo().then(majVeille); }).catch(function () {});
+
   /* ---------- score "pour toi" ---------- */
   var MOIS = ["janv", "f\u00e9v", "mars", "avr", "mai", "juin", "juil", "ao\u00fbt", "sept", "oct", "nov", "d\u00e9c"];
   function moisDe(t) {
@@ -412,6 +461,11 @@
     card = card || topCard(); if (!card || card.dataset.gone) return;
     var id = card.dataset.id, x = findItem(id); if (!x) return;
     if (dir === "go" && !S.profil) { toast("Remplis ton profil (1 min) pour postuler"); tab("profil", true); return; }
+    if (dir === "yes" && likesAuj() >= likesMax()) {
+      card.style.transition = "transform .3s cubic-bezier(.3,1.5,.5,1)"; card.style.transform = ""; card.style.setProperty("--yes", 0);
+      if (FL.pay) paywall("likes"); else toast("Reviens demain pour garder d'autres entreprises");
+      return;
+    }
     card.dataset.gone = "1";
     var dx = dir === "no" ? -1 : 1;
     card.classList.add(dir === "no" ? "is-no" : "is-yes");
@@ -421,7 +475,12 @@
     SW.hist.push({ id: id, dir: dir });
     if (SW.hist.length > 20) SW.hist.shift();
     if (dir === "no") S.masques[id] = 1;
-    else { S.likes[id] = { e: x, t: new Date().toISOString() }; coeur(card); }
+    else {
+      S.likes[id] = { e: x, t: new Date().toISOString() }; coeur(card);
+      if (dir === "yes") { S.lj = { d: jourCle(), n: likesAuj() + 1 }; var rest = likesMax() - S.lj.n; if (rest > 0 && rest <= 3) setTimeout(function () { toast("Plus que " + rest + " ♥ aujourd'hui"); }, 500); }
+      veilleAdd(x); if (S.vsync) S.vsync[id] = 1;
+      if (!isPro() && FL.pay && Object.keys(S.likes).length === 10 && !S.up10) { S.up10 = 1; setTimeout(function () { paywall("like10"); }, 1100); }
+    }
     CNT(dir === "no" ? "alt_swipe_no" : "alt_swipe_yes");
     save();
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
@@ -480,8 +539,14 @@
   }
   function renderFav() {
     var list = $("#r-list"), ids = Object.keys(S.likes).sort(function (a, b) { return S.likes[b].t < S.likes[a].t ? -1 : 1; });
-    list.innerHTML = ids.length ? '<p class="fav-h">Les entreprises que t\'as gardées. Prépare ta candidature quand tu veux.</p>' + ids.map(function (id) {
-      return cardHtml(S.likes[id].e).replace('data-hide="', 'data-unlike="' + esc(id) + '" data-x="').replace('aria-label="Masquer', 'aria-label="Retirer');
+    var al = {}; VEILLE.forEach(function (v) { al[v.siret] = v; });
+    var tete = veilleOk() ? '<p class="fav-h fav-pro"><i class="live-dot"></i>Tissa surveille tes gardées et te prévient dès qu\'une publie une offre.</p>'
+      : (FL.pay && ids.length ? '<button type="button" class="fav-lock" data-pw="veille"><b>🔔 Tissa peut surveiller tes ' + ids.length + " gardée" + (ids.length > 1 ? "s" : "") + '</b><span>Dès qu\'une publie une offre d\'alternance, tu es prévenu avant les autres.</span><em class="lock">Pro</em></button>' : '<p class="fav-h">Les entreprises que t\'as gardées. Prépare ta candidature quand tu veux.</p>');
+    list.innerHTML = ids.length ? tete + ids.map(function (id) {
+      var x = S.likes[id].e, a = al[x.siret || ""];
+      return cardHtml(x).replace('data-hide="', 'data-unlike="' + esc(id) + '" data-x="').replace('aria-label="Masquer', 'aria-label="Retirer')
+        .replace('<div class="card-act">', (a ? '<p class="alerte">🔔 <b>Offre publiée</b> : ' + esc(a.offre_titre || "offre d'alternance") + "</p>" : "") + '<div class="card-act">')
+        .replace("</div></article>", '<button class="btn btn-ghost btn-blanc" data-blanc="' + esc(id) + '" aria-label="S\'entraîner à l\'entretien">🎤</button></div></article>');
     }).join("").replace(/>Masquer</g, ">Retirer<") :
       '<div class="empty"><b>Rien de gardé pour l\'instant</b>Passe en mode Swipe et glisse à droite les entreprises qui te plaisent.</div>';
   }
@@ -709,6 +774,7 @@
     if (curDoc === "relance") { s.relance = new Date().toISOString(); s.statut = "relance"; }
     save(); closeSheet(); renderList(); badge();
     if (nouveau || curDoc === "relance") confettis();
+    if (nouveau && FL.pay && !isPro() && !S.up3 && Object.keys(S.suivi).length === 3) { S.up3 = 1; save(); setTimeout(function () { paywall("bravo3"); }, 1800); }
     toast(curDoc === "relance" ? "Relance notée" : s.date && jours(s.date) === 0 ? "Bravo ! On te rappelle de relancer dans " + RELANCE_J + " jours." : "Enregistré");
   });
 
@@ -728,6 +794,11 @@
     menu: "Garde l'offre gratuite ou passe à la vitesse supérieure.",
     export: "L'export Excel de ton suivi est inclus dès l'offre Essentiel.",
     kit: "Le kit entretien fait partie de l'offre Pro.",
+    likes: "T'as gardé toutes tes entreprises du jour 🔥 Reviens demain pour en garder d'autres, ou passe Pro : gardées illimitées et Tissa les surveille pour toi.",
+    like10: "10 entreprises gardées 👀 Avec Pro, Tissa les surveille et te prévient dès qu'une d'elles publie une offre d'alternance.",
+    bravo3: "🎉 3 candidatures envoyées, t'es lancé ! Avec Pro, Tissa envoie et relance pour toi sans limite, surveille tes gardées et t'entraîne aux entretiens.",
+    veille: "« Tissa surveille pour toi » fait partie de l'offre Pro : dès qu'une entreprise que tu as gardée publie une offre, tu es prévenu.",
+    blanc: "Tu as utilisé ton entretien blanc offert. Avec Pro, entraîne-toi autant que tu veux avant chaque entretien.",
   };
   var OFFRES = { gratuit: { n: "Gratuit", p: "0 €", r: 0 }, essentiel: { n: "Essentiel", p: "4,99 €", r: 1 }, pro: { n: "Pro", p: "9,99 €", r: 2 } };
   var ofChoix = "pro", ofWhy = "menu";
@@ -1115,7 +1186,9 @@
     if (sel.value === "accepte") toast("Félicitations ! 🎉");
     if (sel.value === "entretien") toast(isPro() ? "Bien joué ! Ouvre le kit entretien pour te préparer" : "Bien joué, prépare-toi bien !");
   });
-  function majOutils() { $$(".tool .lock").forEach(function (l) { l.hidden = !FL.pay || (l.dataset.lock === "pro" ? isPro() : isEss()); }); }
+  function majOutils() { $$(".tool .lock").forEach(function (l) { l.hidden = !FL.pay || (l.dataset.lock === "pro" ? isPro() : isEss()); }); 
+    var bl = $("#s-blanc .lock"); if (bl && !isPro()) { bl.textContent = S.ebEssai ? "Pro" : "1 essai offert"; bl.classList.toggle("gift", !S.ebEssai); }
+  }
   function csvCell(v) { v = String(v == null ? "" : v).replace(/\s+/g, " ").trim(); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   var STATUTS = { envoye: "Envoyée", relance: "Relancée", entretien: "Entretien", accepte: "Acceptée", refus: "Refusée" };
   $("#s-export").addEventListener("click", function () {
@@ -1369,6 +1442,122 @@
     api("compte", { cjeton: S.compte.cj, pass: S.pass && S.pass.v }).then(function (d) { recoit(d, false); })
       .catch(function (e) { if (e.status === 401) deconnexion(true); });
   }
+
+  /* ---------- entretien blanc avec Tissa ---------- */
+  var EB = null;
+  function ebCibles() {
+    var out = {}, l = [];
+    Object.keys(S.likes || {}).forEach(function (id) { out[id] = S.likes[id].e; });
+    Object.keys(S.suivi || {}).forEach(function (id) { if (S.suivi[id].e) out[id] = S.suivi[id].e; });
+    Object.keys(out).forEach(function (id) { l.push([id, out[id]]); });
+    return l.slice(0, 40);
+  }
+  function ebPeut() { return isPro() || !S.ebEssai; }
+  function ouvreBlanc(id) {
+    if (!S.profil) { toast("Remplis ton profil (1 min) pour t'entraîner"); tab("profil", true); return; }
+    if (!ebPeut()) { paywall("blanc"); return; }
+    var l = ebCibles();
+    if (!l.length) { toast("Garde ou postule d'abord à une entreprise, puis entraîne-toi pour elle"); tab("recherche", true); return; }
+    $("#eb").hidden = false; document.body.style.overflow = "hidden";
+    $("#eb-sub").textContent = isPro() ? "Tissa joue le recruteur et te note sur 20" : "🎁 1 entretien blanc offert";
+    if (id) { var x = (S.likes[id] && S.likes[id].e) || (S.suivi[id] && S.suivi[id].e); if (x) return ebDebut(x); }
+    $("#eb-pick").hidden = false; $("#eb-chat").hidden = $("#eb-form").hidden = $("#eb-prog").hidden = true;
+    $("#eb-list").innerHTML = l.map(function (p) { return '<button type="button" class="eb-co" data-eb="' + esc(p[0]) + '"><b>' + esc(nomCourt(p[1].nom)) + "</b><small>" + esc(p[1].titre || p[1].activite || "") + "</small></button>"; }).join("");
+  }
+  $("#eb-list").addEventListener("click", function (e) { var b = e.target.closest("[data-eb]"); if (!b) return; var id = b.dataset.eb; ebDebut((S.likes[id] && S.likes[id].e) || S.suivi[id].e); });
+  function ebFerme() { $("#eb").hidden = true; document.body.style.overflow = ""; EB = null; }
+  $$("[data-eb-close]").forEach(function (b) { b.addEventListener("click", ebFerme); });
+  $("#s-blanc").addEventListener("click", function () { ouvreBlanc(); });
+  function ebBulle(role, txt) {
+    var d = document.createElement("div"); d.className = "eb-m " + (role === "assistant" ? "eb-r" : "eb-u");
+    d.innerHTML = esc(txt).replace(/\n/g, "<br>").replace(/^NOTE : (\d+)\/20/m, '<span class="eb-note"><b>$1</b>/20</span>');
+    $("#eb-chat").appendChild(d); d.scrollIntoView({ block: "end", behavior: CALME ? "auto" : "smooth" });
+    return d;
+  }
+  function ebQuestions(x) {
+    var n = nomCourt(x.nom), act = low1(x.activite || "votre domaine"), p = S.profil || {};
+    return [
+      "Bonjour " + (p.prenom || "") + " ! Merci d'être venu(e) chez " + n + ". Pour commencer, présentez-vous en quelques phrases.",
+      "Pourquoi avez-vous envie de faire votre " + (p.contrat && p.contrat !== "alternance" ? p.contrat.toUpperCase() : "alternance") + " chez " + n + " plutôt qu'ailleurs ?",
+      "Que savez-vous de notre activité, " + act + " ? Qu'est-ce qui vous attire dans ce métier ?",
+      "Mise en situation : on vous confie une tâche que vous n'avez jamais faite et votre tuteur n'est pas là. Comment vous réagissez ?",
+      "Citez-moi deux qualités qui vous serviront chez nous, et un défaut sur lequel vous travaillez.",
+      "Dernière question : comment s'organise votre rythme école / entreprise, et avez-vous des questions pour nous ?",
+    ];
+  }
+  function ebNoteLocale(x, reps) {
+    var n = nomCourt(x.nom).toLowerCase().split(/\s+/)[0], mk = mots(x.activite + " " + (x.titre || "")), tot = 0, forts = [], faible = [];
+    var court = 0, exemples = 0, cite = 0, flou = 0;
+    reps.forEach(function (r, i) {
+      var t = r.toLowerCase(), w = t.split(/\s+/).filter(Boolean).length, sc = 0;
+      sc += w >= 40 ? 1.4 : w >= 20 ? 1 : w >= 8 ? .5 : 0; if (w < 12) court++;
+      if (/(par exemple|j'ai|lors de|quand j|pendant mon|en stage|mon expérience|j'avais)/.test(t)) { sc += .7; exemples++; }
+      if ((i === 1 || i === 2) && (t.indexOf(n) >= 0 || mk.some(function (m) { return t.indexOf(m.slice(0, 5)) >= 0; }))) { sc += .7; cite++; }
+      if (/(je sais pas|je ne sais pas|aucune idée|bof|jsp)/.test(t)) { sc -= .8; flou++; }
+      if (i === 5 && /\?/.test(r)) sc += .5;
+      tot += Math.max(0, sc);
+    });
+    var note = Math.max(4, Math.min(19, Math.round(tot / 6 / 2.4 * 20)));
+    if (exemples >= 2) forts.push("tu donnes des exemples concrets, c'est ce que les recruteurs adorent"); else faible.push("appuie chaque réponse sur un exemple vécu (stage, job, projet)");
+    if (cite) forts.push("tu montres que tu connais l'entreprise"); else faible.push("cite l'entreprise et son activité : renseigne-toi 5 min avant");
+    if (court <= 1) forts.push("tes réponses sont développées"); else faible.push("développe plus : vise 3 ou 4 phrases par réponse");
+    if (flou) faible.push("évite « je sais pas » : dis plutôt ce que tu ferais pour trouver");
+    if (!/\?/.test(reps[5] || "")) faible.push("prépare toujours 1 ou 2 questions à poser à la fin");
+    if (!forts.length) forts.push("tu as été jusqu'au bout, c'est déjà un bon entraînement");
+    return "NOTE : " + note + "/20\n✅ Points forts :\n- " + forts.slice(0, 2).join("\n- ") + "\n🔧 À travailler :\n- " + (faible.slice(0, 2).join("\n- ") || "continue comme ça, entraîne-toi pour une autre entreprise") + "\n💡 Conseil de Tissa : souris, parle posément, et regarde ton interlocuteur. T'as les bases 🕷️";
+  }
+  function ebDebut(x) {
+    EB = { x: x, hist: [], ia: !!(FLP.entretien && isPro() && S.pass && S.pass.v), q: ebQuestions(x), reps: [] };
+    if (!isPro()) { S.ebEssai = 1; save(); }
+    CNT("alt_blanc");
+    $("#eb-pick").hidden = true; $("#eb-chat").hidden = false; $("#eb-chat").innerHTML = ""; $("#eb-form").hidden = false; $("#eb-prog").hidden = false;
+    $("#eb-t").textContent = "Entretien chez " + nomCourt(x.nom);
+    ebSuite();
+  }
+  function ebProg() { var n = EB.reps.length; $("#eb-prog").innerHTML = n >= 6 ? "Entretien terminé" : "Question <b>" + (n + 1) + "</b> / 6"; }
+  async function ebSuite() {
+    var E = EB; if (!E) return;
+    ebProg();
+    var att = ebBulle("assistant", "…"); att.classList.add("eb-wait");
+    $("#eb-send").disabled = true;
+    var txt = "";
+    if (E.ia) {
+      try {
+        var d = await api2("entretien", { pass: S.pass.v, profil: S.profil, entreprise: { nom: nomCourt(E.x.nom), activite: E.x.activite, ville: E.x.ville, effectif: E.x.effectif, titre: E.x.titre, description: E.x.description }, historique: E.hist });
+        txt = d.texte;
+      } catch (e) { E.ia = false; }
+    }
+    if (!E.ia || !txt) {
+      await new Promise(function (r) { setTimeout(r, CALME ? 0 : 700); });
+      var n = E.reps.length, R = ["D'accord, merci.", "Très bien.", "Je vois.", "Intéressant.", "Merci pour votre réponse."];
+      txt = n >= 6 ? ebNoteLocale(E.x, E.reps) : (n ? R[n % R.length] + " " : "") + E.q[n];
+    }
+    if (EB !== E) return;
+    att.remove();
+    E.hist.push({ role: "assistant", content: txt });
+    ebBulle("assistant", txt);
+    $("#eb-send").disabled = false;
+    if (E.reps.length >= 6) {
+      $("#eb-form").hidden = true;
+      var m = txt.match(/NOTE : (\d+)/); if (m && +m[1] >= 14) confettis();
+      var fin = document.createElement("div"); fin.className = "eb-fin";
+      fin.innerHTML = isPro() ? '<button class="btn btn-accent" data-eb-redo>Recommencer</button>' : '<p>Ça t\'a aidé ? Avec <b>Pro</b>, entraîne-toi autant que tu veux avant chaque entretien.</p><button class="btn btn-accent" data-eb-pro>Passer Pro · 9,99 € une fois</button>';
+      $("#eb-chat").appendChild(fin); fin.scrollIntoView({ block: "end" });
+    } else $("#eb-in").focus();
+    ebProg();
+  }
+  $("#eb-chat").addEventListener("click", function (e) {
+    if (e.target.closest("[data-eb-redo]")) ebDebut(EB.x);
+    if (e.target.closest("[data-eb-pro]")) { ebFerme(); paywall("blanc"); }
+  });
+  $("#eb-form").addEventListener("submit", function (e) {
+    e.preventDefault(); if (!EB || $("#eb-send").disabled) return;
+    var v = $("#eb-in").value.trim(); if (!v) return;
+    $("#eb-in").value = "";
+    EB.reps.push(v); EB.hist.push({ role: "user", content: v }); ebBulle("user", v);
+    ebSuite();
+  });
+  $("#eb-in").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#eb-form").requestSubmit(); } });
 
   /* ---------- démarrage ---------- */
   fillForm(); badge();
