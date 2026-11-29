@@ -11,7 +11,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   /* ---------- état ---------- */
-  var S = { profil: null, suivi: {}, masques: {}, zone: "ville" };
+  var S = { profil: null, suivi: {}, masques: {}, likes: {}, zone: "ville" };
   try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) S = Object.assign(S, saved); } catch (e) {}
   function store() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function save() { S.maj = Date.now(); store(); if (S.compte) { clearTimeout(save.t); save.t = setTimeout(pousse, 2500); } }
@@ -87,7 +87,7 @@
     /* Sans profil : une action sur une entreprise demande d'abord le profil */
     $("#r-list").addEventListener("click", function (e) {
       if (S.profil) return;
-      var b = e.target.closest && e.target.closest("button,a"); if (!b) return;
+      var b = e.target.closest && e.target.closest("button,a"); if (!b || b.dataset.unlike) return;
       e.preventDefault(); e.stopPropagation();
       toast("Remplis ton profil (1 min) pour postuler à cette entreprise");
       tab("profil", true);
@@ -212,6 +212,9 @@
   }
   function renderList() {
     var list = $("#r-list");
+    S.likes = S.likes || {};
+    majVue();
+    if (modeR() === "fav") { renderFav(); return; }
     var items = R.items.filter(function (x) {
       if (S.masques[keyOf(x)]) return false;
       if (R.data && R.data.source === "lba" && (S.source === "offre" || S.source === "recrute") && x.type !== S.source) return false;
@@ -219,6 +222,7 @@
       if (R.taille === "groupe") return x.groupe;
       return true;
     });
+    if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
     list.innerHTML = items.length ? items.map(function (x) { return cardHtml(x); }).join("") :
       (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
       '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>");
@@ -227,10 +231,140 @@
     var o = e.target.closest("[data-open]"), h = e.target.closest("[data-hide]");
     if (o) openSheet(findItem(o.dataset.open), S.suivi[o.dataset.open] ? (S.suivi[o.dataset.open].doc || "mail") : "mail");
     if (h) { S.masques[h.dataset.hide] = 1; save(); renderList(); toast("Entreprise masquée"); }
+    var u = e.target.closest("[data-unlike]");
+    if (u) { delete S.likes[u.dataset.unlike]; save(); renderList(); toast("Retirée de tes gardées"); }
   });
   function findItem(id) {
     for (var i = 0; i < R.items.length; i++) if (keyOf(R.items[i]) === id) return R.items[i];
+    if (S.likes && S.likes[id]) return S.likes[id].e;
     return S.suivi[id] && S.suivi[id].e;
+  }
+
+  /* ---------- swipe ---------- */
+  var SW = { hist: [] };
+  function modeR() { return S.vue || (innerWidth < 860 ? "swipe" : "liste"); }
+  function majVue() {
+    var v = modeR(), n = Object.keys(S.likes || {}).length;
+    $$("[data-rmode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.rmode === v)); });
+    $("#fav-n").textContent = n;
+    $("#r-swipe").hidden = v !== "swipe";
+    $("#r-list").hidden = v === "swipe";
+    $("#tip-src").hidden = v !== "liste";
+    if (v !== "liste") $("#r-more").hidden = true;
+    else if (R.data) $("#r-more").hidden = R.data.page >= R.data.pages;
+  }
+  $$("[data-rmode]").forEach(function (b) { b.addEventListener("click", function () { S.vue = b.dataset.rmode; save(); renderList(); }); });
+  function initiale(n) { var m = String(n || "?").replace(/^(sarl|sas|sasu|eurl|sa|sci|ets|ste|société)\s+/i, "").match(/[A-Za-zÀ-ÿ0-9]/); return m ? m[0].toUpperCase() : "?"; }
+  var TEINTES = [["#5B47FB", "#8F7BFF"], ["#0E9F7E", "#3FD1A9"], ["#E8590C", "#FF9A4D"], ["#1C7ED6", "#5CB3FF"], ["#C2255C", "#F06595"], ["#7048E8", "#B197FC"], ["#2B8A3E", "#69DB7C"]];
+  function swCard(x, i) {
+    var id = keyOf(x), court = nomCourt(x.nom), t = TEINTES[hash(court) % TEINTES.length];
+    var tags = [];
+    if (x.type === "offre") tags.push('<span class="sw-t hot">🔥 Offre publiée</span>');
+    if (x.type === "recrute") tags.push('<span class="sw-t ok">Recrute des alternants</span>');
+    if (!x.groupe && x.type !== "recrute") tags.push('<span class="sw-t">PME</span>');
+    if (x.debut) tags.push('<span class="sw-t">Début ' + esc(new Date(x.debut).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })) + "</span>");
+    if (x.duree) tags.push('<span class="sw-t">' + esc(x.duree) + "</span>");
+    if (x.effectif) tags.push('<span class="sw-t">' + esc(x.effectif) + "</span>");
+    var km = x.km != null ? (x.km < 1 ? "< 1 km" : String(x.km).replace(".", ",") + " km") : "";
+    return '<article class="sw-card" data-id="' + esc(id) + '" style="--a:' + t[0] + ";--b:" + t[1] + ";--i:" + i + '"' + (i ? ' aria-hidden="true"' : "") + ">" +
+      '<div class="sw-top"><span class="sw-av">' + esc(initiale(court)) + "</span>" + (km ? '<span class="sw-km">📍 ' + km + "</span>" : "") +
+      '<span class="sw-stamp yes">GARDÉE</span><span class="sw-stamp no">PASSE</span></div>' +
+      '<div class="sw-body">' +
+      (x.titre ? '<p class="sw-job">' + esc(x.titre) + "</p>" : "") +
+      "<h3>" + esc(court) + "</h3>" +
+      '<p class="sw-act">' + esc(x.activite || "") + "</p>" +
+      '<div class="sw-tags">' + tags.join("") + "</div>" +
+      (x.description ? '<p class="sw-desc">' + esc(x.description) + "</p>" : "") +
+      '<p class="sw-addr">' + esc(x.adresse || "") + "</p>" +
+      (x.dirigeant ? '<p class="sw-who">👤 ' + esc(x.dirigeant.nom) + (x.dirigeant.qualite ? ", " + esc(low1(x.dirigeant.qualite)) : "") + "</p>" : "") +
+      "</div></article>";
+  }
+  function renderSwipe(items) {
+    SW.items = items;
+    var st = $("#sw-stack");
+    $("#sw-undo").disabled = !SW.hist.length;
+    if (!items.length) {
+      var plus = R.data && R.data.page < R.data.pages;
+      if (plus && !R.loading) { st.innerHTML = '<div class="sw-end"><div class="skel"></div></div>'; search(R.page + 1); return; }
+      var n = Object.keys(S.likes).length;
+      st.innerHTML = '<div class="sw-end"><img src="/img/tissa.webp" alt="" width="140" height="92"><b>' + (R.loading ? "Je cherche d'autres entreprises…" : R.data ? "T'as tout vu par ici !" : "Lance une recherche") + "</b>" +
+        (R.data && !R.loading ? "<span>" + (n ? "Tu as gardé <b>" + n + "</b> entreprise" + (n > 1 ? "s" : "") + ". Va dans « Gardées » pour postuler." : "") + (S.zone === "ville" ? " Ou passe sur « Mon département » pour en voir plus." : "") + "</span>" +
+        (n ? '<button class="btn btn-accent" data-rmode-go="fav">Voir mes gardées</button>' : "") : "") + "</div>";
+      $("#sw-ctl").classList.add("off");
+      return;
+    }
+    $("#sw-ctl").classList.remove("off");
+    st.innerHTML = items.slice(0, 3).map(swCard).reverse().join("");
+    drag(st.lastElementChild);
+  }
+  $("#sw-stack").addEventListener("click", function (e) { var g = e.target.closest("[data-rmode-go]"); if (g) { S.vue = g.dataset.rmodeGo; save(); renderList(); } });
+  function topCard() { var c = $("#sw-stack").lastElementChild; return c && c.classList.contains("sw-card") ? c : null; }
+  function swAct(dir, card) {
+    card = card || topCard(); if (!card || card.dataset.gone) return;
+    var id = card.dataset.id, x = findItem(id); if (!x) return;
+    if (dir === "go" && !S.profil) { toast("Remplis ton profil (1 min) pour postuler"); tab("profil", true); return; }
+    card.dataset.gone = "1";
+    var dx = dir === "no" ? -1 : 1;
+    card.classList.add(dir === "no" ? "is-no" : "is-yes");
+    card.style.transition = "transform .38s cubic-bezier(.3,.7,.3,1), opacity .38s";
+    card.style.transform = "translate(" + dx * 130 + "%," + (dir === "go" ? -30 : 10) + "%) rotate(" + dx * 22 + "deg)";
+    card.style.opacity = "0";
+    SW.hist.push({ id: id, dir: dir });
+    if (SW.hist.length > 20) SW.hist.shift();
+    if (dir === "no") S.masques[id] = 1;
+    else S.likes[id] = { e: x, t: new Date().toISOString() };
+    CNT(dir === "no" ? "alt_swipe_no" : "alt_swipe_yes");
+    save();
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    setTimeout(function () { renderList(); if (dir === "go") openSheet(x, "mail"); }, 300);
+  }
+  $("#sw-no").addEventListener("click", function () { swAct("no"); });
+  $("#sw-yes").addEventListener("click", function () { swAct("yes"); });
+  $("#sw-go").addEventListener("click", function () { swAct("go"); });
+  $("#sw-undo").addEventListener("click", function () {
+    var h = SW.hist.pop(); if (!h) return;
+    delete S.masques[h.id]; delete S.likes[h.id]; save(); renderList(); toast("Entreprise remise");
+  });
+  addEventListener("keydown", function (e) {
+    if (modeR() !== "swipe" || $("#r-swipe").hidden || !$("#sheet").hidden || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) return;
+    if ($("#v-recherche").hidden) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); swAct("no"); }
+    if (e.key === "ArrowRight") { e.preventDefault(); swAct("yes"); }
+    if (e.key === "ArrowUp") { e.preventDefault(); swAct("go"); }
+  });
+  function drag(card) {
+    if (!card || !card.classList.contains("sw-card")) return;
+    var x0 = 0, y0 = 0, dx = 0, dy = 0, on = false, t0 = 0;
+    card.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      on = true; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; t0 = Date.now();
+      card.style.transition = "none";
+      try { card.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    card.addEventListener("pointermove", function (e) {
+      if (!on) return;
+      dx = e.clientX - x0; dy = e.clientY - y0;
+      card.style.transform = "translate(" + dx + "px," + dy * 0.35 + "px) rotate(" + dx / 18 + "deg)";
+      var k = Math.min(Math.abs(dx) / 110, 1);
+      card.style.setProperty("--yes", dx > 0 ? k : 0);
+      card.style.setProperty("--no", dx < 0 ? k : 0);
+    });
+    function fin() {
+      if (!on) return; on = false;
+      var v = Math.abs(dx) / Math.max(Date.now() - t0, 1);
+      if (Math.abs(dx) > 110 || (v > 0.6 && Math.abs(dx) > 40)) { swAct(dx > 0 ? "yes" : "no", card); return; }
+      card.style.transition = "transform .3s cubic-bezier(.3,1.5,.5,1)";
+      card.style.transform = ""; card.style.setProperty("--yes", 0); card.style.setProperty("--no", 0);
+    }
+    card.addEventListener("pointerup", fin);
+    card.addEventListener("pointercancel", fin);
+  }
+  function renderFav() {
+    var list = $("#r-list"), ids = Object.keys(S.likes).sort(function (a, b) { return S.likes[b].t < S.likes[a].t ? -1 : 1; });
+    list.innerHTML = ids.length ? '<p class="fav-h">Les entreprises que t\'as gardées. Prépare ta candidature quand tu veux.</p>' + ids.map(function (id) {
+      return cardHtml(S.likes[id].e).replace('data-hide="', 'data-unlike="' + esc(id) + '" data-x="').replace('aria-label="Masquer', 'aria-label="Retirer');
+    }).join("").replace(/>Masquer</g, ">Retirer<") :
+      '<div class="empty"><b>Rien de gardé pour l\'instant</b>Passe en mode Swipe et glisse à droite les entreprises qui te plaisent.</div>';
   }
 
   /* ---------- textes ---------- */
@@ -917,7 +1051,7 @@
     if (pleine && (localVide() || serveur > (S.maj || 0) + 1000) && !sessionStorage.getItem("tw-alt-rl")) {
       sessionStorage.setItem("tw-alt-rl", "1");
       var garde = { compte: S.compte, pass: S.pass };
-      S = Object.assign({ profil: null, suivi: {}, masques: {}, zone: "ville" }, d.data, garde, { maj: serveur });
+      S = Object.assign({ profil: null, suivi: {}, masques: {}, likes: {}, zone: "ville" }, d.data, garde, { maj: serveur });
       appliquePass(d.pass); store();
       sessionStorage.setItem("tw-alt-toast", nouveau ? "Content de te revoir ! Tes données sont récupérées ✓" : "");
       location.replace(location.pathname + location.hash); return true;

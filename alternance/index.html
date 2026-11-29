@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=29">
+<link rel="stylesheet" href="app.css?v=30">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -355,6 +355,11 @@
       <h2>Entreprises autour de toi</h2>
       <p id="r-resume">Remplis ton profil pour lancer la recherche.</p>
     </div>
+    <div class="r-mode" role="group" aria-label="Affichage">
+      <button class="rm" data-rmode="swipe" aria-pressed="true"><i aria-hidden="true">🃏</i>Swipe</button>
+      <button class="rm" data-rmode="liste" aria-pressed="false"><i aria-hidden="true">☰</i>Liste</button>
+      <button class="rm rm-fav" data-rmode="fav" aria-pressed="false"><i aria-hidden="true">♥</i>Gardées <b id="fav-n">0</b></button>
+    </div>
     <div class="chips src" id="src-chips" role="group" aria-label="Quelles entreprises" hidden>
       <button class="chip" data-source="lba" aria-pressed="true">Tout ce qui recrute</button>
       <button class="chip" data-source="offre" aria-pressed="false">Cherchent maintenant</button>
@@ -373,6 +378,16 @@
       </div>
     </div>
     <p class="tip" id="tip-src"><b>Astuce :</b> les PME répondent plus souvent aux candidatures spontanées. Les grands groupes passent plutôt par leur site carrières.</p>
+    <div id="r-swipe" class="swp" hidden>
+      <div class="sw-stack" id="sw-stack" aria-live="polite"></div>
+      <div class="sw-ctl" id="sw-ctl">
+        <button class="sw-b sw-undo" id="sw-undo" aria-label="Revenir à la précédente" title="Revenir" disabled>↺</button>
+        <button class="sw-b sw-no" id="sw-no" aria-label="Passer cette entreprise" title="Passer">✕</button>
+        <button class="sw-b sw-go" id="sw-go" aria-label="Postuler tout de suite" title="Postuler maintenant">➤</button>
+        <button class="sw-b sw-yes" id="sw-yes" aria-label="Garder cette entreprise" title="Garder">♥</button>
+      </div>
+      <p class="sw-help">Glisse à droite pour garder, à gauche pour passer. ➤ pour postuler direct.</p>
+    </div>
     <div id="r-list" class="list" aria-live="polite"></div>
     <button class="btn btn-ghost btn-wide" id="r-more" hidden>Voir plus d'entreprises</button>
   </section>
@@ -648,6 +663,6 @@
 </footer>
 
 <script src="cv.js" defer></script>
-<script src="app.js?v=28" defer></script>
+<script src="app.js?v=29" defer></script>
 </body>
 </html>
