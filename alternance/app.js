@@ -1376,8 +1376,9 @@
     });
     $("#adm-list").innerHTML = l.length ? l.map(function (c) {
       var statut = c.admin ? '<span class="tag g">Admin</span>' : c.paye ? '<span class="tag hot">Payé ' + (c.paye === "pro" ? "Pro" : "Essentiel") + "</span>" : c.offert ? '<span class="tag g">Offert ' + (c.offert === "pro" ? "Pro" : "Essentiel") + "</span>" : '<span class="tag">Gratuit</span>';
-      return '<div class="adm-c"><div class="adm-h"><span class="cp-av">' + esc((c.nom || c.email).charAt(0).toUpperCase()) + '</span><div><b>' + esc(c.nom || "Sans nom") + '</b><small>' + esc(c.email) + "</small></div></div>" +
+      return '<div class="adm-c" data-ac="' + esc(c.email) + '"><div class="adm-h"><span class="cp-av">' + esc((c.nom || c.email).charAt(0).toUpperCase()) + '</span><div><b>' + esc(c.nom || "Sans nom") + '</b><small>' + esc(c.email) + "</small></div></div>" +
         '<div class="meta">' + statut + (c.google ? '<span class="tag">Google</span>' : "") + (c.ville ? '<span class="tag">' + esc(c.ville) + "</span>" : "") + (c.formation ? '<span class="tag">' + esc(c.formation) + "</span>" : "") + '<span class="tag">' + c.suivi + " candidature" + (c.suivi > 1 ? "s" : "") + '</span><span class="tag">Inscrit le ' + esc(dateCourte(c.cree)) + "</span></div>" +
+        '<button type="button" class="adm-voir" data-av2="' + esc(c.email) + '">👀 Voir ses candidatures</button><div class="adm-det" hidden></div>' +
         (c.admin ? "" : '<div class="adm-seg" role="group" aria-label="Offre offerte à ' + esc(c.email) + '">' + ["", "essentiel", "pro"].map(function (t) { return '<button type="button" data-ae="' + esc(c.email) + '" data-at="' + t + '" aria-pressed="' + String((c.offert || "") === t) + '">' + (t === "" ? "Rien d'offert" : t === "pro" ? "Offrir Pro" : "Offrir Essentiel") + "</button>"; }).join("") + "</div>") + "</div>";
     }).join("") : '<div class="empty"><b>Aucun compte</b>Personne ne correspond.</div>';
   }
@@ -1423,7 +1424,27 @@
   $$("[data-close-adm]").forEach(function (b) { b.addEventListener("click", function () { $("#admin").hidden = true; document.body.style.overflow = ""; }); });
   $("#adm-q").addEventListener("input", admRender);
   $$("[data-af]").forEach(function (b) { b.addEventListener("click", function () { ADM.f = b.dataset.af; $$("[data-af]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); admRender(); }); });
+  var ST = { envoye: "Envoyée", relance: "Relancée", relance_prevue: "Relance prévue", entretien: "Entretien", accepte: "Acceptée", refus: "Refusée" };
   $("#adm-list").addEventListener("click", async function (e) {
+    var v = e.target.closest("[data-av2]");
+    if (v) {
+      var box = v.nextElementSibling;
+      if (!box.hidden) { box.hidden = true; v.textContent = "👀 Voir ses candidatures"; return; }
+      v.textContent = "Chargement…";
+      try {
+        var d = await rpc("alt_admin_suivi", { cjeton: S.compte.cj, email_cible: v.dataset.av2 });
+        if (!d || d.error) throw new Error((d && d.error) || "Erreur");
+        var p = d.profil || {}, fr = function (iso) { return iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""; };
+        box.innerHTML = '<p class="adm-p">🎯 ' + esc([p.metier, p.contrat, p.debut, p.ville].filter(Boolean).join(" · ")) + (d.cv ? " · CV " + (d.cv === "import" ? "importé" : "créé dans l'appli") : " · pas de CV") + "</p>" +
+          "<b>Candidatures (" + d.suivi.length + ")</b>" + (d.suivi.length ? '<ul class="adm-ul">' + d.suivi.map(function (x) {
+            return "<li><b>" + esc(nomCourt(x.nom)) + "</b>" + (x.titre ? " · " + esc(x.titre) : "") + '<small>' + esc(ST[x.statut] || x.statut || "") + " le " + fr(x.date) + " · par " + (x.doc === "lettre" ? "lettre" : "mail") + (x.mail_entreprise ? " · adresse de la boîte trouvée" : " · sans adresse de la boîte") + "</small></li>";
+          }).join("") + "</ul>" : "<p class='adm-p'>Aucune pour l'instant.</p>") +
+          "<b>Gardées (" + d.gardees.length + ")</b>" + (d.gardees.length ? '<ul class="adm-ul">' + d.gardees.map(function (x) { return "<li>" + esc(nomCourt(x.nom)) + (x.titre ? " · " + esc(x.titre) : "") + (x.km ? "<small>" + esc(String(x.km).replace(".", ",")) + " km</small>" : "") + "</li>"; }).join("") + "</ul>" : "") +
+          '<p class="adm-p adm-priv">🔒 Les lettres et le CV ne sont pas affichés, par respect de sa vie privée.</p>';
+        box.hidden = false; v.textContent = "Masquer";
+      } catch (er) { v.textContent = "👀 Voir ses candidatures"; toast(er.message); }
+      return;
+    }
     var b = e.target.closest("[data-ae]"); if (!b || b.getAttribute("aria-pressed") === "true") return;
     var em = b.dataset.ae, t = b.dataset.at;
     try {
