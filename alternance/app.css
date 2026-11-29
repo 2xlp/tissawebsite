@@ -695,3 +695,5 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .eb-prog{flex:none;margin:0;padding:6px 16px;font-size:12.5px;color:var(--muted);background:#fff;text-align:center;order:-1}
 .eb-prog b{color:var(--accent)}
 .eb-head{order:-2}.eb-prog{order:-1}
+.live-stat{display:flex;align-items:center;gap:2px;margin:0 0 16px;font-size:14.5px;color:#C5D0DC;animation:fadeUp .5s ease both}
+.live-stat b{color:#7FE0C4;font:800 18px var(--display);margin-right:4px}

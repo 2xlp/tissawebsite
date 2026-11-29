@@ -1559,6 +1559,15 @@
   });
   $("#eb-in").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#eb-form").requestSubmit(); } });
 
+  /* ---------- vrai compteur public (7 derniers jours) ---------- */
+  fetch(API.replace(/functions\/v1\/.*/, "rest/v1/rpc/alt_stats_public"), { method: "POST", headers: { apikey: "sb_publishable_THAhHaBkdN8wkeFG7BculA_EgfjV6QV", "Content-Type": "application/json" }, body: "{}" })
+    .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || d.entreprises_7j < 300) return;
+      $("#live-stat").hidden = false;
+      var el = $("#ls-n"), go = function () { compte(el, d.entreprises_7j, 1400); };
+      if ("IntersectionObserver" in window) { var io = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { io.disconnect(); go(); } }); io.observe(el); } else go();
+    }).catch(function () {});
+
   /* ---------- démarrage ---------- */
   fillForm(); badge();
   var start = location.hash === "#suivi" ? "suivi" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
