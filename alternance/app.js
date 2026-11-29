@@ -87,13 +87,35 @@
   }
 
   /* ---------- onglets ---------- */
-  function tab(name, focus) {
+  /* ---------- pages (une page par onglet) ---------- */
+  var PH = { accueil: "", profil: "#profil", cv: "#cv", recherche: "#entreprises", suivi: "#suivi" };
+  function pageDeHash(h) { for (var k in PH) if (PH[k] && PH[k] === h) return k; return h === "#app" ? null : null; }
+  var PAGE = null;
+  function page(name, depuisHisto) {
+    var av = PAGE; PAGE = name;
+    document.body.classList.toggle("pg-accueil", name === "accueil");
+    document.body.classList.toggle("pg-app", name !== "accueil");
+    if (name === "accueil") $$(".tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === "accueil")); b.tabIndex = b.dataset.tab === "accueil" ? 0 : -1; });
+    if (!depuisHisto && av !== name) {
+      var url = location.pathname + location.search + PH[name];
+      if (av === null) history.replaceState({ pg: name }, "", url); else history.pushState({ pg: name }, "", url);
+    }
+    if (av !== name) scrollTo(0, 0);
+    if (av !== null && av !== name) CNT("alt_page_" + name);
+  }
+  addEventListener("popstate", function (e) {
+    var n = e.state && e.state.pg ? e.state.pg : pageDeHash(location.hash);
+    if (!n) return;
+    if (n === "accueil") page("accueil", true); else tab(n, false, true);
+  });
+  function tab(name, focus, depuisHisto) {
+    if (name === "accueil") { page("accueil", depuisHisto); return; }
+    page(name, depuisHisto);
     $$(".tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === name)); b.tabIndex = b.dataset.tab === name ? 0 : -1; });
     $$(".view").forEach(function (v) { v.hidden = v.id !== "v-" + name; });
     if (name === "suivi") renderSuivi();
     if (name === "cv") renderCv();
     if (name === "recherche" && (S.profil || S.quick) && !R.data && !R.loading) search(1);
-    if (focus) { var top = $("#app").getBoundingClientRect().top + scrollY - 70; scrollTo({ top: top, behavior: "smooth" }); }
   }
   $$(".tabs [data-tab]").forEach(function (b) { b.addEventListener("click", function () { tab(b.dataset.tab, true); }); });
   $("#t-suivi").addEventListener("click", function () { setTimeout(function () { $$("#s-stats .stat b").forEach(function (b) { compte(b, parseInt(b.textContent, 10) || 0, 700); }); }, 30); });
@@ -1315,9 +1337,11 @@
 
   /* ---------- démarrage ---------- */
   fillForm(); badge();
-  var start = location.hash === "#suivi" ? "suivi" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
+  var start = location.hash === "#suivi" ? "suivi" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
   if (location.hash === "#cv" && !S.profil) toast("Remplis d'abord ton profil, ensuite on fait ton CV");
-  tab(start);
+  var direct = pageDeHash(location.hash) || location.hash === "#app";
+  if (direct || S.profil) tab(start); else { tab(start); PAGE = null; page("accueil"); }
+  $(".logo").addEventListener("click", function (e) { e.preventDefault(); page("accueil"); });
   getInfo();
   demarreCompte();
 
