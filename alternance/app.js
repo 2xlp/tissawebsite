@@ -1568,6 +1568,56 @@
       if ("IntersectionObserver" in window) { var io = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { io.disconnect(); go(); } }); io.observe(el); } else go();
     }).catch(function () {});
 
+  /* ---------- messages de Hugo (alt_messages) ---------- */
+  var RPC = API.replace(/functions\/v1\/.*/, "rest/v1/rpc/"), PUB = "sb_publishable_THAhHaBkdN8wkeFG7BculA_EgfjV6QV", HM = null;
+  function rpc(nom, body) { return fetch(RPC + nom, { method: "POST", headers: { apikey: PUB, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(function (r) { return r.ok ? r.json() : []; }); }
+  function messages(marquer) {
+    if (!S.compte || !S.compte.cj) return;
+    rpc("alt_mes_messages", { cjeton: S.compte.cj, marquer: marquer || null }).then(function (l) {
+      if (marquer || !l || !l.length) return;
+      HM = l[0];
+      $("#hm-t").textContent = HM.titre; $("#hm-txt").textContent = HM.texte;
+      var a = $("#hm-cta"); a.hidden = !HM.cta_url; if (HM.cta_url) { a.href = HM.cta_url; a.textContent = HM.cta_label || "Ouvrir"; if (HM.cta_url === "#avis") a.removeAttribute("target"); }
+      $("#hm").hidden = false; document.body.style.overflow = "hidden";
+      if (!CALME) setTimeout(confettis, 300);
+    }).catch(function () {});
+  }
+  function hmFerme() { $("#hm").hidden = true; document.body.style.overflow = ""; if (HM) { messages(HM.id); HM = null; } }
+  $$("[data-hm-close]").forEach(function (b) { b.addEventListener("click", hmFerme); });
+  $("#hm-cta").addEventListener("click", function (e) { CNT("alt_msg_cta"); if (HM && HM.cta_url === "#avis") { e.preventDefault(); hmFerme(); ouvreAvis(); return; } setTimeout(hmFerme, 200); });
+  setTimeout(messages, 1500);
+
+  /* ---------- avis rapide (table demandes, offre = avis) ---------- */
+  function ouvreAvis() {
+    if (S.avisFait) { toast("Merci, ton avis est déjà envoyé 🕷️"); return; }
+    $("#av").hidden = false; document.body.style.overflow = "hidden"; $("#av-err").hidden = true;
+    $(".av-pro").hidden = !(S.compte && S.compte.email);
+  }
+  function avFerme() { $("#av").hidden = true; document.body.style.overflow = ""; }
+  $$("[data-av-close]").forEach(function (b) { b.addEventListener("click", avFerme); });
+  $$("[data-avis-open]").forEach(function (b) { b.addEventListener("click", ouvreAvis); });
+  $("#s-avis").addEventListener("click", ouvreAvis);
+  $("#av-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var n = $('input[name="avn"]:checked'), err = $("#av-err");
+    if (!n) { err.textContent = "Choisis une note en touchant les étoiles."; err.hidden = false; return; }
+    var p = S.profil || {}, em = (S.compte && S.compte.email) || p.email || "";
+    $("#av-go").disabled = true;
+    fetch(RPC.replace("rpc/", "demandes"), { method: "POST", headers: { apikey: PUB, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ nom: ((p.prenom || "") + " " + (p.nom || "")).trim() || "Utilisateur TissAlternance", email: em || "sans-adresse@tissaweb.fr", activite: "Avis TissAlternance : " + n.value + "/5", offre: "avis",
+        message: ($("#av-txt").value.trim() || "(pas de commentaire)") + ($("#av-pub").checked ? "\n\n[Publication autorisée]" : "\n\n[Ne pas publier]") + "\n[Envoyé depuis l'appli]", langue: "fr" }) })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        S.avisFait = 1; save(); avFerme(); confettis(); CNT("alt_avis");
+        if (S.compte && S.compte.cj) {
+          toast("Merci ! 🕷️ Ton offre Pro arrive…");
+          setTimeout(function () { api("compte", { cjeton: S.compte.cj, pass: S.pass && S.pass.v }).then(function (d) { recoit(d, false); majPass(); renderList(); toast("🎁 Offre Pro débloquée, merci pour ton avis !"); }).catch(function () {}); }, 1200);
+        } else toast("Merci pour ton avis ! 🕷️");
+      })
+      .catch(function () { err.textContent = "Oups, l'envoi n'a pas marché. Réessaie dans un instant."; err.hidden = false; })
+      .finally(function () { $("#av-go").disabled = false; });
+  });
+
   /* ---------- démarrage ---------- */
   fillForm(); badge();
   var start = location.hash === "#suivi" ? "suivi" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";

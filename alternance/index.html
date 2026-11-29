@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=37">
+<link rel="stylesheet" href="app.css?v=38">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -85,6 +85,7 @@
         <blockquote>« J'ai créé TissAlternance pour ma propre recherche. C'est grâce à elle que j'ai trouvé mon alternance. Maintenant je veux que ça marche pour toi aussi. »</blockquote>
         <figcaption><b>Hugo, 23 ans</b> · créateur de TissAlternance · Bachelor commerce, alternance trouvée en novembre 2026</figcaption>
       </figure>
+      <button type="button" class="avis-rapide" data-avis-open>⭐ Tu as testé ? Laisse un avis rapide</button>
     </div>
     <div class="hero-vis" aria-hidden="true">
       <div class="flow">
@@ -408,6 +409,7 @@
     </div>
     <div class="stats" id="s-stats"></div>
     <div class="s-tools">
+      <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes, et l'offre Pro t'est offerte</small></span></button>
       <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true">🕷️</i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>
       <button type="button" class="tool" id="s-kit"><i aria-hidden="true">🎤</i><span><b>Kit entretien</b><small>15 questions, conseils, mail de remerciement</small></span><em class="lock" data-lock="pro">Pro</em></button>
       <button type="button" class="tool" id="s-export"><i aria-hidden="true">📊</i><span><b>Exporter en Excel</b><small>Tout ton suivi dans un tableau</small></span><em class="lock" data-lock="essentiel">Essentiel</em></button>
@@ -668,6 +670,36 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<div class="sheet av" id="av" role="dialog" aria-modal="true" aria-labelledby="av-t" hidden>
+  <div class="sheet-bg" data-av-close></div>
+  <form class="sheet-in av-in" id="av-form" novalidate>
+    <button type="button" class="x av-x" data-av-close aria-label="Fermer">×</button>
+    <img class="hm-tissa" src="/img/tissa.webp" alt="" width="120" height="79">
+    <h2 id="av-t">Ton avis en 20 secondes</h2>
+    <fieldset class="av-stars" aria-label="Ta note sur 5"><legend class="sr">Ta note</legend>
+      <input type="radio" name="avn" id="avn5" value="5"><label for="avn5" title="5 étoiles">★</label>
+      <input type="radio" name="avn" id="avn4" value="4"><label for="avn4" title="4 étoiles">★</label>
+      <input type="radio" name="avn" id="avn3" value="3"><label for="avn3" title="3 étoiles">★</label>
+      <input type="radio" name="avn" id="avn2" value="2"><label for="avn2" title="2 étoiles">★</label>
+      <input type="radio" name="avn" id="avn1" value="1"><label for="avn1" title="1 étoile">★</label>
+    </fieldset>
+    <textarea id="av-txt" rows="3" maxlength="800" placeholder="Ce qui t'a plu, ce qui bloque… (facultatif)"></textarea>
+    <label class="av-ok"><input type="checkbox" id="av-pub" checked> J'accepte que mon prénom et mon avis soient publiés sur tissaweb.fr</label>
+    <button class="btn btn-accent btn-wide" type="submit" id="av-go">Envoyer mon avis</button>
+    <p class="av-pro">🎁 Pour te remercier, tout avis laissé avec ton compte (positif ou négatif) débloque l'offre <b>Pro</b>.</p>
+    <p class="av-err" id="av-err" hidden></p>
+  </form>
+</div>
+<div class="sheet hm" id="hm" role="dialog" aria-modal="true" aria-labelledby="hm-t" hidden>
+  <div class="sheet-bg" data-hm-close></div>
+  <div class="sheet-in hm-in">
+    <img class="hm-tissa" src="/img/tissa.webp" alt="" width="120" height="79">
+    <p class="hm-de">Message de Hugo, créateur de TissAlternance</p>
+    <h2 id="hm-t"></h2>
+    <p class="hm-txt" id="hm-txt"></p>
+    <div class="hm-act"><a class="btn btn-accent" id="hm-cta" target="_blank" rel="noopener" hidden></a><button type="button" class="btn btn-ghost" data-hm-close>Plus tard</button></div>
+  </div>
+</div>
 <div class="sheet eb" id="eb" role="dialog" aria-modal="true" aria-labelledby="eb-t" hidden>
   <div class="sheet-bg" data-eb-close></div>
   <div class="sheet-in eb-in">
@@ -693,6 +725,6 @@
 </footer>
 
 <script src="cv.js" defer></script>
-<script src="app.js?v=36" defer></script>
+<script src="app.js?v=37" defer></script>
 </body>
 </html>
