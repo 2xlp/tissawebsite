@@ -65,7 +65,7 @@
   }
   function confettis() {
     if (CALME) return;
-    var c = ["#5B47FB", "#8F7BFF", "#E8467C", "#FFB020", "#3FD1A9", "#fff"], box = document.createElement("div");
+    var c = ["#12A585", "#2BC6A0", "#7FE0C4", "#FFD23F", "#0B1B33", "#fff"], box = document.createElement("div");
     box.className = "confetti"; box.setAttribute("aria-hidden", "true");
     for (var i = 0; i < 60; i++) {
       var p = document.createElement("i");
@@ -307,7 +307,7 @@
   }
   $$("[data-rmode]").forEach(function (b) { b.addEventListener("click", function () { S.vue = b.dataset.rmode; save(); renderList(); }); });
   function initiale(n) { var m = String(n || "?").replace(/^(sarl|sas|sasu|eurl|sa|sci|ets|ste|société)\s+/i, "").match(/[A-Za-zÀ-ÿ0-9]/); return m ? m[0].toUpperCase() : "?"; }
-  var TEINTES = [["#5B47FB", "#8F7BFF"], ["#0E9F7E", "#3FD1A9"], ["#E8590C", "#FF9A4D"], ["#1C7ED6", "#5CB3FF"], ["#C2255C", "#F06595"], ["#7048E8", "#B197FC"], ["#2B8A3E", "#69DB7C"]];
+  var TEINTES = [["#0B1B33", "#12A585"], ["#0E2A4A", "#2BC6A0"], ["#0B6B58", "#3FD1A9"], ["#123A5E", "#1FA88A"], ["#0A4D47", "#5CC4A8"]];
   function swCard(x, i) {
     var id = keyOf(x), court = nomCourt(x.nom), t = TEINTES[hash(court) % TEINTES.length];
     var tags = [];
