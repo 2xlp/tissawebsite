@@ -785,18 +785,25 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
 
 /* Accès étudiants vers TissAlternance */
 .nav-cta .btn-sm{white-space:nowrap}
-.nav-menu .nav-alt{color:#0B7A55;font-weight:700}
+.nav-menu .nav-alt{color:#0B7A55;font-weight:800}
 @media (max-width:1360px){.nav-menu li:has(.nav-alt){display:none}}
-[data-theme="dark"] .nav-menu .nav-alt{color:#5EE0A8}
-.alt-btn{margin-top:10px;border:2px solid #0B7A55;color:#0B7A55;background:transparent;font-weight:700}
-.hero-student{display:flex;align-items:center;gap:12px;margin:18px 0 16px;max-width:520px;padding:12px 16px;border-radius:16px;background:rgba(94,224,168,.10);border:1.5px solid rgba(94,224,168,.45);color:#fff;text-decoration:none;transition:transform .2s,background .2s}
-.hero-student:hover{transform:translateY(-2px);background:rgba(11,122,85,.18)}
-.hero-student .hs-ico{font-size:26px;line-height:1}
-.hero-student .hs-txt{flex:1;font-size:15px;line-height:1.35}
-.hero-student .hs-txt b{color:#5EE0A8}
-[data-theme="dark"] .hero-student .hs-txt b{color:#5EE0A8}
-.hero-student .hs-go{font-weight:800;font-size:20px;color:#5EE0A8}
-[data-theme="dark"] .hero-student .hs-go{color:#5EE0A8}
+.alt-btn{margin-top:10px;background:#FFD60A!important;color:#111!important;border:0;font-weight:800}
+.topnote{background:linear-gradient(90deg,#FFD60A,#FFB800,#FFD60A);background-size:200% 100%;animation:tnShine 6s linear infinite;color:#111}
+.topnote .tn-new{background:#111;color:#FFD60A}
+.topnote a{color:#111;background:#111;color:#FFD60A;text-decoration:none;padding:5px 14px;border-radius:99px}
+.topnote a:hover{background:#000}
+@keyframes tnShine{to{background-position:-200% 0}}
+.hero-student{position:relative;display:flex;align-items:center;gap:14px;margin:0 0 22px;max-width:600px;padding:14px 16px;border-radius:18px;background:#FFD60A;color:#111;text-decoration:none;box-shadow:0 0 0 0 rgba(255,214,10,.6),0 10px 30px rgba(0,0,0,.35);animation:hsPulse 2.4s ease-out infinite;transition:transform .2s}
+.hero-student:hover{transform:translateY(-3px) scale(1.01)}
+.hero-student .hs-tissa{width:60px;height:40px;object-fit:contain;flex:none;animation:tissaBob 2.6s ease-in-out infinite}
+.hero-student .hs-txt{flex:1;display:flex;flex-direction:column;gap:2px;line-height:1.25}
+.hero-student .hs-txt b{font-size:18px;font-weight:800}
+.hero-student .hs-txt span{font-size:14px;opacity:.85}
+.hero-student .hs-go{flex:none;background:#111;color:#FFD60A;font-weight:800;font-size:16px;padding:10px 16px;border-radius:12px;white-space:nowrap}
+@keyframes hsPulse{0%{box-shadow:0 0 0 0 rgba(255,214,10,.55),0 10px 30px rgba(0,0,0,.35)}70%{box-shadow:0 0 0 16px rgba(255,214,10,0),0 10px 30px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 0 rgba(255,214,10,0),0 10px 30px rgba(0,0,0,.35)}}
+@media (max-width:1099px){.hero-solo .hero-text > .hero-student{order:0;margin-top:4px}}
+@media (max-width:640px){.hero-student{padding:12px}.hero-student .hs-txt b{font-size:16px}.hero-student .hs-txt span{font-size:13px}.hero-student .hs-go{padding:8px 12px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.topnote,.hero-student,.hero-student .hs-tissa{animation:none!important}}
 </style>
 </head>
 <body>
@@ -846,6 +853,7 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
   <div class="tissa-hang" aria-hidden="true"><span class="tissa-fil"></span><span class="tissa-bulle">Salut, moi c'est Tissa !</span><img src="/img/tissa.webp" alt="" width="720" height="473" decoding="async" fetchpriority="low"></div>
   <div class="wrap">
     <div class="hero-text">
+      <a href="/alternance/" class="hero-student"><img class="hs-tissa" src="/img/tissa-logo.png" alt="" width="60" height="40"><span class="hs-txt"><b>Étudiant ? Tu cherches une alternance ?</b><span>L'appli TissAlternance trouve les boîtes et écrit ton CV + ta lettre</span></span><span class="hs-go">Go →</span></a>
       <span class="badge"><b>Gratuit</b> Devis par mail sous 24 h, sans engagement</span>
       <p class="kicker">Création de site internet à Dijon &amp; en Côte-d'Or</p>
       <h1>Un site pro qui vous amène des clients. <span class="soft">Livré en 7 jours.</span></h1>
@@ -854,7 +862,7 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
         <a href="#contact" class="btn btn-accent btn-lg">Demander mon devis gratuit</a>
         <a href="#realisations" class="hero-link">Voir nos réalisations</a>
       </div>
-      <a href="/alternance/" class="hero-student"><span class="hs-ico" aria-hidden="true">🎓</span><span class="hs-txt"><b>Tu es étudiant ?</b> Trouve ton alternance avec l'appli TissAlternance</span><span class="hs-go" aria-hidden="true">→</span></a>
+
       <ul class="checks">
         <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span>Prix fixe annoncé avant de commencer</li>
         <li><span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span>Parfait sur téléphone et visible sur Google</li>
