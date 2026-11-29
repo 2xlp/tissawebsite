@@ -486,3 +486,7 @@ fieldset{border-color:var(--line);box-shadow:var(--shadow)}
 @media (max-width:640px){.quick-row{grid-template-columns:1fr}}
 .hero .btn-ghost{border-color:rgba(255,255,255,.45);color:#fff}.hero .btn-ghost:hover{background:rgba(255,255,255,.1)}
 .quick select,.quick input{background:#fff;color:#14151F;border:0}
+.temoin{margin:22px 0 0;max-width:560px;padding:16px 18px;border-radius:var(--r);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-left:4px solid #FFD23F}
+.temoin blockquote{margin:0;font-size:16px;line-height:1.5;color:#F2F1FA;font-style:italic}
+.temoin figcaption{margin-top:8px;font-size:13.5px;color:#A4A6BF}
+.temoin figcaption b{color:#fff;font-weight:700}
