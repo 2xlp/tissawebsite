@@ -775,7 +775,7 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
 <!-- =================== 1. HEADER =================== -->
 <header class="site-header">
   <div class="wrap nav">
-    <a href="#top" class="logo" aria-label="TissaWeb, retour en haut"><span class="mark" aria-hidden="true"><img src="/img/tissa-tete.png" alt="" width="42" height="42" style="width:100%;height:100%;border-radius:inherit;display:block;object-fit:cover"></span><span>Tissa<em>Web</em></span></a>
+    <a href="#top" class="logo" aria-label="TissaWeb, retour en haut"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></a>
     <nav aria-label="Navigation principale">
       <ul class="nav-menu">
         <li><a href="#services">Services</a></li>
@@ -1646,7 +1646,7 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <a href="#top" class="logo" style="font-size:1.3rem"><span class="mark" aria-hidden="true"><img src="/img/tissa-tete.png" alt="" width="42" height="42" style="width:100%;height:100%;border-radius:inherit;display:block;object-fit:cover"></span><span>Tissa<em>Web</em></span></a>
+        <a href="#top" class="logo" style="font-size:1.3rem"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></a>
         <p>Sites web pour artisans, commerces et indépendants. Simples, rapides, et faits pour amener des clients.</p>
       </div>
       <div class="foot-col">
@@ -2114,10 +2114,6 @@ addEventListener('scroll',function(){if(!t){t=true;requestAnimationFrame(u)}},{p
 </style>
 <script>
 (function () {
-  document.querySelectorAll(".logo .mark").forEach(function (m) {
-    var svg = m.innerHTML; m.classList.add("cube3"); m.style.setProperty("--cs", m.offsetWidth ? m.offsetWidth + "px" : "36px");
-    m.innerHTML = '<span class="cb">' + ["f", "b", "l", "r", "t", "d"].map(function (k) { return '<i class="' + k + '">' + svg + '</i>'; }).join("") + '</span>';
-  });
   var R = document.documentElement; R.classList.add("g3s");
   /* iPhone/Android : pas de 3D sur toute la page (Safari iOS plantait, mémoire GPU) */
   if (matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) return;
