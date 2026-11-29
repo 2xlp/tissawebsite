@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=41">
+<link rel="stylesheet" href="app.css?v=43">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -81,6 +81,30 @@
         <a class="btn btn-ghost" href="#app" data-go="profil">Ou créer mon profil complet</a>
         <span class="hero-note">Gratuit pour commencer · sans compte obligatoire.</span>
       </div>
+    </div>
+    <div class="hero-vis">
+      <figure class="demo" id="demo" aria-label="Vidéo de présentation : TissAlternance en 20 secondes">
+        <div class="ph">
+          <div class="ph-notch"></div>
+          <div class="ph-bar"><span class="ph-logo">🕷️ TissAlternance</span><span class="ph-live"><i></i>EN DIRECT</span></div>
+          <div class="ph-scr">
+            <section class="dsc s1"><p class="d-k">Étape 1</p><b class="d-h">Tu cherches quoi&nbsp;?</b>
+              <div class="d-in"><span>Domaine</span><b class="d-type" data-t="Comptabilité"></b></div>
+              <div class="d-in"><span>Ville</span><b class="d-type" data-t="Dijon"></b></div>
+              <div class="d-btn">Voir les entreprises</div><i class="d-tap"></i></section>
+            <section class="dsc s2"><div class="d-radar"><i></i><i></i><i></i><span class="d-pt p1"></span><span class="d-pt p2"></span><span class="d-pt p3"></span><span class="d-pt p4"></span></div>
+              <p class="d-big"><b class="d-n" data-n="42">0</b> entreprises</p><p class="d-s">recrutent en alternance près de toi</p></section>
+            <section class="dsc s3"><div class="d-card c2"></div><div class="d-card c1"><span class="d-av">C</span><span class="d-m">92%<small>pour toi</small></span><b>Cabinet Courtois</b><small>Expertise comptable · 1,8 km</small><span class="d-tag">🔥 Offre publiée</span><span class="d-like">♥ GARDÉE</span></div>
+              <div class="d-acts"><i>✕</i><i class="y">♥</i></div></section>
+            <section class="dsc s4"><p class="d-k">Lettre écrite par l'IA</p><div class="d-paper"><p class="d-l l1">Madame, Monsieur,</p><p class="d-l l2">Le Cabinet Courtois accompagne les entreprises dijonnaises…</p><p class="d-l l3">Rigoureuse et organisée, je prépare un BTS…</p><p class="d-l l4">Je serais ravie d'en échanger lors d'un entretien.</p></div><span class="d-pdf">CV + lettre en PDF ✓</span></section>
+            <section class="dsc s5"><div class="d-ok">✓</div><b class="d-h">Candidature envoyée</b><p class="d-s">depuis ton Gmail, avec ton CV</p><div class="d-notif"><b>🔔 Relance dans 7 jours</b><small>Tissa te prévient, tu n'oublies personne</small></div><div class="d-conf"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+          </div>
+        </div>
+        <figcaption class="demo-cap"><b id="demo-t">Dis ce que tu cherches</b><span class="demo-dots" id="demo-dots"><i></i><i></i><i></i><i></i><i></i></span>
+          <button type="button" class="demo-pp" id="demo-pp" aria-label="Mettre en pause">❚❚</button></figcaption>
+      </figure>
+    </div>
+    <div class="hero-proof">
       <figure class="temoin">
         <blockquote>« J'ai créé TissAlternance pour ma propre recherche. C'est grâce à elle que j'ai trouvé mon alternance. Maintenant je veux que ça marche pour toi aussi. »</blockquote>
         <figcaption><b>Hugo, 23 ans</b> · créateur de TissAlternance · Bachelor commerce, alternance trouvée en novembre 2026</figcaption>
@@ -91,17 +115,6 @@
         <figcaption><b>Louiza</b> · Mastère manager administratif et financier · Paris<small>Avis du 29 novembre 2026, laissé depuis l'appli · <a href="/confidentialite.html#avis">avis vérifiés</a> · a reçu l'offre Pro en remerciement de son avis</small></figcaption>
       </figure>
       <button type="button" class="avis-rapide" data-avis-open>⭐ Tu as testé ? Laisse un avis rapide</button>
-    </div>
-    <div class="hero-vis" aria-hidden="true">
-      <div class="flow">
-        <div class="fcard f1"><i>1</i><div><b>Ton profil</b><small>BTS MCO · Dijon · sept.</small></div></div>
-        <div class="fline"></div>
-        <div class="fcard f2"><i>2</i><div><b>42 entreprises trouvées</b><small>à moins de 5 km</small></div></div>
-        <div class="fline"></div>
-        <div class="fcard f3"><i>3</i><div><b>CV + lettre en PDF</b><small>« Madame, Monsieur, actuellement… »</small></div></div>
-        <div class="fline"></div>
-        <div class="fcard f4"><i>✓</i><div><b>Relance dans 7 jours</b><small>on te prévient</small></div></div>
-      </div>
     </div>
   </div>
 </section>
@@ -415,6 +428,7 @@
     <div class="stats" id="s-stats"></div>
     <div class="s-tools">
       <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes, et l'offre Pro t'est offerte</small></span></button>
+      <button type="button" class="tool" id="s-sal"><i aria-hidden="true">💶</i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
       <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true">🕷️</i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>
       <button type="button" class="tool" id="s-kit"><i aria-hidden="true">🎤</i><span><b>Kit entretien</b><small>15 questions, conseils, mail de remerciement</small></span><em class="lock" data-lock="pro">Pro</em></button>
       <button type="button" class="tool" id="s-export"><i aria-hidden="true">📊</i><span><b>Exporter en Excel</b><small>Tout ton suivi dans un tableau</small></span><em class="lock" data-lock="essentiel">Essentiel</em></button>
@@ -695,6 +709,15 @@
     <p class="av-err" id="av-err" hidden></p>
   </form>
 </div>
+<div class="sheet sal" id="sal" role="dialog" aria-modal="true" aria-labelledby="sal-t" hidden>
+  <div class="sheet-bg" data-sal-close></div>
+  <div class="sheet-in sal-in">
+    <div class="sheet-head"><div><p class="sheet-k">Simulateur</p><h3 id="sal-t">💶 Ton salaire en alternance</h3></div><button type="button" class="x" data-sal-close aria-label="Fermer">✕</button></div>
+    <label class="sal-l">Ton âge : <b id="sal-age-v">20 ans</b><input type="range" id="sal-age" min="15" max="30" value="20"></label>
+    <label class="sal-l">Année de contrat <select id="sal-an"><option value="1">1re année</option><option value="2">2e année</option><option value="3">3e année</option></select></label>
+    <div id="sal-out" aria-live="polite"></div>
+  </div>
+</div>
 <div class="sheet hm" id="hm" role="dialog" aria-modal="true" aria-labelledby="hm-t" hidden>
   <div class="sheet-bg" data-hm-close></div>
   <div class="sheet-in hm-in">
@@ -730,6 +753,6 @@
 </footer>
 
 <script src="cv.js" defer></script>
-<script src="app.js?v=42" defer></script>
+<script src="app.js?v=44" defer></script>
 </body>
 </html>

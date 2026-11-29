@@ -264,12 +264,19 @@
     $("#r-list").innerHTML = ""; $("#sw-stack").innerHTML = "";
     scan.t = setInterval(function () { var b = $(".scan-t b", el); if (!b) return; i = (i + 1) % M.length; b.classList.remove("in"); void b.offsetWidth; b.innerHTML = M[i]; b.classList.add("in"); }, 1300);
   }
+  /* écoles / organismes de formation qui publient des « offres » pour recruter des élèves */
+  function ecole(x) {
+    return x.type === "offre" && (/^85/.test(String(x.naf || "").replace(/\D/g, "")) ||
+      /\b(e?cole|campus|cfa|academy|academie|acad[ée]mie|business school|institut de formation|formations?|iscod|studi|alternance[- ]?(pro|jobs?))\b/i.test(String(x.nom || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+  }
+  var ECOLE_TIP = "Cette offre vient peut-être d'une école ou d'un organisme de formation : certaines publient des offres pour recruter des élèves. Vérifie que c'est un vrai employeur avant de candidater.";
   function cardHtml(x, mode) {
     var id = keyOf(x), s = S.suivi[id];
     var court = nomCourt(x.nom);
     var tags = [];
     if (mode !== "suivi") { var mm = match(x); tags.push('<span class="tag mtag mt-' + mm.niv + '" title="' + esc(mm.why.join(", ")) + '">' + mm.pct + " % pour toi</span>"); }
     if (x.type === "offre") tags.push('<span class="tag hot">Offre d\'alternance</span>');
+    if (ecole(x)) tags.push('<span class="tag warn" title="' + esc(ECOLE_TIP) + '">⚠️ Peut-être une école</span>');
     if (x.type === "recrute") tags.push('<span class="tag g">Recrute des alternants</span>');
     if (x.debut) tags.push('<span class="tag">Début ' + esc(new Date(x.debut).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })) + "</span>");
     if (x.duree) tags.push('<span class="tag">' + esc(x.duree) + "</span>");
@@ -415,7 +422,7 @@
   function swCard(x, i) {
     var id = keyOf(x), court = nomCourt(x.nom), t = TEINTES[hash(court) % TEINTES.length];
     var tags = [];
-    if (x.type === "offre") tags.push('<span class="sw-t hot">🔥 Offre publiée</span>');
+    if (x.type === "offre") tags.push(ecole(x) ? '<span class="sw-t warn" title="' + esc(ECOLE_TIP) + '">⚠️ Peut-être une école</span>' : '<span class="sw-t hot">🔥 Offre publiée</span>');
     if (x.type === "recrute") tags.push('<span class="sw-t alt">Recrute des alternants</span>');
     if (!x.groupe && x.type !== "recrute") tags.push('<span class="sw-t">PME</span>');
     if (x.debut) tags.push('<span class="sw-t">Début ' + esc(new Date(x.debut).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })) + "</span>");
@@ -1156,7 +1163,8 @@
     var opts = Object.keys(LABELS).map(function (k) { return '<option value="' + k + '"' + (k === s.statut ? " selected" : "") + ">" + LABELS[k] + "</option>"; }).join("");
     return '<p class="who">' + info + (aRelancer(s) ? ' · <b style="color:var(--warn)">à relancer</b>' : "") + "</p>" +
       '<div class="card-act">' + (aRelancer(s) ? '<button class="btn btn-accent" data-relance="' + esc(id) + '">Relancer</button>' : '<button class="btn btn-ghost" data-voir="' + esc(id) + '">Voir</button>') +
-      '<select class="status" style="flex:1" aria-label="Statut de la candidature" data-statut="' + esc(id) + '">' + opts + "</select></div>";
+      '<select class="status" style="flex:1" aria-label="Statut de la candidature" data-statut="' + esc(id) + '">' + opts + "</select></div>" +
+      (s.statut === "entretien" ? '<div class="ent-cal"><label>📅 Date de l\'entretien <input type="datetime-local" data-entdate="' + esc(id) + '" value="' + esc(s.entLe || "") + '"></label>' + (s.entLe ? '<button type="button" class="btn btn-ghost" data-ics="' + esc(id) + '">Ajouter à mon agenda</button>' : "") + "</div>" : "");
   }
   function renderSuivi() {
     var ids = Object.keys(S.suivi);
@@ -1180,7 +1188,19 @@
     if (r) openSheet(S.suivi[r.dataset.relance].e, "relance");
     if (v) openSheet(S.suivi[v.dataset.voir].e, S.suivi[v.dataset.voir].doc || "mail");
   });
+  function ics(id) {
+    var s = S.suivi[id]; if (!s || !s.entLe) return;
+    var d = new Date(s.entLe), f = function (x) { return x.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""); };
+    var nom = nomCourt((s.e && s.e.nom) || "l'entreprise"), lieu = (s.e && (s.e.adresse || s.e.ville)) || "";
+    var t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TissaWeb//TissAlternance//FR", "BEGIN:VEVENT", "UID:" + Date.now() + "@tissaweb.fr", "DTSTAMP:" + f(new Date()), "DTSTART:" + f(d), "DTEND:" + f(new Date(d.getTime() + 3600000)),
+      "SUMMARY:Entretien " + nom.replace(/[,;\\]/g, " "), "LOCATION:" + lieu.replace(/[,;\\]/g, " "), "DESCRIPTION:Prépare-toi avec l'entretien blanc de Tissa : https://tissaweb.fr/alternance/#suivi",
+      "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Entretien dans 2 h", "END:VALARM", "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Entretien demain", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/calendar" })); a.download = "entretien-" + nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".ics"; document.body.appendChild(a); a.click(); a.remove();
+    toast("Ouvre le fichier pour l'ajouter à ton agenda (rappel la veille et 2 h avant)");
+  }
+  $("#s-list").addEventListener("click", function (e) { var b = e.target.closest("[data-ics]"); if (b) ics(b.dataset.ics); });
   $("#s-list").addEventListener("change", function (e) {
+    var dt = e.target.closest("[data-entdate]"); if (dt) { S.suivi[dt.dataset.entdate].entLe = dt.value; save(); renderSuivi(); return; }
     var sel = e.target.closest("[data-statut]"); if (!sel) return;
     S.suivi[sel.dataset.statut].statut = sel.value; save(); renderSuivi(); badge();
     if (sel.value === "accepte") toast("Félicitations ! 🎉");
@@ -1489,6 +1509,49 @@
   function ebFerme() { $("#eb").hidden = true; document.body.style.overflow = ""; EB = null; }
   $$("[data-eb-close]").forEach(function (b) { b.addEventListener("click", ebFerme); });
   $("#s-blanc").addEventListener("click", function () { ouvreBlanc(); });
+  /* ---------- vidéo de présentation animée ---------- */
+  (function () {
+    var d = $("#demo"); if (!d) return;
+    var sc = $$(".dsc", d), dots = $$("#demo-dots i"), T = ["Dis ce que tu cherches", "Tissa trouve qui recrute", "Swipe celles qui te plaisent", "L'IA écrit ta lettre", "Envoie et laisse-toi guider"], DUR = [3600, 3200, 4000, 3800, 3800];
+    var i = -1, t = null, pause = false, vue = true;
+    function ecrit(el) { var s = el.dataset.t, k = 0; el.textContent = ""; (function f() { if (k <= s.length) { el.textContent = s.slice(0, k++); setTimeout(f, 75); } })(); }
+    function suiv() {
+      if (pause || !vue) return;
+      var p = sc[i]; i = (i + 1) % sc.length;
+      if (p) { p.classList.remove("on"); p.classList.add("out"); setTimeout(function () { p.classList.remove("out"); }, 500); }
+      sc[i].classList.add("on"); $("#demo-t").textContent = T[i];
+      dots.forEach(function (x, k) { x.classList.toggle("on", k === i); x.classList.toggle("fait", k < i); x.style.setProperty("--d", DUR[i] + "ms"); });
+      if (i === 0) $$(".d-type", sc[0]).forEach(function (el, k) { setTimeout(function () { ecrit(el); }, 300 + k * 1100); });
+      if (i === 1) compte($(".d-n", sc[1]), 42);
+      t = setTimeout(suiv, DUR[i]);
+    }
+    function compte(el, n) { var k = 0; (function f() { el.textContent = k; if (k++ < n) setTimeout(f, 28); })(); }
+    $("#demo-pp").addEventListener("click", function () { pause = !pause; d.classList.toggle("pause", pause); this.textContent = pause ? "▶" : "❚❚"; this.setAttribute("aria-label", pause ? "Lire" : "Mettre en pause"); if (!pause) { clearTimeout(t); t = setTimeout(suiv, 800); } else clearTimeout(t); });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { var v = e[0].isIntersecting; if (v && !vue) { vue = true; clearTimeout(t); suiv(); } else if (!v) { vue = false; clearTimeout(t); } }).observe(d);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { pause = true; d.classList.add("pause"); sc[2].classList.add("on"); $("#demo-t").textContent = T[2]; $("#demo-pp").textContent = "▶"; return; }
+    suiv();
+  })();
+  /* ---------- simulateur de salaire alternance (barème légal) ---------- */
+  var SMIC = 1867.02, SMIC_LE = "1er juin 2026";
+  var GRILLE = { a: [27, 39, 55], b: [43, 51, 67], c: [53, 61, 78], d: [100, 100, 100] };
+  function salCalc() {
+    var age = +$("#sal-age").value || 20, an = +$("#sal-an").value || 1;
+    var t = age < 18 ? "a" : age < 21 ? "b" : age < 26 ? "c" : "d", p = GRILLE[t][an - 1], brut = SMIC * p / 100;
+    var eur = function (v) { return Math.round(v).toLocaleString("fr-FR") + " €"; };
+    $("#sal-out").innerHTML = '<p class="sal-big"><b>' + eur(brut) + '</b> brut / mois</p><p class="sal-sub">' + p + " % du Smic · environ <b>" + eur(brut * 12) + "</b> sur l'année" +
+      '</p><div class="sal-bars">' + [1, 2, 3].map(function (a) { var v = GRILLE[t][a - 1]; return '<span class="' + (a === an ? "on" : "") + '"><i style="height:' + v + '%"></i><em>' + a + "e année<br><b>" + eur(SMIC * v / 100) + "</b></em></span>"; }).join("") + "</div>" +
+      '<p class="sal-note">C\'est le <b>minimum légal</b> en contrat d\'apprentissage (Smic du ' + SMIC_LE + "). L'entreprise peut payer plus, et ta convention collective peut prévoir mieux. Ton salaire d'apprenti n'est pas imposable jusqu'au Smic annuel. Le net dépend des cotisations.</p>";
+  }
+  function ouvreSalaire() {
+    var pr = S.profil || {};
+    if (pr.age && !$("#sal-age").dataset.init) { $("#sal-age").value = Math.min(30, Math.max(15, +pr.age || 20)); }
+    $("#sal-age").dataset.init = 1; salCalc(); $("#sal").hidden = false; document.body.style.overflow = "hidden";
+  }
+  $("#s-sal").addEventListener("click", ouvreSalaire);
+  $$("[data-sal-open]").forEach(function (b) { b.addEventListener("click", ouvreSalaire); });
+  $$("[data-sal-close]").forEach(function (b) { b.addEventListener("click", function () { $("#sal").hidden = true; document.body.style.overflow = ""; }); });
+  $("#sal-age").addEventListener("input", function () { $("#sal-age-v").textContent = this.value + " ans"; salCalc(); });
+  $("#sal-an").addEventListener("change", salCalc);
   function ebBulle(role, txt) {
     var d = document.createElement("div"); d.className = "eb-m " + (role === "assistant" ? "eb-r" : "eb-u");
     d.innerHTML = esc(txt).replace(/\n/g, "<br>").replace(/^NOTE : (\d+)\/20/m, '<span class="eb-note"><b>$1</b>/20</span>');
