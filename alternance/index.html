@@ -18,9 +18,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TissAlternance">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F1020'/%3E%3Cpath d='M8 10h16M16 10v14' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="app.css?v=28">
+<style>
+.hero{position:relative}
+.tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
+.tissa-alt .fil{display:block;width:2px;height:clamp(24px,6vw,80px);margin:0 auto;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.7))}
+.tissa-alt img{display:block;width:100%;height:auto;margin-top:-6%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
+@keyframes tissaSwing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@media (max-width:820px){.tissa-alt{width:70px;right:3%}}
+@media (prefers-reduced-motion:reduce){.tissa-alt{animation:none}}
+</style>
 </head>
 <body data-noi18n>
 <a class="skip" href="#app">Aller à l'appli</a>
@@ -37,6 +46,7 @@
 </header>
 
 <section class="hero">
+  <div class="tissa-alt" aria-hidden="true"><span class="fil"></span><img src="/img/tissa.webp" alt="" width="720" height="473" decoding="async"></div>
   <div class="wrap hero-in">
     <div class="hero-txt">
       <p class="eyebrow">Basée en Bourgogne · utilisable partout en France</p>
