@@ -1651,7 +1651,20 @@
   demarreCompte();
 
   /* ---------- appli installable ---------- */
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/alternance/sw.js", { scope: "/alternance/" }).catch(function () {});
+  /* mise à jour automatique : dès qu'une nouvelle version est en ligne, l'appli se recharge toute seule (sans rien perdre : tout est sauvegardé en local) */
+  if ("serviceWorker" in navigator) {
+    var avaitSW = !!navigator.serviceWorker.controller, majDispo = false;
+    var occupe = function () { var a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) || document.querySelector("[role=dialog]:not([hidden])"); };
+    var recharge = function () { if (!majDispo) return; if (document.visibilityState === "hidden" || !occupe()) { majDispo = false; try { store(); } catch (_) { /* rien */ } location.reload(); } };
+    navigator.serviceWorker.addEventListener("controllerchange", function () { if (!avaitSW) { avaitSW = true; return; } majDispo = true; recharge(); });
+    navigator.serviceWorker.register("/alternance/sw.js", { scope: "/alternance/", updateViaCache: "none" }).then(function (reg) {
+      var verif = function () { reg.update().catch(function () {}); };
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") verif(); else recharge(); });
+      window.addEventListener("focus", verif); window.addEventListener("online", verif);
+      setInterval(function () { if (document.visibilityState === "visible") verif(); }, 120000);
+      setInterval(recharge, 15000);
+    }).catch(function () {});
+  }
   var promptEv = null;
   var standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
