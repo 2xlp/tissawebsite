@@ -713,7 +713,7 @@
     if (IA) {
       $("#sh-gen").innerHTML = "<b>L'IA écrit ton texte…</b>";
       try {
-        var d = await (FLP.ia ? api2 : api)("rediger", { type: doc, profil: p, entreprise: { nom: nomCourt(x.nom), activite: x.activite, ville: x.ville, effectif: x.effectif, dirigeant: x.dirigeant } });
+        var d = await (FLP.ia ? api2 : api)("rediger", { type: doc, profil: p, entreprise: { nom: nomCourt(x.nom), activite: x.activite, ville: x.ville, effectif: x.effectif, dirigeant: x.dirigeant, titre: x.titre || "", description: x.description || "" } });
         if (cur === x && curDoc === doc && d.texte) { await tape($("#sh-texte"), d.texte + (doc !== "lettre" && d.texte.indexOf(p.tel) < 0 ? "\n" + p.tel + "\n" + p.email : "")); if (cur !== x || curDoc !== doc) return; $("#sh-gen").innerHTML = "<b>Rédigé par l'IA</b> pour " + esc(nomCourt(x.nom)) + ". Relis-le avant d'envoyer."; majMail(); }
       } catch (e) { if (cur === x) $("#sh-gen").innerHTML = "Écrit pour <b>" + esc(nomCourt(x.nom)) + "</b> avec ton profil. Relis-le avant d'envoyer."; }
     }

@@ -727,3 +727,6 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .adm-ul small{display:block;color:var(--muted);font-size:12.5px}
 .adm-p{margin:0;color:var(--ink-2)}
 .adm-priv{font-size:12px;color:var(--muted)}
+.temoin-u{margin-top:12px;border-left-color:#FFC21A!important}
+.t-stars{color:#FFC21A;font-size:16px;letter-spacing:2px;margin-bottom:4px}
+.temoin-u figcaption small{display:block;margin-top:3px;opacity:.7;font-size:12px}

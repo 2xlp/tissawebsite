@@ -39,6 +39,8 @@ const DEF_CFG = {
 const cfg = () => Object.assign({}, DEF_CFG, (D.config && D.config.data) || {});
 const em = (k) => Object.assign({}, DEF_CFG.emetteurs[k] || DEF_CFG.emetteurs.hugo, (cfg().emetteurs || {})[k] || {});
 const first = (k) => em(k).nom.split(" ")[0];
+const isAvis = (d) => d && d.offre === "avis";
+const dems = () => D.demandes.filter((d) => !isAvis(d));
 const byId = (t, id) => D[t].find((x) => x.id === id) || null;
 const client = (id) => byId("clients", id);
 const cname = (id) => { const c = client(id); return c ? c.entreprise || c.nom || "Client" : "Client supprimé"; };
@@ -254,7 +256,8 @@ function mailBlock(m, ctx) {
 
 /* ================= rendu commun ================= */
 function setBadges() {
-  const n = D.demandes.filter((d) => d.statut === "nouvelle").length; $("bDem").textContent = n; $("bDem").hidden = !n;
+  const n = dems().filter((d) => d.statut === "nouvelle").length; $("bDem").textContent = n; $("bDem").hidden = !n;
+  const na = D.demandes.filter((d) => isAvis(d) && d.statut === "nouvelle").length; if ($("bAvis")) { $("bAvis").textContent = na; $("bAvis").hidden = !na; }
   const r = D.prospects.filter((p) => prState(p)[0] === "À relancer").length; $("bPro").textContent = r; $("bPro").hidden = !r;
   const f = D.pieces.filter((p) => mine(p) && (pState(p).k === "retard" || (p.type === "facture" && p.statut === "brouillon"))).length; $("bFac").textContent = f; $("bFac").hidden = !f;
   const u = unread(); $("bMsg").textContent = u; $("bMsg").hidden = !u;
@@ -292,7 +295,7 @@ function cockpitHTML(nTodo) {
   const c = cfg(), on = c.auto_prospect === true, max = c.auto_par_jour || 5;
   const auto = D.messages.filter((m) => m.direction === "out" && m.auteur === "Auto");
   const today0 = auto.filter((m) => new Date(m.date) > new Date(Date.now() - 20 * 3600000)).length;
-  const dem = D.demandes.filter((d) => d.statut === "nouvelle").length, un = unread(), rel = D.prospects.filter((p) => prState(p)[0] === "À relancer").length;
+  const dem = dems().filter((d) => d.statut === "nouvelle").length, un = unread(), rel = D.prospects.filter((p) => prState(p)[0] === "À relancer").length;
   const chips = [[dem, "nouvelle(s) demande(s)", "#demandes"], [un, "mail(s) non lu(s)", "#messages"], [rel, "prospect(s) à relancer", "#prospects"]].filter((x) => x[0]);
   const np = (k) => D.prospects.filter((p) => p.statut === k).length;
   const b3 = bars3d([["À contacter", np("a_contacter"), "#5E6B65"], ["Contactés", np("contacte"), "#4C8DDB"], ["Intéressés", np("interesse"), "#3DDC97"], ["Clients", np("client"), "#F2C14E"]], { dark: true, h: 120 });
@@ -509,7 +512,7 @@ VIEWS.accueil = function () {
   const qs = list.filter((p) => p.type === "devis" && p.statut === "envoye" && pState(p).k !== "expire");
   const mrr = D.abonnements.filter((a) => a.actif && mine(a)).reduce((s, a) => s + (+a.montant || 0), 0);
   const todo = [];
-  D.demandes.filter((d) => d.statut === "nouvelle").forEach((d) => todo.push({ c: "info", t: `Nouvelle demande : ${d.nom}`, s: `${d.activite || ""}${d.offre ? " · " + d.offre : ""} · ${ago(d.created_at)}`, a: `<button class="btn sm primary" data-dem="${d.id}">Traiter</button>` }));
+  dems().filter((d) => d.statut === "nouvelle").forEach((d) => todo.push({ c: "info", t: `Nouvelle demande : ${d.nom}`, s: `${d.activite || ""}${d.offre ? " · " + d.offre : ""} · ${ago(d.created_at)}`, a: `<button class="btn sm primary" data-dem="${d.id}">Traiter</button>` }));
   const un = unread(); if (un) todo.push({ c: "info", t: `${un} mail${un > 1 ? "s" : ""} non lu${un > 1 ? "s" : ""}`, s: convs().filter((c) => c.unread).slice(0, 3).map((c) => c.name).join(", "), a: `<a class="btn sm primary" href="#messages">Lire</a>` });
   ["hugo", "lucas"].forEach((k) => { if ((S.who === "tous" || S.who === k) && !em(k).siret) todo.push({ c: "warn", t: `SIRET de ${first(k)} à compléter`, s: "Obligatoire sur les factures.", a: `<a class="btn sm" href="#reglages">Réglages</a>` }); });
   list.forEach((p) => {
@@ -539,9 +542,16 @@ VIEWS.accueil = function () {
   <div class="grid2"><div class="card"><h2>À faire (${todo.length})</h2><ul class="list">${todo.length ? todo.map((x) => `<li class="item ${x.c}"><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div>${x.a || ""}</li>`).join("") : `<li class="item ok"><div><b>Tout est à jour</b><small>Les prochaines actions apparaîtront ici automatiquement.</small></div></li>`}</ul></div>
   <div class="card"><h2>Activité récente</h2>${recent.length ? `<ul class="timeline">${recent.map((j) => `<li><time>${ago(j.created_at)}</time><div>${esc(j.texte)}${j.auteur ? ` <small class="note">· ${esc(j.auteur)}</small>` : ""}</div></li>`).join("")}</ul>` : `<p class="note">L'historique des actions de Lucas et toi s'affichera ici.</p>`}</div></div>`;
 };
+VIEWS.avis = function () {
+  const rows = D.demandes.filter(isAvis);
+  const note = (d) => { const m = /(\d)\/5/.exec(d.activite || ""); return m ? +m[1] : 0; };
+  const moy = rows.length ? (rows.reduce((a, d) => a + note(d), 0) / rows.length).toFixed(1).replace(".", ",") : "–";
+  return `<div class="head"><div><h1>Avis</h1><p>Les avis laissés sur tissaweb.fr et dans l'appli TissAlternance. Moyenne : <b>${moy}/5</b> sur ${rows.length} avis.</p></div></div>
+  <ul class="list">${rows.length ? rows.map((d) => `<li class="item ${d.statut === "nouvelle" ? "info" : ""}"><div><b>${esc(d.nom)}</b> <span class="chip">${"★".repeat(note(d))}${"☆".repeat(5 - note(d))}</span> <small class="note">${esc((d.activite || "").replace(/ : \d\/5$/, ""))} · ${ago(d.created_at)}</small><p style="margin:6px 0 0;white-space:pre-line">${esc(d.message || "")}</p><small class="note">${esc(d.email || "")}</small></div>${d.statut === "nouvelle" ? `<button class="btn" type="button" data-avislu="${d.id}">Lu</button>` : ""}</li>`).join("") : `<li class="item"><div>Aucun avis pour l'instant.</div></li>`}</ul>`;
+};
 VIEWS.demandes = function () {
   const f = S.fDem || "ouvertes";
-  const rows = D.demandes.filter((d) => f === "toutes" || (f === "ouvertes" ? ["nouvelle", "repondu"].includes(d.statut) : d.statut === f));
+  const rows = dems().filter((d) => f === "toutes" || (f === "ouvertes" ? ["nouvelle", "repondu"].includes(d.statut) : d.statut === f));
   return `<div class="head"><div><h1>Demandes du site</h1><p>Chaque formulaire rempli sur tissaweb.fr arrive ici automatiquement, en temps réel.</p></div><div class="actions"><button class="btn" type="button" data-pushon>Notifications</button>${D.demandes.some((d) => ["archivee", "spam", "convertie"].includes(d.statut)) ? `<button class="btn ghost danger" type="button" data-danger data-purgedem>Vider les traitées</button>` : ""}</div></div>
   <div class="filters"><select id="fDem"><option value="ouvertes"${f === "ouvertes" ? " selected" : ""}>À traiter</option><option value="convertie"${f === "convertie" ? " selected" : ""}>Devis créé</option><option value="archivee"${f === "archivee" ? " selected" : ""}>Archivées</option><option value="toutes"${f === "toutes" ? " selected" : ""}>Toutes</option></select></div>
   <ul class="list">${rows.length ? rows.map((d) => `<li class="item click ${d.statut === "nouvelle" ? "info" : ""}" data-dem="${d.id}"><div><b>${esc(d.nom)}</b> <span class="chip ${DSTAT[d.statut] ? DSTAT[d.statut][1] : ""}">${DSTAT[d.statut] ? DSTAT[d.statut][0] : esc(d.statut)}</span><small>${esc(d.activite || "")}${d.offre ? " · " + esc(d.offre) : ""} · ${esc(d.email)} · ${ago(d.created_at)}${d.langue && d.langue !== "fr" ? " · site en " + esc(d.langue.toUpperCase()) : ""}</small>${d.message ? `<small style="margin-top:4px;color:var(--ink-2)">« ${esc(d.message.slice(0, 140))}${d.message.length > 140 ? "…" : ""} »</small>` : ""}</div></li>`).join("") : `<li class="item"><div class="empty"><h3>Aucune demande ici</h3>Dès qu'un visiteur remplit le formulaire de tissaweb.fr, elle apparaît ici et dans le tableau de bord.</div></li>`}</ul>`;
@@ -1840,3 +1850,4 @@ document.addEventListener("change", async (e) => {
   setTimeout(start, 50);
 })();
 })();
+document.addEventListener("click", async (ev) => { const b = ev.target.closest("[data-avislu]"); if (!b) return; b.disabled = true; try { await upd("demandes", b.getAttribute("data-avislu"), { statut: "archivee" }); } catch (_) { /* rien */ } render(); });
