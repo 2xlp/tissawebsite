@@ -2163,7 +2163,7 @@
         : '<div class="empty"><b>' + (l.length ? "Aucune carte ici pour l'instant" : "Ta collection est vide") + "</b>" + (l.length ? "Continue, ça vient !" : "Garde une entreprise avec ♥ ou envoie ta première candidature pour obtenir ta première carte.") + "</div>") +
       '<p class="chk-g">Cartes Tissa · ' + tOn + " / " + t.length + '</p><div class="tc-grid">' + t.map(tissaHtml).join("") + "</div>";
   }
-  $("#s-cartes").addEventListener("click", function () { renderCartes(); ouvre("cartes"); });
+  $("#s-cartes").addEventListener("click", function () { ouvreCartes(); });
   $("#cartes-b").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cf]"); if (b) { CARTE_F = b.dataset.cf; renderCartes(); return; }
     if ((b = e.target.closest("[data-ct]"))) { CARTE_T = b.dataset.ct; renderCartes(); return; }
@@ -2186,7 +2186,7 @@
   function revEl() {
     var el = $("#reveal"); if (el) return el;
     el = document.createElement("div"); el.id = "reveal"; el.className = "reveal"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el);
-    el.addEventListener("click", function (e) { if (e.target.closest("[data-rv-ok]") || e.target === el) suivante(); if (e.target.closest("[data-rv-col]")) { el.hidden = true; FILE = []; CARTE_T = "entreprises"; renderCartes(); ouvre("cartes"); } });
+    el.addEventListener("click", function (e) { if (e.target.closest("[data-rv-ok]") || e.target === el) suivante(); if (e.target.closest("[data-rv-col]")) { el.hidden = true; FILE = []; ouvreCartes(false, "entreprises"); } });
     return el;
   }
   function suivante() {
@@ -2220,8 +2220,17 @@
     var ml = e ? e.non_lus || 0 : 0, tot = n + ml;
     var bg = $("#badge-cartes"); if (bg) { bg.hidden = !tot; bg.textContent = ml ? "💬" + (ml > 9 ? "9+" : ml) : (n > 99 ? "99+" : n); }
   }
-  function ouvreCartes() { CARTE_T = "boosters"; renderCartes(); ouvre("cartes"); CNT("alt_cartes_ouv"); }
-  $("#t-cartes").addEventListener("click", ouvreCartes);
+  // le jeu a sa propre page plein écran, avec son adresse (#cartes) : le bouton retour du téléphone la ferme
+  function ouvreCartes(sansHisto, onglet) {
+    if (onglet) CARTE_T = onglet; else if (!sansHisto) CARTE_T = "boosters";
+    renderCartes(); ouvre("cartes"); CNT("alt_cartes_ouv");
+    if (!sansHisto && location.hash !== "#cartes") history.pushState({ pg: PAGE, cartes: 1 }, "", location.pathname + location.search + "#cartes");
+  }
+  function fermeCartes() { if (location.hash === "#cartes" && history.state && history.state.cartes) history.back(); else { ferme("cartes"); if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search + (PH[PAGE] || "")); } }
+  addEventListener("popstate", function () { if (location.hash !== "#cartes" && !$("#cartes").hidden) ferme("cartes"); else if (location.hash === "#cartes" && $("#cartes").hidden) ouvreCartes(true); });
+  $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.stopImmediatePropagation(); fermeCartes(); }, true); });
+  if (location.hash === "#cartes") setTimeout(function () { ouvreCartes(true); }, 300);
+  $("#t-cartes").addEventListener("click", function () { ouvreCartes(); });
   /* annonce une seule fois */
   setTimeout(function () {
     if (S.vuCartes || !$("#compte").hidden || ($("#reveal") && !$("#reveal").hidden)) return;
@@ -2703,7 +2712,7 @@
     if (!sid) { toast("Paiement annulé, rien n'a été débité"); return; }
     var essai = 0;
     (function credit() {
-      api5("crediter", { session_id: sid }).then(function (d) { JEU.etat = d.etat; majPackBtn(); CARTE_T = "boutique"; renderCartes(); ouvre("cartes"); toast("💎 +" + fmtN(d.pieces) + " pièces ajoutées, merci !"); })
+      api5("crediter", { session_id: sid }).then(function (d) { JEU.etat = d.etat; majPackBtn(); ouvreCartes(false, "boutique"); toast("💎 +" + fmtN(d.pieces) + " pièces ajoutées, merci !"); })
         .catch(function (er) { if (++essai < 4 && /pas encore/.test(er.message)) setTimeout(credit, 4000); else toast(er.message); });
     })();
   })();

@@ -1513,3 +1513,12 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .jc-perso{background:linear-gradient(145deg,#111,#3a2e08 40%,#f5c542 50%,#3a2e08 60%,#111)!important;box-shadow:0 0 0 2px #f5c542,0 12px 28px -10px rgba(245,197,66,.8)}
 .jc-perso .jc-f small{color:#ffd86b!important} .jc-perso .jc-rs{color:#ffd86b}
 .jc-perso .jc-sig,.jc-perso .jc-sigt{display:none} .fx-r5:has(.jc-perso){--c1:#f5c542;--c2:#fff1b8}
+/* Tissa Cards : page dédiée plein écran */
+#cartes{align-items:stretch}
+#cartes .sheet-bg{display:none}
+#cartes .sheet-in{max-width:none;max-height:none;height:100%;height:100dvh;border-radius:0;animation:tcPage .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes tcPage{from{opacity:0;transform:translateX(30px)}}
+#cartes .sheet-head{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:12px;justify-content:flex-start;padding-top:calc(12px + env(safe-area-inset-top))}
+.tc-retour{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:800 20px var(--body);cursor:pointer}
+#cartes .sheet-body{max-width:760px;margin:0 auto;width:100%}
+#cartes .tc-tabs{top:64px}
