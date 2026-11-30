@@ -2087,6 +2087,7 @@
     if (S.niv != null && v.i > S.niv) toast("🎉 Tissa grandit : " + v.n[1] + " " + v.n[2]);
     if (S.niv !== v.i) { S.niv = v.i; store(); }
     try { cartesCheck(); } catch (e) {}
+    try { packsMaj(); } catch (e) {}
   }
 
   /* --- Cartes Tissa : le jeu de cartes de ta recherche --- */
@@ -2138,14 +2139,20 @@
     return '<div class="tc tc-tissa' + (t.on ? "" : " tc-lock") + '"><div class="tc-h"><b>' + (t.on ? esc(t.nom) : "???") + '</b></div><div class="tc-art"><img src="/img/tissa.webp" alt="" width="90" height="59" loading="lazy"><span class="tc-temo">' + (t.on ? t.emo : "🔒") + "</span></div>" +
       '<div class="tc-ty">' + (t.niv ? "Évolution de Tissa" : "Carte exploit") + '</div><div class="tc-f"><span>' + esc(t.on ? t.txt : "À débloquer") + "</span></div></div>";
   }
-  var CARTE_F = "tout";
+  var CARTE_F = "tout", CARTE_T = "boosters";
   function renderCartes() {
+    var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
+    var n = (S.pk && S.pk.n) || 0, g = (S.pk && S.pk.g) || 0;
+    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (n + g ? " (" + (n + g) + ")" : "")) + t("collection", "📚 Collection") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else renderMesEntreprises();
+  }
+  function renderMesEntreprises() {
     var l = cartes(), t = tissaCartes(), n = [0, 0, 0, 0, 0];
     l.forEach(function (c) { n[c.r]++; });
     var tOn = t.filter(function (x) { return x.on; }).length, boss = l.filter(function (c) { return c.boss; }).length;
     var vis = l.filter(function (c) { return CARTE_F === "tout" || (CARTE_F === "boss" ? c.boss : RAR[c.r].id === CARTE_F); });
     var f = function (v, lb) { return '<button type="button" data-cf="' + v + '" aria-pressed="' + (CARTE_F === v) + '">' + lb + "</button>"; };
-    $("#cartes-b").innerHTML = '<p class="obj-t">Chaque entreprise devient une carte. Plus tu avances avec elle, plus la carte monte : ♥ gardée, candidature, relance, entretien… et <b>Légendaire</b> quand tu décroches ton alternance. Les grosses boîtes sont des <b>👑 Boss</b>.</p>' +
+    $("#cartes-c").innerHTML = '<p class="obj-t">Chaque entreprise devient une carte. Plus tu avances avec elle, plus la carte monte : ♥ gardée, candidature, relance, entretien… et <b>Légendaire</b> quand tu décroches ton alternance. Les grosses boîtes sont des <b>👑 Boss</b>.</p>' +
       '<div class="tc-sum">' + RAR.map(function (R, i) { return '<span class="tc-pill tc-' + R.id + '"><b>' + n[i] + "</b> " + esc(R.nom) + "</span>"; }).join("") + '<span class="tc-pill"><b>' + boss + "</b> Boss 👑</span></div>" +
       '<div class="adm-f tc-filt">' + f("tout", "Toutes") + f("legende", "★5") + f("epique", "★4") + f("rare", "★3") + f("peu", "★2") + f("commune", "★1") + f("boss", "👑 Boss") + "</div>" +
       (vis.length ? '<div class="tc-grid">' + vis.map(function (c) { return carteHtml(c); }).join("") + "</div>"
@@ -2155,6 +2162,9 @@
   $("#s-cartes").addEventListener("click", function () { renderCartes(); ouvre("cartes"); });
   $("#cartes-b").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cf]"); if (b) { CARTE_F = b.dataset.cf; renderCartes(); return; }
+    if ((b = e.target.closest("[data-ct]"))) { CARTE_T = b.dataset.ct; renderCartes(); return; }
+    if ((b = e.target.closest("[data-pk-open]"))) { ouvrePack(b.dataset.pkOpen); return; }
+    if ((b = e.target.closest("[data-cc]"))) { var cc = CATA_ID[b.dataset.cc]; if (cc && (S.col || {})[cc.id]) montreCarteCol(cc); return; }
     var c = e.target.closest(".tc[data-carte]"); if (c) { var x = cartes().filter(function (y) { return y.k === c.dataset.carte; })[0]; if (x) revele([{ c: x, vue: true }]); }
   });
   /* révélation d'une nouvelle carte (ou d'une carte qui monte) */
@@ -2170,16 +2180,151 @@
     FILE = FILE.concat(l); if ($("#reveal") && !$("#reveal").hidden) return;
     suivante();
   }
+  function revEl() {
+    var el = $("#reveal"); if (el) return el;
+    el = document.createElement("div"); el.id = "reveal"; el.className = "reveal"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function (e) { if (e.target.closest("[data-rv-ok]") || e.target === el) suivante(); if (e.target.closest("[data-rv-col]")) { el.hidden = true; FILE = []; CARTE_T = "entreprises"; renderCartes(); ouvre("cartes"); } });
+    return el;
+  }
   function suivante() {
     var o = FILE.shift(), el = $("#reveal");
     if (!o) { if (el) el.hidden = true; return; }
-    if (!el) { el = document.createElement("div"); el.id = "reveal"; el.className = "reveal"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); el.addEventListener("click", function (e) { if (e.target.closest("[data-rv-ok]") || e.target === el) suivante(); if (e.target.closest("[data-rv-col]")) { el.hidden = true; FILE = []; renderCartes(); ouvre("cartes"); } }); }
+    if (!el) el = revEl();
     var R = RAR[o.c.r], titre = o.vue ? R.nom : !o.neuf ? (o.c.r >= 4 ? "🏆 Ta carte devient LÉGENDAIRE !" : "⬆️ Ta carte passe " + R.nom + " !") : (o.c.r >= 4 ? "🏆 Carte LÉGENDAIRE !" : o.c.r === 3 ? "✨ Carte Épique !" : "Nouvelle carte " + R.nom.toLowerCase() + " !");
     el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(o.vue ? "Ta carte" : R.txt) + '</p><h3>' + esc(titre) + '</h3><div class="rv-flip"><div class="rv-dos"><img src="/img/tissa.webp" alt="" width="110" height="72"><b>TISSA</b></div><div class="rv-face">' + carteHtml(o.c, true) + "</div></div>" +
       '<div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>' + (FILE.length ? "Carte suivante (" + FILE.length + ")" : "Trop bien") + '</button><button type="button" class="linklike" data-rv-col>Voir ma collection</button></div></div>';
     el.hidden = false; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
     if (o.c.r >= 3 && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (x) {}
   }
+
+  /* --- Boosters Tissa : on gagne des packs en avançant, on les ouvre, on complète la collection --- */
+  // r : 0 commune · 1 peu commune · 2 rare · 3 épique · 4 légendaire
+  var CATA = [
+    ["boulang", "La Boulangerie du coin", "🥖", "Saveur", 0, "Se lève avant le soleil. +10 en motivation."], ["garage", "Le Garage du quartier", "🔧", "Moteur", 0, "Répare tout, même les CV cabossés."],
+    ["salon", "Le Salon de coiffure", "💇", "Style", 0, "Coupe nette, entretien carré."], ["agence", "L'Agence immo", "🏠", "Bâtisseur", 0, "Trouve toujours la bonne adresse."],
+    ["compta", "Le Cabinet comptable", "📊", "Stratège", 0, "Chaque candidature compte."], ["pharma", "La Pharmacie", "💊", "Soin", 0, "Un remède contre le stress des entretiens."],
+    ["fleur", "Le Fleuriste", "💐", "Nature", 0, "Fait éclore les talents."], ["creche", "La Crèche", "🧸", "Soin", 0, "Patience +20."],
+    ["resto", "Le Petit Resto", "🍝", "Saveur", 0, "Service en continu, comme tes relances."], ["superette", "La Supérette", "🛒", "Marchand", 0, "Ouverte tard, comme toi la veille d'un entretien."],
+    ["chantier", "Le Chantier", "🏗️", "Bâtisseur", 0, "Construit ton avenir brique par brique."], ["agri", "La Ferme", "🚜", "Nature", 0, "Ce qu'on sème, on le récolte."],
+    ["transport", "Le Dépôt de livraison", "🚚", "Moteur", 0, "Livre tes candidatures à l'heure."], ["boutique", "La Boutique de mode", "👗", "Style", 0, "Ton CV, version tendance."],
+    ["salle", "La Salle de sport", "🏋️", "Énergie", 0, "Muscle ton pitch."], ["informatique", "La Boîte d'informatique", "💻", "Tech", 0, "Ctrl + S sur ta motivation."],
+    ["tissa_boulangere", "Tissa boulangère", "🥐", "Tissa", 1, "Pétrit des lettres de motivation croustillantes."], ["tissa_codeuse", "Tissa codeuse", "👩‍💻", "Tissa", 1, "Code un CV sans bug."],
+    ["tissa_mecano", "Tissa mécano", "🛠️", "Tissa", 1, "Huit pattes, huit clés à molette."], ["tissa_chef", "Tissa cheffe", "👩‍🍳", "Tissa", 1, "Mitonne des relances aux petits oignons."],
+    ["tissa_infirmiere", "Tissa infirmière", "🩺", "Tissa", 1, "Soigne les candidatures blessées."], ["tissa_vendeuse", "Tissa vendeuse", "🛍️", "Tissa", 1, "Vend ton profil comme personne."],
+    ["tissa_compta", "Tissa comptable", "🧮", "Tissa", 1, "Compte les réponses, jamais les refus."], ["tissa_btp", "Tissa du BTP", "👷", "Tissa", 1, "Casque, gilet et toile solide."],
+    ["tissa_designer", "Tissa designeuse", "🎨", "Tissa", 1, "Ton CV, en mieux."], ["tissa_coiffeuse", "Tissa coiffeuse", "✂️", "Tissa", 1, "Huit pattes, huit brushings."],
+    ["cv_parfait", "Le CV parfait", "📄", "Objet", 2, "Une page, zéro faute, 100 % toi."], ["lettre", "La Lettre qui touche", "💌", "Objet", 2, "Le recruteur l'a lue jusqu'au bout."],
+    ["relance", "La Relance au bon moment", "⏰", "Objet", 2, "Jour 7, 9 h. Pile."], ["reseau", "Le Réseau LinkedIn", "🔗", "Objet", 2, "Un ami d'ami qui recrute."],
+    ["tenue", "La Tenue d'entretien", "👔", "Objet", 2, "Bien sapé, bien posé."], ["cafe", "Le Café du matin", "☕", "Objet", 2, "Avant l'entretien, toujours."],
+    ["salon_emploi", "Le Salon de l'alternance", "🎪", "Lieu", 2, "Vingt entreprises, un seul après-midi."], ["mission", "La Mission locale", "🧭", "Lieu", 2, "Toujours un conseil en réserve."],
+    ["poste", "La Poste", "📮", "Géant", 3, "Partout en France, même dans ton village."], ["sncf", "SNCF", "🚄", "Géant", 3, "Ta carrière à grande vitesse."],
+    ["decathlon", "Decathlon", "⛺", "Géant", 3, "Du sport, des rayons, des alternants."], ["orange", "Orange", "📡", "Géant", 3, "Réseau : excellent."],
+    ["leroy", "Leroy Merlin", "🔨", "Géant", 3, "Bricole ton avenir."], ["carrefour", "Carrefour", "🛒", "Géant", 3, "Au carrefour de ta carrière."],
+    ["renault", "Renault", "🚗", "Géant", 3, "Passe la seconde."], ["capgemini", "Capgemini", "🧠", "Géant", 3, "Consultant niveau boss."],
+    ["airbus", "Airbus", "✈️", "Légende", 4, "Ta carrière décolle."], ["loreal", "L'Oréal", "💄", "Légende", 4, "Parce que tu le vaux bien."],
+    ["michelin", "Michelin", "🛞", "Légende", 4, "Trois étoiles sur ta route."], ["thales", "Thales", "🛰️", "Légende", 4, "Vise les étoiles, littéralement."],
+    ["tissa_couronne", "Tissa légendaire", "👑", "Tissa", 4, "La reine des alternants. Rare comme un oui en 24 h."], ["contrat", "Le Contrat signé", "📜", "Objet", 4, "Le Graal. Encadre-le."]];
+  var CATA_ID = {}; CATA.forEach(function (c, i) { CATA_ID[c[0]] = { id: c[0], nom: c[1], emo: c[2], ty: c[3], r: c[4], txt: c[5], n: i + 1 }; });
+  var TAUX = [0.58, 0.26, 0.11, 0.04, 0.01];
+  function tire(min) {
+    var x = Math.random(), r = 0, acc = 0;
+    for (var i = 0; i < TAUX.length; i++) { acc += TAUX[i]; if (x < acc) { r = i; break; } }
+    r = Math.max(r, min || 0);
+    var l = CATA.filter(function (c) { return c[4] === r; });
+    return CATA_ID[l[Math.floor(Math.random() * l.length)][0]];
+  }
+  function ajd() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function packsMaj() {
+    var c = compteurs(), pk = S.pk;
+    if (!pk) { pk = S.pk = { n: 2, g: 0, cand: c.cand, rel: c.rel, ent: c.ent, ok: c.ok, jour: "", ouverts: 0, compte: !!S.compte }; toastPack("🎴 Cadeau de bienvenue : 2 boosters à ouvrir !"); }
+    var gain = 0, gold = 0;
+    if (c.cand > pk.cand) { gain += Math.min(c.cand - pk.cand, 8); pk.cand = c.cand; }
+    if (c.rel > pk.rel) { gain += c.rel - pk.rel; pk.rel = c.rel; }
+    if (c.ent > pk.ent) { gold += c.ent - pk.ent; pk.ent = c.ent; }
+    if (c.ok > pk.ok) { gold += 3 * (c.ok - pk.ok); pk.ok = c.ok; }
+    if (pk.jour !== ajd()) { pk.jour = ajd(); if (pk.ouverts) gain += 1; }
+    if (S.compte && !pk.compte) { pk.compte = true; gain += 2; }
+    if (gain || gold) { pk.n += gain; pk.g += gold; toastPack(gold ? "🌟 +" + gold + " booster doré" + (gold > 1 ? "s" : "") + " !" : "🎴 +" + gain + " booster" + (gain > 1 ? "s" : "") + " à ouvrir"); }
+    store(); majPackBtn();
+  }
+  function toastPack(t) { setTimeout(function () { toast(t); }, 1200); }
+  function majPackBtn() {
+    var n = ((S.pk && S.pk.n) || 0) + ((S.pk && S.pk.g) || 0), el = $("#s-cartes-s");
+    if (el) el.textContent = n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "Gagne des boosters en postulant, ouvre-les, complète ta collection";
+    var bt = $("#s-cartes"); if (bt) bt.classList.toggle("tool-dot", n > 0);
+  }
+  function renderBoosters() {
+    var pk = S.pk || { n: 0, g: 0 }, col = S.col || {}, nb = Object.keys(col).length;
+    $("#cartes-c").innerHTML =
+      '<div class="pk-zone">' +
+      (pk.g ? '<button type="button" class="pk pk-gold" data-pk-open="g"><span class="pk-n">×' + pk.g + '</span><img src="/img/tissa.webp" alt="" width="96" height="63"><b>BOOSTER DORÉ</b><small>5 cartes · 1 Épique minimum</small></button>' : "") +
+      '<button type="button" class="pk' + (pk.n ? "" : " pk-vide") + '" data-pk-open="n"' + (pk.n ? "" : " disabled") + '><span class="pk-n">×' + pk.n + '</span><img src="/img/tissa.webp" alt="" width="96" height="63"><b>BOOSTER TISSA</b><small>5 cartes · 1 Rare minimum</small></button></div>' +
+      '<p class="obj-t" style="text-align:center"><b>' + nb + " / " + CATA.length + "</b> cartes différentes · " + (pk.ouverts || 0) + " booster" + ((pk.ouverts || 0) > 1 ? "s" : "") + " ouvert" + ((pk.ouverts || 0) > 1 ? "s" : "") + "</p>" +
+      '<div class="pk-gain"><b>Comment gagner des boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span><span>📅 Chaque jour où tu reviens = <b>1 booster</b></span>' + (S.compte ? "" : '<span>👤 Créer ton compte = <b>2 boosters</b></span>') + "</div>";
+  }
+  function carteColHtml(c, nb, grande) {
+    var R = RAR[c.r];
+    return '<div class="tc tc-' + R.id + (c.ty === "Tissa" ? " tc-tissaj" : "") + (grande ? " tc-xl" : "") + '" data-cc="' + c.id + '"><div class="tc-h"><b>' + esc(c.nom) + '</b><span class="tc-pv">#' + c.n + "</span></div>" +
+      '<div class="tc-art"><span class="tc-emo">' + c.emo + "</span>" + (c.ty === "Tissa" ? '<img class="tc-tissa-i" src="/img/tissa.webp" alt="" width="40" height="26">' : "") + (nb > 1 ? '<span class="tc-x">×' + nb + "</span>" : "") + "</div>" +
+      '<div class="tc-ty">Type ' + esc(c.ty) + "</div>" + (grande ? '<div class="tc-txt">' + esc(c.txt) + "</div>" : "") +
+      '<div class="tc-f"><span>' + "★".repeat(R.et) + "</span><small>" + esc(R.nom) + "</small></div></div>";
+  }
+  function renderCollection() {
+    var col = S.col || {}, nb = Object.keys(col).length;
+    var parR = RAR.map(function (R, i) { var l = CATA.filter(function (c) { return c[4] === i; }); return [R, l.length, l.filter(function (c) { return col[c[0]]; }).length]; });
+    $("#cartes-c").innerHTML = '<div class="tc-prog"><b>' + nb + " / " + CATA.length + '</b><div class="tl-bar"><i style="width:' + Math.round(nb / CATA.length * 100) + '%"></i></div></div>' +
+      '<div class="tc-sum">' + parR.map(function (x) { return '<span class="tc-pill tc-' + x[0].id + '"><b>' + x[2] + "/" + x[1] + "</b> " + esc(x[0].nom) + "</span>"; }).join("") + "</div>" +
+      '<div class="tc-grid tc-grid-s">' + CATA.map(function (c) {
+        var cc = CATA_ID[c[0]], n = col[c[0]] || 0;
+        return n ? carteColHtml(cc, n) : '<div class="tc tc-dos" title="Pas encore trouvée"><span>#' + cc.n + "</span><b>?</b><small>" + "★".repeat(RAR[cc.r].et) + "</small></div>";
+      }).join("") + "</div>";
+  }
+  function montreCarteCol(c) {
+    var el = revEl(); FILE = [];
+    el.innerHTML = '<div class="rv-in"><p class="rv-k">Carte #' + c.n + ' · ×' + ((S.col || {})[c.id] || 0) + '</p><h3>' + esc(RAR[c.r].nom) + '</h3><div class="rv-one">' + carteColHtml(c, 0, true) + '</div><div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
+    el.hidden = false;
+  }
+  /* --- l'ouverture --- */
+  function ouvrePack(type) {
+    var pk = S.pk; if (!pk) return;
+    var gold = type === "g"; if (gold ? !pk.g : !pk.n) return;
+    if (gold) pk.g--; else pk.n--;
+    var tir = [tire(0), tire(0), tire(0), tire(gold ? 2 : 1), tire(gold ? 3 : 2)];
+    tir.sort(function (a, b) { return a.r - b.r; });
+    pk.ouverts = (pk.ouverts || 0) + 1;
+    S.col = S.col || {};
+    var neuves = {}; tir.forEach(function (c, i) { if (!S.col[c.id]) neuves[i] = 1; S.col[c.id] = (S.col[c.id] || 0) + 1; });
+    save(); majPackBtn(); CNT("alt_pack");
+    var el = $("#packo");
+    if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
+    el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">Touche le booster pour l\'ouvrir</p>' +
+      '<button type="button" class="po-pack' + (gold ? " pk-gold" : "") + '" id="po-pack" aria-label="Ouvrir le booster"><img src="/img/tissa.webp" alt="" width="120" height="79"><b>' + (gold ? "BOOSTER DORÉ" : "BOOSTER TISSA") + '</b><i class="po-tear"></i></button>' +
+      '<div class="po-cards" id="po-cards" hidden>' + tir.map(function (c, i) {
+        return '<div class="po-c po-r' + c.r + '" data-i="' + i + '"><div class="po-dos"><img src="/img/tissa.webp" alt="" width="60" height="39"></div><div class="po-face">' + carteColHtml(c, 0) + (neuves[i] ? '<span class="po-new">NOUVEAU</span>' : "") + "</div></div>";
+      }).join("") + "</div>" +
+      '<div class="rv-a" id="po-a" hidden><button type="button" class="btn btn-accent" id="po-all">Tout retourner</button></div></div>';
+    el.hidden = false; document.body.style.overflow = "hidden";
+    var ouvert = false, ret = 0;
+    function retourne(c) {
+      if (!c || c.classList.contains("on")) return;
+      c.classList.add("on"); ret++;
+      var r = +c.className.match(/po-r(\d)/)[1];
+      if (r >= 3) { el.classList.remove("po-flash"); void el.offsetWidth; el.classList.add("po-flash" + (r >= 4 ? " po-leg" : "")); if (navigator.vibrate) try { navigator.vibrate(r >= 4 ? [40, 60, 120] : 50); } catch (x) {} }
+      if (ret === 5) { var a = $("#po-a"); a.innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (((S.pk.n || 0) + (S.pk.g || 0)) ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir un autre booster (' + ((S.pk.n || 0) + (S.pk.g || 0)) + ")</button>" : ""); }
+    }
+    el.onclick = function (e) {
+      if (e.target.closest("#po-pack") && !ouvert) {
+        ouvert = true; var pkb = $("#po-pack"); pkb.classList.add("dechire");
+        setTimeout(function () { pkb.hidden = true; $("#po-cards").hidden = false; $("#po-a").hidden = false; $("#po-k").textContent = "Touche chaque carte pour la retourner"; }, 750);
+        return;
+      }
+      var c = e.target.closest(".po-c"); if (c) { retourne(c); return; }
+      if (e.target.closest("#po-all")) { $$(".po-c", el).forEach(function (x, i) { setTimeout(function () { retourne(x); }, i * 280); }); return; }
+      if (e.target.closest("#po-encore")) { ouvrePack(S.pk.g ? "g" : "n"); return; }
+      if (e.target.closest("#po-fin")) { el.hidden = true; el.className = "packo"; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
+    };
+  }
+  majPackBtn();
 
   /* --- tournée CV --- */
   var TOUR = { sel: {} };
