@@ -333,12 +333,50 @@
       return true;
     });
     items = items.map(function (x, i) { return [R.tri === "km" ? -(x.km == null ? 999 : x.km) : match(x).pct, i, x]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).map(function (a) { return a[2]; });
+    if (modeR() === "carte") { renderCarte(items); return; }
     if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
     list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
       (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
       (R.nom ? '<div class="empty"><b>Aucune entreprise trouvée</b>Vérifie l\'orthographe ou tape seulement une partie du nom.</div>' :
       '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>"));
   }
+  /* ---------- carte (Leaflet + OpenStreetMap, chargés seulement à l'ouverture) ---------- */
+  var MAP = null, MAPL = null, leafletP = null;
+  function leaflet() {
+    if (window.L) return Promise.resolve(window.L);
+    return leafletP || (leafletP = new Promise(function (ok, ko) {
+      var c = document.createElement("link"); c.rel = "stylesheet"; c.href = "vendor/leaflet/leaflet.css"; document.head.appendChild(c);
+      var sc = document.createElement("script"); sc.src = "vendor/leaflet/leaflet.js"; sc.onload = function () { ok(window.L); }; sc.onerror = function () { leafletP = null; ko(new Error("Carte indisponible")); }; document.head.appendChild(sc);
+    }));
+  }
+  async function renderCarte(items) {
+    var pts = items.filter(function (x) { return x.lat && x.lon; });
+    $("#r-map-n").textContent = pts.length ? pts.length + " entreprise" + (pts.length > 1 ? "s" : "") + " sur la carte" + (items.length > pts.length ? " (" + (items.length - pts.length) + " sans adresse précise)" : "") + ". Touche un point pour voir l'entreprise." : (R.loading ? "Chargement…" : "Aucune entreprise avec une adresse précise ici.");
+    var L;
+    try { L = await leaflet(); } catch (e) { $("#r-map-n").textContent = e.message; return; }
+    if (modeR() !== "carte") return;
+    if (!MAP) {
+      MAP = L.map("r-map-c", { zoomControl: true, attributionControl: true }).setView([46.6, 2.5], 6);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(MAP);
+      MAPL = L.layerGroup().addTo(MAP);
+    }
+    setTimeout(function () { MAP.invalidateSize(); }, 50);
+    MAPL.clearLayers();
+    var COUL = { top: "#12A585", bon: "#E0A800", ok: "#8A97A6" }, b = [];
+    pts.forEach(function (x) {
+      var m = match(x), id = keyOf(x), s = S.suivi[id];
+      var c = L.circleMarker([x.lat, x.lon], { radius: x.type === "offre" ? 10 : 8, color: "#fff", weight: 2, fillColor: s ? "#5B5BD6" : (COUL[m.niv] || "#12A585"), fillOpacity: .95 });
+      c.bindPopup('<div class="rmap-p"><b>' + esc(nomCourt(x.nom)) + "</b><small>" + esc([x.activite, x.km != null ? String(x.km).replace(".", ",") + " km" : "", m.pct + " % pour toi"].filter(Boolean).join(" · ")) + "</small>" +
+        '<button class="btn btn-accent" data-open="' + esc(id) + '">' + (s ? "Revoir ma candidature" : "Préparer ma candidature") + "</button>" +
+        '<a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(x.adresse || nomCourt(x.nom)) + '" target="_blank" rel="noopener">Y aller en bus / tram ↗</a></div>');
+      c.addTo(MAPL); b.push([x.lat, x.lon]);
+    });
+    if (b.length) MAP.fitBounds(b, { padding: [30, 30], maxZoom: 15 });
+  }
+  $("#r-map").addEventListener("click", function (e) {
+    var o = e.target.closest("[data-open]");
+    if (o) openSheet(findItem(o.dataset.open), S.suivi[o.dataset.open] ? (S.suivi[o.dataset.open].doc || "mail") : "mail");
+  });
   $("#r-list").addEventListener("click", function (e) {
     var o = e.target.closest("[data-open]"), h = e.target.closest("[data-hide]");
     if (o) openSheet(findItem(o.dataset.open), S.suivi[o.dataset.open] ? (S.suivi[o.dataset.open].doc || "mail") : "mail");
@@ -363,9 +401,10 @@
     $$("[data-rmode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.rmode === v)); });
     $("#fav-n").textContent = n; majLk();
     $("#r-swipe").hidden = v !== "swipe";
-    $("#r-list").hidden = v === "swipe";
+    $("#r-list").hidden = v === "swipe" || v === "carte";
+    $("#r-map").hidden = v !== "carte";
     $("#tip-src").hidden = v !== "liste";
-    if (v !== "liste") $("#r-more").hidden = true;
+    if (v !== "liste" && v !== "carte") $("#r-more").hidden = true;
     else if (R.data) $("#r-more").hidden = R.data.page >= R.data.pages;
   }
   $$("[data-rmode]").forEach(function (b) { b.addEventListener("click", function () { S.vue = b.dataset.rmode; save(); renderList(); }); });
@@ -717,14 +756,68 @@
     $("#sh-links").innerHTML =
       '<a href="https://www.google.com/search?q=' + q + '" target="_blank" rel="noopener">Trouver son mail ou son site ↗</a>' +
       '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(nomCourt(x.nom) + " " + (x.adresse || "")) + '" target="_blank" rel="noopener">Voir sur la carte ↗</a>' +
+      '<a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(x.adresse || nomCourt(x.nom)) + (S.profil && S.profil.ville ? "&origin=" + encodeURIComponent(S.profil.ville) : "") + '" target="_blank" rel="noopener">Y aller en bus / tram ↗</a>' +
       (x.siren ? '<a href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + encodeURIComponent(x.siren) + '" target="_blank" rel="noopener">Fiche officielle ↗</a>' : "") +
       (x.apply && x.apply.url ? '<a href="' + esc(x.apply.url) + '" target="_blank" rel="noopener">' + (x.type === "offre" ? "Voir l'offre ↗" : "Sa page La bonne alternance ↗") + "</a>" : "") +
       (x.apply && x.apply.phone ? '<a href="tel:' + esc(x.apply.phone.replace(/[^\d+]/g, "")) + '">Appeler ' + esc(x.apply.phone) + "</a>" : "");
+    chargeContact(x);
     $("#sh-done").textContent = s ? "Enregistrer" : "J'ai envoyé ma candidature moi-même";
     $("#sheet").hidden = false; document.body.style.overflow = "hidden";
     setDoc(doc || "mail").then(prepare);
     setTimeout(function () { $(".x", $("#sheet")).focus(); }, 50);
   }
+  /* OpenStreetMap (Nominatim) depuis l'appareil : site, téléphone, horaires */
+  function sansAcc(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  async function osmContact(x) {
+    try {
+      var nom = nomCourt(x.nom).replace(/\(.*?\)/g, " ").trim();
+      var mots = sansAcc(nom).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function (m) { return m.length >= 3 && !/^(sarl|sas|sasu|eurl|ets|societe|les|des|aux|chez|maison|groupe|france)$/.test(m); });
+      if (!mots.length) return {};
+      var ctl = new AbortController(); setTimeout(function () { ctl.abort(); }, 6000);
+      var r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&extratags=1&limit=6&countrycodes=fr&accept-language=fr&q=" + encodeURIComponent(nom + " " + (x.ville || x.cp || "")), { signal: ctl.signal });
+      if (!r.ok) return {};
+      var l = await r.json(), siret = String(x.siret || "");
+      var ok = (l || []).filter(function (e) { var n = sansAcc(e.name); return n && mots.some(function (m) { return n.indexOf(m) >= 0; }); });
+      var best = siret && ok.filter(function (e) { return String((e.extratags || {})["ref:FR:SIRET"] || "").replace(/\D/g, "") === siret; })[0];
+      if (!best && x.lat) best = ok.map(function (e) { return [Math.hypot((+e.lat - x.lat) * 111, (+e.lon - x.lon) * 75), e]; }).filter(function (a) { return a[0] < 1.5; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (a) { return a[1]; })[0];
+      if (!best) return {};
+      var t = best.extratags || {}, o = {};
+      ["website", "contact:website", "phone", "contact:phone", "email", "contact:email", "opening_hours"].forEach(function (k) { if (t[k]) o[k] = String(t[k]).slice(0, 300); });
+      return o;
+    } catch (e) { return {}; }
+  }
+  /* coordonnées de l'entreprise (fonction tw-alt-contact : OpenStreetMap + site public) */
+  var CT = {};
+  async function chargeContact(x) {
+    var box = $("#sh-contact"), id = keyOf(x);
+    function aff(c) {
+      if (cur !== x) return;
+      var mails = (c && c.mails) || [], to = $("#sh-to").value.trim().toLowerCase();
+      var l = mails.map(function (m) { return '<button type="button" class="cnt-m" data-ctm="' + esc(m) + '" aria-pressed="' + (to === m) + '">✉️ ' + esc(m) + "</button>"; });
+      if (c && c.tel) l.push('<a href="tel:' + esc(c.tel.replace(/[^\d+]/g, "")) + '">📞 ' + esc(c.tel) + "</a>");
+      if (c && c.site) l.push('<a href="' + esc(c.site) + '" target="_blank" rel="noopener">🌐 ' + esc(c.site.replace(/^https?:\/\/(www\.)?/, "")) + " ↗</a>");
+      if (!l.length) { box.innerHTML = '<p class="cnt-t">📇 Pas de coordonnées trouvées</p><p class="cnt-s">Essaie « Trouver son mail ou son site » juste en dessous, ou passe directement les voir avec ton CV.</p>'; return; }
+      box.innerHTML = '<p class="cnt-t">📇 Coordonnées trouvées</p><div class="cnt-l">' + l.join("") + "</div>" +
+        (c.horaires ? '<p class="cnt-s">Horaires : ' + esc(c.horaires) + "</p>" : "") +
+        '<p class="cnt-s">' + (mails.length ? "Touche une adresse pour l'utiliser. " : "") + "Trouvé sur " + esc((c.sources || []).join(" et ") || "des sources publiques") + ". Vérifie avant d'envoyer.</p>";
+      if (mails.length && !$("#sh-to").value.trim()) { $("#sh-to").value = mails[0]; $("#sh-to").dispatchEvent(new Event("input", { bubbles: true })); aff(c); }
+    }
+    if (CT[id]) { aff(CT[id]); return; }
+    box.innerHTML = '<p class="cnt-t"><i class="live-dot"></i>Je cherche ses coordonnées…</p>';
+    try {
+      var r = await fetch(API.replace("tw-alternance", "tw-alt-contact"), { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siret: x.siret || "", siren: x.siren || "", nom: nomCourt(x.nom), ville: x.ville || "", lat: x.lat, lon: x.lon, site: x.site || "", osm: await osmContact(x) }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.error || "Erreur");
+      CT[id] = d; aff(d);
+    } catch (e) { if (cur === x) box.innerHTML = ""; }
+  }
+  $("#sh-contact").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ctm]"); if (!b) return;
+    $("#sh-to").value = b.dataset.ctm; $("#sh-to").dispatchEvent(new Event("input", { bubbles: true }));
+    $$("[data-ctm]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    toast("Adresse ajoutée");
+  });
   function closeSheet() { tapeFin(); $("#sheet").hidden = true; document.body.style.overflow = ""; cur = null; PJ = { cv: null, lettre: null }; }
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
@@ -1193,6 +1286,33 @@
       '<select class="status" style="flex:1" aria-label="Statut de la candidature" data-statut="' + esc(id) + '">' + opts + "</select></div>" +
       (s.statut === "entretien" ? '<div class="ent-cal"><label>📅 Date de l\'entretien <input type="datetime-local" data-entdate="' + esc(id) + '" value="' + esc(s.entLe || "") + '"></label>' + (s.entLe ? '<button type="button" class="btn btn-ghost" data-ics="' + esc(id) + '">Ajouter à mon agenda</button>' : "") + "</div>" : "");
   }
+  /* ---------- objectif de la semaine ---------- */
+  function lundi(d) { d = new Date(d); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+  function renderObjectif(arr) {
+    var but = S.objectif || 5, sem = lundi(Date.now()), W = 7 * 86400000;
+    var parSem = {}; arr.forEach(function (a) { if (a[1].date) { var k = lundi(a[1].date); parSem[k] = (parSem[k] || 0) + 1; } });
+    var n = parSem[sem] || 0, serie = 0;
+    for (var k = sem - W; parSem[k] >= but; k -= W) serie++;
+    if (n >= but) serie++;
+    var reste = Math.max(0, but - n), jours = 7 - ((new Date().getDay() + 6) % 7);
+    var rep = arr.filter(function (a) { return ["entretien", "accepte", "refus"].indexOf(a[1].statut) >= 0; }).length;
+    var taux = arr.length ? Math.round(rep / arr.length * 100) : 0;
+    var aRel = arr.filter(function (a) { return aRelancer(a[1]); }).length;
+    var pme = arr.filter(function (a) { return a[1].e && !a[1].e.groupe; }), gr = arr.filter(function (a) { return a[1].e && a[1].e.groupe; });
+    var tx = function (l) { return l.length ? l.filter(function (a) { return ["entretien", "accepte", "refus"].indexOf(a[1].statut) >= 0; }).length / l.length : 0; };
+    var conseil = !arr.length ? "Commence par 3 candidatures cette semaine : les premières sont les plus dures."
+      : aRel ? "Tu as " + aRel + " candidature" + (aRel > 1 ? "s" : "") + " à relancer : une relance double souvent les chances de réponse."
+      : arr.length >= 8 && taux < 10 ? "Peu de réponses pour l'instant : essaie les PME près de chez toi et personnalise la première phrase de ton mail."
+      : pme.length >= 4 && gr.length >= 4 && tx(pme) > tx(gr) ? "Les PME te répondent mieux que les grands groupes : vise-les en priorité."
+      : n >= but ? "Objectif atteint, bravo ! Garde le rythme jusqu'à dimanche."
+      : "Encore " + reste + " candidature" + (reste > 1 ? "s" : "") + " et ton objectif est atteint.";
+    $("#s-obj").innerHTML = '<p class="obj-h">🎯 Objectif de la semaine <small>' + (serie ? "🔥 " + serie + " semaine" + (serie > 1 ? "s" : "") + " de suite" : jours + " jour" + (jours > 1 ? "s" : "") + " restant" + (jours > 1 ? "s" : "")) + "</small></p>" +
+      '<div class="obj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + but + '" aria-valuenow="' + Math.min(n, but) + '"><i style="width:' + Math.min(100, Math.round(n / but * 100)) + '%"></i></div>' +
+      '<p class="obj-t"><b>' + n + " / " + but + "</b> candidature" + (but > 1 ? "s" : "") + " cette semaine" + (arr.length >= 5 ? " · " + taux + " % de réponses au total" : "") + "</p>" +
+      '<div class="obj-c" role="group" aria-label="Mon objectif">' + [3, 5, 10, 15].map(function (v) { return '<button type="button" data-obj="' + v + '" aria-pressed="' + (v === but) + '">' + v + " / semaine</button>"; }).join("") + "</div>" +
+      '<p class="obj-i">💡 ' + esc(conseil) + "</p>";
+  }
+  $("#s-obj").addEventListener("click", function (e) { var b = e.target.closest("[data-obj]"); if (!b) return; S.objectif = +b.dataset.obj; save(); renderSuivi(); toast("Objectif : " + b.dataset.obj + " par semaine"); });
   function renderSuivi() {
     var ids = Object.keys(S.suivi);
     var arr = ids.map(function (id) { return [id, S.suivi[id]]; });
@@ -1204,6 +1324,7 @@
       '<div class="stat' + (rel ? " hot" : "") + '"><b>' + rel + "</b><span>à relancer</span></div>" +
       '<div class="stat"><b>' + ent + "</b><span>entretiens</span></div>" +
       '<div class="stat win"><b>' + ok + "</b><span>acceptées</span></div>";
+    renderObjectif(arr);
     var ordre = { relance: 1, envoye: 1, entretien: 0, accepte: 0, refus: 3 };
     arr.sort(function (a, b) { return (aRelancer(b[1]) - aRelancer(a[1])) || (ordre[a[1].statut] - ordre[b[1].statut]) || (new Date(b[1].date) - new Date(a[1].date)); });
     $("#s-list").innerHTML = n ? arr.map(function (a) { return cardHtml(a[1].e, "suivi"); }).join("") :

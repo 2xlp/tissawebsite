@@ -386,6 +386,7 @@
     <div class="r-mode" role="group" aria-label="Affichage">
       <button class="rm" data-rmode="swipe" aria-pressed="true"><i aria-hidden="true">🃏</i>Swipe</button>
       <button class="rm" data-rmode="liste" aria-pressed="false"><i aria-hidden="true">☰</i>Liste</button>
+      <button class="rm" data-rmode="carte" aria-pressed="false"><i aria-hidden="true">🗺️</i>Carte</button>
       <button class="rm rm-fav" data-rmode="fav" aria-pressed="false"><i aria-hidden="true">♥</i>Gardées <b id="fav-n">0</b></button>
       <span class="lk-left" id="lk-left" hidden></span>
     </div>
@@ -421,6 +422,7 @@
       </div>
       <p class="sw-help">Glisse à droite pour garder, à gauche pour passer. ➤ pour postuler direct.</p>
     </div>
+    <div id="r-map" class="rmap" hidden><div id="r-map-c" class="rmap-c" role="region" aria-label="Carte des entreprises"></div><p class="rmap-n" id="r-map-n"></p></div>
     <div id="r-list" class="list" aria-live="polite"></div>
     <button class="btn btn-ghost btn-wide" id="r-more" hidden>Voir plus d'entreprises</button>
   </section>
@@ -432,6 +434,7 @@
       <p>Chaque candidature envoyée arrive ici. On te dit quand relancer.</p>
     </div>
     <div class="stats" id="s-stats"></div>
+    <div class="obj" id="s-obj"></div>
     <div class="s-tools">
       <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes, et l'offre Pro t'est offerte</small></span></button>
       <button type="button" class="tool" id="s-sal"><i aria-hidden="true">💶</i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
@@ -464,6 +467,7 @@
       <p class="gen" id="sh-gen"></p>
       <label>Objet <button type="button" class="linklike opt" id="sh-copy-objet">copier l'objet</button><input id="sh-objet"></label>
       <label>Texte <span class="opt">tu peux le modifier</span><textarea id="sh-texte" rows="14"></textarea></label>
+      <div class="cnt" id="sh-contact" aria-live="polite"></div>
       <label>Adresse mail de l'entreprise <span class="opt">si tu l'as trouvée</span><input id="sh-to" type="email" placeholder="contact@entreprise.fr"></label>
       <div class="links" id="sh-links"></div>
       <div class="pj" id="sh-pj"></div>
