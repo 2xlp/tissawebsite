@@ -260,6 +260,27 @@
   });
   $("#nom-back").addEventListener("click", function () { $("#nom-q").value = ""; R.ecole = false; $$("[data-nomk]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.nomk === "ent")); }); $("#nom-q").placeholder = "🔎 Chercher une entreprise par son nom"; modeNom(""); R.data = null; search(1); });
 
+  /* --- après quelques recherches sans compte : proposer le compte gratuit (sans bloquer) --- */
+  function pousseCompte() {
+    if (S.compte) return;
+    S.nbRech = (S.nbRech || 0) + 1; store();
+    var n = S.nbRech, pause = S.pousseLe && Date.now() - S.pousseLe < 3 * 86400000;
+    if (pause || !(n === 3 || n === 8 || (n > 8 && n % 10 === 0))) return;
+    S.pousseLe = Date.now(); store();
+    var nb = (R.items || []).length, el = $("#pousse");
+    if (!el) { el = document.createElement("div"); el.id = "pousse"; el.className = "pousse"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Créer un compte"); document.body.appendChild(el); }
+    el.innerHTML = '<button type="button" class="x" data-pousse-x aria-label="Fermer">×</button><b>💾 Ne perds pas tes recherches</b>' +
+      "<p>Crée ton compte gratuit en 10 secondes : tes entreprises, ton CV et ton suivi sont gardés, sur ton téléphone et ton ordi" + (nb ? ", et tu retrouves les " + nb + " entreprises de cette recherche" : "") + ".</p>" +
+      '<div class="pousse-a"><button type="button" class="btn btn-accent" data-pousse-go>Créer mon compte gratuit</button><button type="button" class="linklike" data-pousse-x>Plus tard</button></div>';
+    el.hidden = false; requestAnimationFrame(function () { el.classList.add("on"); });
+    CNT("alt_pousse_vu");
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("#pousse")) return;
+    var el = $("#pousse");
+    if (e.target.closest("[data-pousse-go]")) { el.classList.remove("on"); el.hidden = true; CNT("alt_pousse_clic"); S.sansCompte = false; store(); ouvreCompte(); return; }
+    if (e.target.closest("[data-pousse-x]")) { el.classList.remove("on"); setTimeout(function () { el.hidden = true; }, 250); }
+  });
   async function search(page) {
     var p = S.profil || S.quick; if (!p && !R.nom) { tab("profil"); return; }
     p = p || {};
@@ -291,6 +312,7 @@
         compte($("#r-resume > b"), d.total);
       }
       renderList();
+      if (page === 1) pousseCompte();
     } catch (e) {
       scan(false);
       if (page === 1) list.innerHTML = '<div class="empty"><b>Oups</b>' + esc(e.message) + '</div>';

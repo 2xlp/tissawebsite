@@ -945,3 +945,11 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .eco-in p{flex:1;min-width:240px;margin:0;font-size:15px;color:#D5DDF0}
 .eco-in p b{color:#fff}
 .eco-i{font-size:30px;line-height:1}
+/* proposition de compte après quelques recherches */
+.pousse{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);width:min(440px,calc(100vw - 24px));background:#fff;border:1.5px solid var(--accent);border-radius:18px;padding:16px 16px 14px;box-shadow:0 24px 60px -18px rgba(15,16,32,.45);z-index:60;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.pousse.on{transform:translate(-50%,0)}
+.pousse b{display:block;font:800 18px var(--display);margin:0 26px 4px 0}
+.pousse p{margin:0 0 12px;font-size:14.5px;color:var(--ink-2)}
+.pousse .x{position:absolute;top:8px;right:8px}
+.pousse-a{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pg-app .eco-band{display:none}
