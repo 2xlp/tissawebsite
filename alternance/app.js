@@ -206,7 +206,7 @@
   /* ---------- recherche ---------- */
   $$("[data-zone]").forEach(function (b) {
     b.setAttribute("aria-pressed", String(b.dataset.zone === S.zone));
-    b.addEventListener("click", function () { S.zone = b.dataset.zone; save(); $$("[data-zone]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); search(1); });
+    b.addEventListener("click", function () { if (R.nom) { $("#nom-q").value = ""; modeNom(""); } S.zone = b.dataset.zone; save(); $$("[data-zone]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); search(1); });
   });
   $$("[data-taille]").forEach(function (b) {
     b.addEventListener("click", function () { R.taille = b.dataset.taille; $$("[data-taille]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); renderList(); });
@@ -216,15 +216,39 @@
   $$("[data-tri]").forEach(function (b) { b.addEventListener("click", function () { R.tri = b.dataset.tri; $$("[data-tri]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); renderList(); }); });
   function source() { return FL.lba && S.source !== "sirene" && K(S.profil) === "alternance" ? "lba" : "sirene"; }
   function majSource() {
-    $("#src-chips").hidden = !FL.lba || K(S.profil) !== "alternance";
+    $("#src-chips").hidden = !!R.nom || !FL.lba || K(S.profil) !== "alternance";
     var vu = source() === "lba" && (S.source === "offre" || S.source === "recrute") ? S.source : source();
     $$("[data-source]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.source === vu)); });
     $("#tip-src").innerHTML = source() === "lba" ? "<b>Entreprises qui recrutent en alternance</b> (service public La bonne alternance) : offres publiées et entreprises qui embauchent souvent des alternants." : "<b>Astuce :</b> les PME répondent plus souvent aux candidatures spontanées. Les grands groupes passent plutôt par leur site carrières.";
   }
-  $$("[data-source]").forEach(function (b) { b.addEventListener("click", function () { var av = source(); S.source = b.dataset.source; save(); majSource(); if (R.data && av === source()) { renderList(); return; } search(1); }); });
+  $$("[data-source]").forEach(function (b) { b.addEventListener("click", function () { if (R.nom) { $("#nom-q").value = ""; modeNom(""); R.data = null; } var av = source(); S.source = b.dataset.source; save(); majSource(); if (R.data && av === source()) { renderList(); return; } search(1); }); });
+
+  /* recherche d'une entreprise par son nom (fonction tw-alt-nom) */
+  async function apiNom(body) {
+    var r = await fetch(API.replace("tw-alternance", "tw-alt-nom"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || "Erreur " + r.status);
+    return d;
+  }
+  function modeNom(v) {
+    R.nom = v || "";
+    $("#nom-back").hidden = !R.nom;
+    $("#src-chips").hidden = !!R.nom || !FL.lba || K(S.profil) !== "alternance";
+    var z = $("[data-zone]"); if (z) z.parentNode.hidden = !!R.nom;
+    $("#tip-src").hidden = !!R.nom;
+  }
+  $("#nom-f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("#nom-q").value.trim();
+    if (v.length < 2) { toast("Tape au moins 2 lettres du nom"); $("#nom-q").focus(); return; }
+    try { $("#nom-q").blur(); } catch (x) {}
+    modeNom(v); R.data = null; search(1);
+  });
+  $("#nom-back").addEventListener("click", function () { $("#nom-q").value = ""; modeNom(""); R.data = null; search(1); });
 
   async function search(page) {
-    var p = S.profil || S.quick; if (!p) { tab("profil"); return; }
+    var p = S.profil || S.quick; if (!p && !R.nom) { tab("profil"); return; }
+    p = p || {};
     CNT("alt_rech");
     R.loading = true;
     await getInfo();
@@ -232,12 +256,14 @@
     if (page === 1) { R.items = []; scan(true, p.ville); $("#r-resume").textContent = "Recherche en cours…"; }
     $("#r-more").disabled = true;
     try {
-      var d = await api("search", { source: source(), secteur: p.secteur, ville: p.ville, q: p.secteur === "autre" ? p.q : "", zone: S.zone, page: page });
+      var d = R.nom ? await apiNom({ nom: R.nom, ville: p.ville || "", page: page })
+        : await api("search", { source: source(), secteur: p.secteur, ville: p.ville, q: p.secteur === "autre" ? p.q : "", zone: S.zone, page: page });
       R.data = d; R.page = d.page;
       var seen = {}; R.items.forEach(function (x) { seen[keyOf(x)] = 1; });
       d.results.forEach(function (x) { if (!seen[keyOf(x)]) R.items.push(x); });
       var nOff = d.results.filter(function (x) { return x.type === "offre"; }).length;
-      $("#r-resume").innerHTML = d.source === "lba" ? "<b>" + d.total + "</b> entreprise" + (d.total > 1 ? "s" : "") + " qui recrute" + (d.total > 1 ? "nt" : "") + " en alternance" + (nOff ? " (dont <b>" + nOff + "</b> offre" + (nOff > 1 ? "s" : "") + " publiée" + (nOff > 1 ? "s" : "") + ")" : "") + (S.zone === "dep" ? " autour de " : " près de ") + esc(d.commune.nom) + ", les offres d'abord." : "<b>" + d.total.toLocaleString("fr-FR") + "</b> entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + (S.zone === "dep" ? " dans le département " + esc(d.commune.dep) : " à " + esc(d.commune.nom)) + ", classées de la plus proche à la plus loin.";
+      $("#r-resume").innerHTML = d.parnom ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> résultat" + (d.total > 1 ? "s" : "") + " pour « " + esc(d.nom) + " »" + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + "." :
+        d.source === "lba" ? "<b>" + d.total + "</b> entreprise" + (d.total > 1 ? "s" : "") + " qui recrute" + (d.total > 1 ? "nt" : "") + " en alternance" + (nOff ? " (dont <b>" + nOff + "</b> offre" + (nOff > 1 ? "s" : "") + " publiée" + (nOff > 1 ? "s" : "") + ")" : "") + (S.zone === "dep" ? " autour de " : " près de ") + esc(d.commune.nom) + ", les offres d'abord." : "<b>" + d.total.toLocaleString("fr-FR") + "</b> entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + (S.zone === "dep" ? " dans le département " + esc(d.commune.dep) : " à " + esc(d.commune.nom)) + ", classées de la plus proche à la plus loin.";
       $("#r-more").hidden = d.page >= d.pages;
       if (page === 1) {
         scan(false);
@@ -310,7 +336,8 @@
     if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
     list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
       (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
-      '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>");
+      (R.nom ? '<div class="empty"><b>Aucune entreprise trouvée</b>Vérifie l\'orthographe ou tape seulement une partie du nom.</div>' :
+      '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>"));
   }
   $("#r-list").addEventListener("click", function (e) {
     var o = e.target.closest("[data-open]"), h = e.target.closest("[data-hide]");

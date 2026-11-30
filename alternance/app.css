@@ -820,3 +820,10 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .hero-proof{display:flex;flex-direction:column;gap:0}
 @media (min-width:860px){.hero-proof{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.hero-proof .temoin{max-width:none;margin-top:0}.hero-proof .avis-rapide{grid-column:1/-1;justify-self:start}}
 .demo-cap{flex-wrap:wrap;justify-content:center;max-width:280px}.demo-cap b{min-width:0;width:100%;text-align:center}
+
+/* recherche par nom */
+.nom-f{display:flex;gap:8px;margin:0 0 12px}
+.nom-f input{flex:1;min-width:0}
+.nom-f .btn{flex:none;min-height:46px;padding:10px 16px}
+.nom-back{appearance:none;border:0;background:none;color:var(--accent);font:650 14px var(--body);padding:4px 0;margin:0 0 12px;cursor:pointer;text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
