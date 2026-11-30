@@ -2227,20 +2227,37 @@
   /* glisser à gauche / à droite pour changer d'onglet */
   var ONGLETS = ["boosters", "boutique", "encheres", "collection", "echanges", "salon", "messages", "classement", "entreprises"];
   (function () {
-    var x0 = 0, y0 = 0, t0 = 0, ok = false, zone = $("#cartes-b");
+    // le contenu suit le doigt, puis l'onglet suivant arrive du côté opposé
+    var x0 = 0, y0 = 0, t0 = 0, etat = 0, dx = 0, c = null, zone = $("#cartes-b"), W = 1;
+    function bloque(t) { return t.closest(".tc-tabs,input,textarea,select,.po-cards,.enc-f,.sal-chips,.jc-filt,[data-noswipe]"); }
     zone.addEventListener("touchstart", function (e) {
-      var t = e.target; ok = e.touches.length === 1 && !t.closest(".tc-tabs,input,textarea,select,.po-cards,.enc-f,.sal-chips,[data-noswipe]");
-      if (!ok) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
-      var sc = t.closest("[style*='overflow'],.jc-filt"); if (sc && sc.scrollWidth > sc.clientWidth + 4) ok = false;
+      etat = 0; if (e.touches.length !== 1 || bloque(e.target)) return;
+      c = $("#cartes-c"); if (!c) return; etat = 1; dx = 0; W = c.offsetWidth || 360;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
     }, { passive: true });
-    zone.addEventListener("touchend", function (e) {
-      if (!ok) return; ok = false; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
-      if (window.getSelection && String(getSelection())) return;
-      var i = ONGLETS.indexOf(CARTE_T), n = i + (dx < 0 ? 1 : -1); if (i < 0 || n < 0 || n >= ONGLETS.length) return;
-      CARTE_T = ONGLETS[n]; renderCartes(); var c = $("#cartes-c"); if (c) c.classList.add(dx < 0 ? "tc-gauche" : "tc-droite");
-      var si = $("#cartes .sheet-in"); if (si) si.scrollTop = 0;
-    }, { passive: true });
+    zone.addEventListener("touchmove", function (e) {
+      if (!etat) return; var t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+      if (etat === 1) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; if (Math.abs(my) > Math.abs(mx)) { etat = 0; return; } etat = 2; c.style.transition = "none"; c.style.willChange = "transform"; }
+      var i = ONGLETS.indexOf(CARTE_T), bord = (mx > 0 && i <= 0) || (mx < 0 && i >= ONGLETS.length - 1);
+      dx = bord ? mx * 0.25 : mx;
+      c.style.transform = "translate3d(" + dx + "px,0,0)"; c.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / W * 0.7));
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    function fin() {
+      if (etat !== 2) { etat = 0; return; } etat = 0;
+      var i = ONGLETS.indexOf(CARTE_T), v = Math.abs(dx) / Math.max(1, Date.now() - t0), n = i + (dx < 0 ? 1 : -1);
+      var part = (Math.abs(dx) > W * 0.28 || (v > 0.45 && Math.abs(dx) > 40)) && n >= 0 && n < ONGLETS.length;
+      c.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s";
+      if (!part) { c.style.transform = ""; c.style.opacity = ""; return; }
+      var sens = dx < 0 ? -1 : 1;
+      c.style.transform = "translate3d(" + (sens * W) + "px,0,0)"; c.style.opacity = "0";
+      setTimeout(function () {
+        CARTE_T = ONGLETS[n]; renderCartes();
+        var si = $("#cartes .sheet-in"); if (si) si.scrollTop = 0;
+        var nc = $("#cartes-c"); if (nc && nc.animate) nc.animate([{ transform: "translate3d(" + (-sens * W * 0.6) + "px,0,0)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+      }, 170);
+    }
+    zone.addEventListener("touchend", fin, { passive: true }); zone.addEventListener("touchcancel", fin, { passive: true });
   })();
   function ouvreCartes(sansHisto, onglet) {
     if (onglet) CARTE_T = onglet; else if (!sansHisto) CARTE_T = "boosters";
@@ -2310,6 +2327,7 @@
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
+      (JEU.admin ? '<div class="demo-fx"><span>🎬 Démo (rien n\'est ajouté)</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button><button type="button" data-demo="6">🌌 Cosmique</button></div>' : "") +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">👑</span><span class="bp-t"><b>PACK SAI\'</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · +1 toutes les 15 min")) +
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") +
@@ -2374,6 +2392,8 @@
       api5("vendre", {}).then(function (d) { if (d.vendues) compteQ("vend"); JEU.etat = d.etat; majPackBtn(); toast(d.vendues ? d.vendues + " double" + (d.vendues > 1 ? "s" : "") + " vendu" + (d.vendues > 1 ? "s" : "") + " · +" + fmtN(d.gain) + " pièces 🪙" : "Aucun double à vendre pour l'instant"); renderCollection(); }).catch(function (er) { toast(er.message); va.disabled = false; });
       return;
     }
+    var dm = e.target.closest("[data-demo]");
+    if (dm) { var r = +dm.dataset.demo; ouvrePack(r === 4 ? "leg" : "myth", 1, function () { return Promise.resolve(demoPack(r)); }, "DÉMO " + (r === 4 ? "LÉGENDAIRE" : r === 5 ? "MYTHIQUE" : "COSMIQUE")); var po = $("#packo"); if (po) po.dataset.demo = "1"; return; }
     if (e.target.closest("[data-pk-perso]")) { ouvrePack("dore", 1, function () { return api5("pack_perso"); }, "PACK SAI'"); return; }
     var ach = e.target.closest("[data-acheter]");
     if (ach) { ach.disabled = true; api5("acheter", { type: ach.dataset.acheter }).then(function (d) { compteQ("shop"); JEU.etat = d.etat; majPackBtn(); toast(ach.dataset.acheter === "dore" ? "🌟 Booster doré acheté !" : "🎴 Booster acheté !"); renderCartes(); }).catch(function (er) { toast(er.message); ach.disabled = false; }); return; }
@@ -2398,12 +2418,21 @@
     if (v) v.onclick = function (ev) { ev.stopPropagation(); v.disabled = true; api5("vendre", { carte: id }).then(function (d) { if (d.vendues) compteQ("vend"); JEU.etat = d.etat; majPackBtn(); toast("+" + fmtN(d.gain) + " pièces 🪙"); el.hidden = true; if (CARTE_T === "collection") renderCollection(); }).catch(function (er) { toast(er.message); v.disabled = false; }); };
   }
   /* --- ouverture --- */
+  // faux booster pour voir la musique et les animations (rien n'est envoyé au serveur)
+  function demoPack(r) {
+    var id = function (s, m, k, e, n) { return ((((s * 6 + m) * 12 + k) * 8 + e) * 160 + n) + 1; }, R = function (n) { return Math.floor(Math.random() * n); };
+    var p = [0, 0, 1, 2].map(function (x) { var m = x ? 1 : 0, e = x === 2 ? 3 : x; return { id: id(R(24), m, R(12), e, R(160)), r: x, neuf: false }; });
+    if (r === 4) p.push({ id: id(R(24), 4, R(12), 4, R(160)), r: 4, neuf: true });
+    else if (r === 5) p.push({ id: id(R(24), 5, R(12), 5, R(160)), r: 5, neuf: true });
+    else p.push({ id: id(R(24), R(6), R(12), 6, R(160)), r: 5, neuf: true, cosmo: 1 + R(10) });
+    return { ok: true, demo: true, packs: [p], etat: JEU.etat };
+  }
   function ouvrePack(type, nb, reqFn, titre) {
     var e = JEU.etat; if (!reqFn && (!e || (!e[type] && !(JEU.admin && type === "stock")))) return;
     nb = reqFn ? 1 : Math.max(1, Math.min(10, nb || 1, JEU.admin && type === "stock" ? 10 : e[type]));
     var el = $("#packo");
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
-    el.className = "packo"; document.body.style.overflow = "hidden";
+    el.className = "packo"; delete el.dataset.demo; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
@@ -2490,7 +2519,7 @@
       '<div class="po-rr">' + nbR.map(function (v, i) { return v ? '<span class="tc-pill ' + (i === 6 ? "jrp6" : "jrp" + i) + '"><b>' + v + "</b> " + noms[i] + "</span>" : ""; }).join("") + "</div>" +
       '<p class="po-rt">🏆 Tes meilleures cartes tirées</p><div class="po-rg po-best">' + best.slice(0, 12).map(function (x, i) { return '<div class="po-rc" style="--i:' + i + '">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div>"; }).join("") + "</div>" + (best.length > 12 ? '<p class="po-rt">+ ' + (best.length - 12) + " autres dans ta collection</p>" : "") + "</div>";
     var n = nbBoost();
-    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
+    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
   }
   /* --- sons du jeu (synthétisés, aucun fichier) --- */
   var SON = (function () {
@@ -2636,7 +2665,7 @@
         '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
       var sc = 0, red = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!red && r === 4) sc = sceneLeg(fx); else if (!red && r === 5) sc = sceneMyth(fx);
+      if (!red && r === 4) sc = sceneLeg(fx); else if (!red && r >= 5) sc = sceneMyth(fx);
       if (sc) fx.style.setProperty("--sd", sc / 1000 + "s");
       if (r === 4) SON.leg(); else SON.myth(r >= 6);
       if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 50, 60, 50, 300] : r >= 5 ? [50, 60, 200] : [40, 60, 140]); } catch (x) {}
@@ -2669,8 +2698,8 @@
       var n = nbBoost();
       var nv = T ? T.tout.filter(function (x) { return x.neuf; }) : [];
       el.dataset.resume = nv.length + " nouvelle" + (nv.length > 1 ? "s" : "") + " carte" + (nv.length > 1 ? "s" : "") + " · +" + fmtN(nv.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0)) + " points";
-      $("#po-k").textContent = el.dataset.resume;
-      $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
+      $("#po-k").textContent = el.dataset.demo ? "Démo terminée · rien n'a été ajouté à ta collection" : el.dataset.resume;
+      $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
     }
   }
   /* --- échanges entre joueurs (code ami, offres 5 cartes max de chaque côté) --- */
