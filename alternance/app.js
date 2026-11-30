@@ -2143,8 +2143,8 @@
   function renderCartes() {
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
-    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else renderMesEntreprises();
+    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else renderMesEntreprises();
   }
   function renderMesEntreprises() {
     var l = cartes(), t = tissaCartes(), n = [0, 0, 0, 0, 0];
@@ -2213,7 +2213,8 @@
     var e = JEU.etat, n = nbBoost(), el = $("#s-cartes-s");
     if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "Recharge " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "10 boosters toutes les 2 h · 2 millions de cartes à collectionner";
     var bt = $("#s-cartes"); if (bt) bt.classList.toggle("tool-dot", !!n);
-    var bg = $("#badge-cartes"); if (bg) { bg.hidden = !n; bg.textContent = n > 99 ? "99+" : n; }
+    var ml = e ? e.non_lus || 0 : 0, tot = n + ml;
+    var bg = $("#badge-cartes"); if (bg) { bg.hidden = !tot; bg.textContent = ml ? "💬" + (ml > 9 ? "9+" : ml) : (n > 99 ? "99+" : n); }
   }
   function ouvreCartes() { CARTE_T = "boosters"; renderCartes(); ouvre("cartes"); CNT("alt_cartes_ouv"); }
   $("#t-cartes").addEventListener("click", ouvreCartes);
@@ -2256,14 +2257,14 @@
   function jc(id, opt) {
     var c = TC.carte(id); if (!c) return "";
     opt = opt || {};
-    return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '">' +
-      '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-g" title="' + esc(c.rarete) + '"></span></div>' +
-      '<div class="jc-art"><span class="jc-emo">' + c.emo + "</span>" + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
+    return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '" style="--h:' + (c.s * 15 + c.k * 3) % 360 + '">' +
+      '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-pv"><small>PV</small>' + c.pv + "</span></div>" +
+      '<div class="jc-art"><span class="jc-halo"></span><span class="jc-emo">' + c.emo + "</span>" + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
       '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + (c.cosmique ? '<span class="jc-cnum">' + (opt.cosmo ? "N° " + opt.cosmo + " / 10" : "1 sur 10") + "</span>" : "") + "</div>" +
       '<div class="jc-ty">' + esc(c.secteur) + " · " + esc(c.edition) + "</div>" +
-      '<div class="jc-st"><span>⚔️<b>' + c.atk + "</b></span><span>🛡️<b>" + c.def + "</b></span><span>❤️<b>" + c.pv + "</b></span></div>" +
-      '<div class="jc-f"><span>' + (c.cosmique ? "🌌" : "★".repeat(c.r + 1)) + "</span><small>" + esc(c.rarete) + "</small></div>" +
-      (opt.xl && c.cosmique ? '<div class="jc-num">🌌 Seulement 10 Cosmiques existent dans tout le jeu</div>' : "") + (opt.xl ? '<div class="jc-num">Série ' + c.serie + " · N° " + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
+      '<div class="jc-st"><span><i>⚔️</i><b>' + c.atk + '</b><small>ATQ</small></span><span><i>🛡️</i><b>' + c.def + "</b><small>DÉF</small></span></div>" +
+      '<div class="jc-f"><span class="jc-rs">' + (c.cosmique ? "🌌" : "★".repeat(c.r + 1)) + "</span><small>" + esc(c.rarete) + '</small><span class="jc-se">' + String(c.serie).padStart(3, "0") + "/160</span></div>" +
+      (opt.xl && c.cosmique ? '<div class="jc-num">🌌 Seulement 10 Cosmiques existent dans tout le jeu</div>' : "") + (opt.xl ? '<div class="jc-num">N° ' + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
   }
   function booster(type, n, lbl, sous) {
     return '<div class="bst-w"><button type="button" class="bst bst-' + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" +
@@ -2273,11 +2274,15 @@
   function renderBoosters() {
     var e = JEU.etat, box = $("#cartes-c");
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
-    box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + " joueurs</small></div></div>" +
+    box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · recharge toutes les 2 h")) +
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") + "</div>" +
       (JEU.admin ? "" : e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ 10 nouveaux boosters ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Tes 10 boosters gratuits sont prêts</p>') +
+      '<div class="shop"><div class="shop-h"><b>🪙 Boutique</b><span>Tu as <b>' + fmtN(e.pieces) + "</b> pièces</span></div>" +
+        '<div class="shop-l"><button type="button" class="shop-i" data-acheter="normal"' + (e.pieces >= 30 ? "" : " disabled") + '><span class="shop-b bst-bonus"></span><b>Booster</b><small>30 🪙</small></button>' +
+        '<button type="button" class="shop-i" data-acheter="dore"' + (e.pieces >= 250 ? "" : " disabled") + '><span class="shop-b bst-dore"></span><b>Booster doré</b><small>250 🪙</small></button></div>' +
+        "<small>Gagne des pièces en vendant tes doubles (onglet Collection) : Commune 1 · Rare 3 · Très rare 10 · Épique 40 · Légendaire 200 · Mythique 1 000.</small></div>" +
       '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
       '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. Qui les trouvera ?<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ 10 nouveaux boosters " + dans(JEU.etat.recharge); }, 20000);
@@ -2292,6 +2297,7 @@
         '<div class="tc-sum">' + JR.map(function (r, i) { return '<span class="tc-pill jrp' + i + '"><b>' + fmtN(d.parR[i]) + "</b> " + r + "</span>"; }).join("") + "</div>" +
         '<div class="jc-filt"><select id="jc-fr" aria-label="Rareté"><option value="">Toutes les raretés</option>' + JR.map(function (r, i) { return '<option value="' + i + '"' + (String(JEU.fr) === String(i) ? " selected" : "") + ">" + r + "</option>"; }).reverse().join("") + "</select>" +
         '<select id="jc-fs" aria-label="Secteur"><option value="">Tous les secteurs</option>' + TC.SECTEURS.map(function (x, i) { return '<option value="' + i + '"' + (String(JEU.fs) === String(i) ? " selected" : "") + ">" + x[1] + " " + esc(x[0]) + "</option>"; }).join("") + "</select></div>" +
+        '<button type="button" class="btn btn-ghost btn-wide vend-all" id="vend-all">♻️ Vendre tous mes doubles contre des pièces 🪙</button>' +
         (JEU.col.length ? '<div class="jc-grid">' + JEU.col.map(function (x) { return jc(x.carte, { n: x.n, cosmo: JEU.cosmo[x.carte] }); }).join("") + "</div>" + (JEU.fin ? "" : '<button type="button" class="btn btn-ghost btn-wide" id="jc-plus" style="margin-top:12px">Voir plus</button>')
           : '<div class="empty"><b>Aucune carte ici</b>Ouvre des boosters pour remplir ta collection.</div>');
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Collection indisponible</b>' + esc(er.message) + "</div>"; });
@@ -2319,14 +2325,29 @@
   });
   $("#cartes-b").addEventListener("click", function (e) {
     if (e.target.closest("#jc-plus")) { JEU.page++; renderCollection(true); return; }
+    var va = e.target.closest("#vend-all");
+    if (va) {
+      if (!va.dataset.ok) { va.dataset.ok = "1"; va.textContent = "Sûr ? Tu gardes 1 exemplaire de chaque carte (les Cosmiques ne se vendent pas). Touche pour confirmer"; va.classList.add("vend-c"); return; }
+      va.disabled = true;
+      api5("vendre", {}).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(d.vendues ? d.vendues + " double" + (d.vendues > 1 ? "s" : "") + " vendu" + (d.vendues > 1 ? "s" : "") + " · +" + fmtN(d.gain) + " pièces 🪙" : "Aucun double à vendre pour l'instant"); renderCollection(); }).catch(function (er) { toast(er.message); va.disabled = false; });
+      return;
+    }
+    var ach = e.target.closest("[data-acheter]");
+    if (ach) { ach.disabled = true; api5("acheter", { type: ach.dataset.acheter }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(ach.dataset.acheter === "dore" ? "🌟 Booster doré acheté !" : "🎴 Booster acheté !"); renderCartes(); }).catch(function (er) { toast(er.message); ach.disabled = false; }); return; }
     var v = e.target.closest("[data-jc-voir]"); if (v) { montreJc(+v.dataset.jcVoir, +v.dataset.cosmo || 0); return; }
     if (e.target.closest(".ech-pick")) return;
     var c = e.target.closest(".jc[data-jc]"); if (c && !e.target.closest(".packo")) montreJc(+c.dataset.jc, JEU.cosmo[c.dataset.jc]);
   });
+  var VALEUR = [1, 3, 10, 40, 200, 1000];
   function montreJc(id, cosmo) {
     var el = revEl(); FILE = [];
-    el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(TC.carte(id).edition) + '</p><h3>' + esc(TC.carte(id).rarete) + '</h3><div class="rv-one">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
+    var x = JEU.col.filter(function (y) { return +y.carte === +id; })[0], k = TC.carte(id), dbl = x && x.n > 1 && !k.cosmique ? x.n - 1 : 0;
+    el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(k.edition) + '</p><h3>' + esc(k.rarete) + '</h3><div class="rv-one">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><div class="rv-a">' +
+      (dbl ? '<button type="button" class="btn btn-ghost vend-1" data-vend="' + id + '">♻️ Vendre ' + (dbl > 1 ? "les " + dbl + " doubles" : "le double") + " · +" + fmtN(dbl * VALEUR[k.r]) + " 🪙</button>" : "") +
+      '<button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
     el.hidden = false;
+    var v = el.querySelector("[data-vend]");
+    if (v) v.onclick = function (ev) { ev.stopPropagation(); v.disabled = true; api5("vendre", { carte: id }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("+" + fmtN(d.gain) + " pièces 🪙"); el.hidden = true; if (CARTE_T === "collection") renderCollection(); }).catch(function (er) { toast(er.message); v.disabled = false; }); };
   }
   /* --- ouverture --- */
   function ouvrePack(type, nb) {
@@ -2434,7 +2455,7 @@
       var l = $("#ech-l"); if (!l) return;
       l.innerHTML = ECH.offres.length ? ECH.offres.map(function (o) {
         var att = o.statut === "attente";
-        return '<div class="ech-o' + (att && o.recue ? " ech-new" : "") + '"><div class="ech-oh"><b>' + (o.recue ? "📩 " + esc(o.avec) + " te propose" : "📤 Ton offre à " + esc(o.avec)) + "</b><span>" + esc(STAT[o.statut] || o.statut) + "</span></div>" +
+        return '<div class="ech-o' + (att && o.recue ? " ech-new" : "") + '"><div class="ech-oh"><b>' + (o.recue ? "📩 " + esc(o.avec) + " te propose" : "📤 Ton offre à " + esc(o.avec)) + "</b><span>" + esc(STAT[o.statut] || o.statut) + (o.code ? ' <button type="button" class="linklike" data-msg="' + esc(o.code) + '">💬</button>' : "") + "</span></div>" +
           '<div class="ech-2"><div><small>Tu reçois</small>' + echMini(o.recoit) + '</div><div><small>Tu donnes</small>' + echMini(o.donne) + "</div></div>" +
           (att ? '<div class="rv-a">' + (o.recue ? '<button type="button" class="btn btn-accent" data-ech-ok="' + o.id + '">Accepter</button><button type="button" class="btn btn-ghost" data-ech-non="' + o.id + '">Refuser</button>' : '<button type="button" class="btn btn-ghost" data-ech-ann="' + o.id + '">Annuler</button>') + "</div>" : "") + "</div>";
       }).join("") : '<div class="empty"><b>Aucune offre pour l\'instant</b>Entre le code d\'un ami pour lui proposer un échange.</div>';
@@ -2476,6 +2497,53 @@
     }
     if ((b = e.target.closest("[data-ech-non]"))) { b.disabled = true; api5("repondre", { id: b.dataset.echNon, ok: false }).then(function () { toast("Offre refusée"); renderEchanges(); }).catch(function (er) { toast(er.message); }); return; }
     if ((b = e.target.closest("[data-ech-ann]"))) { b.disabled = true; api5("annuler", { id: b.dataset.echAnn }).then(function () { toast("Offre annulée"); renderEchanges(); }).catch(function (er) { toast(er.message); }); return; }
+  });
+  /* --- messages entre joueurs (par code joueur, sans liens ni numéros) --- */
+  var MSG = { code: "", t: null, n: 0 };
+  function heure(iso) { var d = new Date(iso), j = new Date(); return d.toDateString() === j.toDateString() ? d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); }
+  function renderMessages() {
+    clearInterval(MSG.t);
+    if (MSG.code) return renderFil();
+    var box = $("#cartes-c");
+    box.innerHTML = '<form class="pr-f msg-new" id="msg-new"><h4>💬 Écrire à un joueur</h4><input name="c" maxlength="6" placeholder="Son code joueur (ex. 4AG6GL)" autocapitalize="characters" required><button class="btn btn-accent">Ouvrir la discussion</button></form>' +
+      '<p class="obj-t">Parle échanges avec les joueurs dont tu as le code. Pas de liens, de numéros ni de réseaux : pour la sécurité de tout le monde. Tu peux bloquer ou signaler n\'importe qui.</p><div id="msg-l"><p class="obj-t">Chargement…</p></div>';
+    api5("convs").then(function (d) {
+      var l = $("#msg-l"); if (!l) return;
+      l.innerHTML = (d.convs || []).length ? '<div class="msg-cs">' + d.convs.map(function (c) {
+        return '<button type="button" class="msg-c' + (c.non_lus ? " msg-nl" : "") + '" data-msg="' + esc(c.code || "") + '"><span class="msg-av">' + esc((c.pseudo || "?").charAt(0).toUpperCase()) + '</span><span class="msg-ct"><b>' + esc(c.pseudo) + "</b><small>" + (c.de_moi ? "Toi : " : "") + esc(c.texte) + '</small></span><span class="msg-cm"><small>' + heure(c.at) + "</small>" + (c.non_lus ? "<i>" + c.non_lus + "</i>" : "") + "</span></button>";
+      }).join("") + "</div>" : '<div class="empty"><b>Aucune discussion</b>Entre le code d\'un joueur pour lui écrire.</div>';
+    }).catch(function (er) { var l = $("#msg-l"); if (l) l.innerHTML = '<div class="empty"><b>Messages indisponibles</b>' + esc(er.message) + "</div>"; });
+  }
+  function renderFil(maj) {
+    var box = $("#cartes-c");
+    if (!maj) box.innerHTML = '<p class="obj-t">Chargement…</p>';
+    return api5("fil", { code: MSG.code }).then(function (d) {
+      if (CARTE_T !== "messages" || !MSG.code || $("#cartes").hidden) return;
+      if (maj && d.messages.length === MSG.n) return; MSG.n = d.messages.length;
+      var saisie = $("#msg-t") ? $("#msg-t").value : "";
+      box.innerHTML = '<div class="msg-top"><button type="button" class="linklike" id="msg-back">← Discussions</button><b>' + esc(d.ami.pseudo) + '</b><span><button type="button" class="linklike" id="msg-bl" data-on="' + (d.bloque ? "0" : "1") + '">' + (d.bloque ? "Débloquer" : "Bloquer") + '</button> · <button type="button" class="linklike" id="msg-sig">Signaler</button></span></div>' +
+        '<div class="msg-fil" id="msg-fil">' + (d.messages.length ? d.messages.map(function (m) { return '<div class="msg-b' + (m.moi ? " moi" : "") + '"><p>' + esc(m.texte) + "</p><small>" + heure(m.at) + "</small></div>"; }).join("") : '<p class="obj-t" style="text-align:center">Dis bonjour à ' + esc(d.ami.pseudo) + " 👋</p>") + "</div>" +
+        (d.bloque ? '<p class="obj-t">Tu as bloqué ce joueur.</p>' : '<form class="msg-f" id="msg-f"><input id="msg-t" maxlength="280" placeholder="Ton message…" autocomplete="off" value="' + esc(saisie) + '"><button class="btn btn-accent" aria-label="Envoyer">➤</button></form>');
+      var f = $("#msg-fil"); f.scrollTop = f.scrollHeight;
+      if (!maj) { JEU.etat && (JEU.etat.non_lus = 0); majPackBtn(); clearInterval(MSG.t); MSG.t = setInterval(function () { if (CARTE_T !== "messages" || !MSG.code || $("#cartes").hidden) { clearInterval(MSG.t); return; } renderFil(true).catch(function () {}); }, 7000); }
+    }).catch(function (er) { if (!maj) { MSG.code = ""; toast(er.message); renderMessages(); } });
+  }
+  function ouvreMsg(code) { MSG.code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); MSG.n = -1; CARTE_T = "messages"; renderCartes(); }
+  $("#cartes-b").addEventListener("submit", function (e) {
+    if (e.target.id === "msg-new") { e.preventDefault(); ouvreMsg(e.target.c.value); return; }
+    if (e.target.id !== "msg-f") return; e.preventDefault();
+    var i = $("#msg-t"), t = i.value.trim(); if (!t) return;
+    var b = e.target.querySelector("button"); b.disabled = true;
+    api5("ecrire", { code: MSG.code, texte: t }).then(function () { i.value = ""; MSG.n = -1; return renderFil(true); }).catch(function (er) { toast(er.message); }).then(function () { var bb = $("#msg-f button"); if (bb) bb.disabled = false; var ii = $("#msg-t"); if (ii) ii.focus(); });
+  });
+  $("#cartes-b").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-msg]"); if (b) { ouvreMsg(b.dataset.msg); return; }
+    if (e.target.closest("#msg-back")) { MSG.code = ""; clearInterval(MSG.t); renderMessages(); return; }
+    if ((b = e.target.closest("#msg-bl"))) { var on = b.dataset.on === "1"; api5("bloquer", { code: MSG.code, on: on }).then(function () { toast(on ? "Joueur bloqué" : "Joueur débloqué"); MSG.n = -1; renderFil(); }).catch(function (er) { toast(er.message); }); return; }
+    if ((b = e.target.closest("#msg-sig"))) {
+      if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Confirmer le signalement ?"; return; }
+      api5("signaler", { code: MSG.code }).then(function () { toast("Merci, c'est signalé. Le joueur est bloqué."); MSG.n = -1; renderFil(); }).catch(function (er) { toast(er.message); }); return;
+    }
   });
   if (S.jeuTok) jeuProfil().catch(function () {}); else majPackBtn();
 
