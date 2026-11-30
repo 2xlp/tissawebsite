@@ -2334,12 +2334,12 @@
     if (va) {
       if (!va.dataset.ok) { va.dataset.ok = "1"; va.textContent = "Sûr ? Tu gardes 1 exemplaire de chaque carte (les Cosmiques ne se vendent pas). Touche pour confirmer"; va.classList.add("vend-c"); return; }
       va.disabled = true;
-      api5("vendre", {}).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(d.vendues ? d.vendues + " double" + (d.vendues > 1 ? "s" : "") + " vendu" + (d.vendues > 1 ? "s" : "") + " · +" + fmtN(d.gain) + " pièces 🪙" : "Aucun double à vendre pour l'instant"); renderCollection(); }).catch(function (er) { toast(er.message); va.disabled = false; });
+      api5("vendre", {}).then(function (d) { if (d.vendues) compteQ("vend"); JEU.etat = d.etat; majPackBtn(); toast(d.vendues ? d.vendues + " double" + (d.vendues > 1 ? "s" : "") + " vendu" + (d.vendues > 1 ? "s" : "") + " · +" + fmtN(d.gain) + " pièces 🪙" : "Aucun double à vendre pour l'instant"); renderCollection(); }).catch(function (er) { toast(er.message); va.disabled = false; });
       return;
     }
     if (e.target.closest("[data-pk-perso]")) { ouvrePack("dore", 1, function () { return api5("pack_perso"); }, "PACK SAI'"); return; }
     var ach = e.target.closest("[data-acheter]");
-    if (ach) { ach.disabled = true; api5("acheter", { type: ach.dataset.acheter }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(ach.dataset.acheter === "dore" ? "🌟 Booster doré acheté !" : "🎴 Booster acheté !"); renderCartes(); }).catch(function (er) { toast(er.message); ach.disabled = false; }); return; }
+    if (ach) { ach.disabled = true; api5("acheter", { type: ach.dataset.acheter }).then(function (d) { compteQ("shop"); JEU.etat = d.etat; majPackBtn(); toast(ach.dataset.acheter === "dore" ? "🌟 Booster doré acheté !" : "🎴 Booster acheté !"); renderCartes(); }).catch(function (er) { toast(er.message); ach.disabled = false; }); return; }
     var v = e.target.closest("[data-jc-voir]"); if (v) { montreJc(+v.dataset.jcVoir, +v.dataset.cosmo || 0); return; }
     if (e.target.closest(".ech-pick")) return;
     var c = e.target.closest(".jc[data-jc]"); if (c && !e.target.closest(".packo")) montreJc(+c.dataset.jc, JEU.cosmo[c.dataset.jc]);
@@ -2358,7 +2358,7 @@
     if (me) me.onclick = function (ev) { ev.stopPropagation(); fe.hidden = false; me.hidden = true; };
     if (fe) { fe.onclick = function (ev) { ev.stopPropagation(); }; fe.onsubmit = function (ev) { ev.preventDefault(); var bt = fe.querySelector("button"); bt.disabled = true; api5("mettre", { carte: id, prix: +fe.p.value, heures: +fe.h.value }).then(function () { toast("🔨 Enchère lancée !"); el.hidden = true; ENC.vue = "miennes"; CARTE_T = "encheres"; renderCartes(); }).catch(function (er) { toast(er.message); bt.disabled = false; }); }; }
     var v = el.querySelector("[data-vend]");
-    if (v) v.onclick = function (ev) { ev.stopPropagation(); v.disabled = true; api5("vendre", { carte: id }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("+" + fmtN(d.gain) + " pièces 🪙"); el.hidden = true; if (CARTE_T === "collection") renderCollection(); }).catch(function (er) { toast(er.message); v.disabled = false; }); };
+    if (v) v.onclick = function (ev) { ev.stopPropagation(); v.disabled = true; api5("vendre", { carte: id }).then(function (d) { if (d.vendues) compteQ("vend"); JEU.etat = d.etat; majPackBtn(); toast("+" + fmtN(d.gain) + " pièces 🪙"); el.hidden = true; if (CARTE_T === "collection") renderCollection(); }).catch(function (er) { toast(er.message); v.disabled = false; }); };
   }
   /* --- ouverture --- */
   function ouvrePack(type, nb, reqFn, titre) {
@@ -2657,10 +2657,10 @@
     var it = +b.dataset.item, ty = b.dataset.type;
     if (ty === "mega" || ty === "dore") {
       b.disabled = true;
-      api5("acheter_item", { item: it }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(ty === "mega" ? "🎴 3 boosters ajoutés !" : "🌟 Booster doré ajouté !"); renderBoutique(); }).catch(function (er) { toast(er.message); b.disabled = false; });
+      api5("acheter_item", { item: it }).then(function (d) { compteQ("shop"); JEU.etat = d.etat; majPackBtn(); toast(ty === "mega" ? "🎴 3 boosters ajoutés !" : "🌟 Booster doré ajouté !"); renderBoutique(); }).catch(function (er) { toast(er.message); b.disabled = false; });
       return;
     }
-    ouvrePack(ty === "secteur" ? "bonus" : "dore", 1, function () { return api5("acheter_item", { item: it }); }, ty === "secteur" ? "BOOSTER SECTEUR" : "CARTE DU JOUR");
+    ouvrePack(ty === "secteur" ? "bonus" : "dore", 1, function () { return api5("acheter_item", { item: it }).then(function (d) { compteQ("shop"); return d; }); }, ty === "secteur" ? "BOOSTER SECTEUR" : "CARTE DU JOUR");
   });
 
   /* --- enchères --- */
@@ -2694,7 +2694,7 @@
   $("#cartes-b").addEventListener("submit", function (e) {
     var f = e.target.closest("[data-enc]"); if (!f) return; e.preventDefault();
     var bt = f.querySelector("button"); bt.disabled = true;
-    api5("miser", { id: f.dataset.enc, montant: +f.m.value }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("Mise posée ✓ Tu mènes l'enchère"); renderEncheres(); }).catch(function (er) { toast(er.message); bt.disabled = false; });
+    api5("miser", { id: f.dataset.enc, montant: +f.m.value }).then(function (d) { compteQ("mise"); JEU.etat = d.etat; majPackBtn(); toast("Mise posée ✓ Tu mènes l'enchère"); renderEncheres(); }).catch(function (er) { toast(er.message); bt.disabled = false; });
   });
   (function () {
     var q = new URLSearchParams(location.search), sid = q.get("jeu_paye");
@@ -2714,9 +2714,10 @@
     if (!S.jeuQ || S.jeuQ.jour !== j) { S.jeuQ = { jour: j, cand: c.cand, rel: c.rel, like: c.likes, pack: 0 }; store(); }
     return S.jeuQ;
   }
-  function progresQ(id) { var b = quetesBase(), c = compteurs(); return id === "cand" ? c.cand - b.cand : id === "rel" ? c.rel - b.rel : id === "like" ? c.likes - b.like : id === "pack" ? b.pack : 0; }
+  function progresQ(id) { var b = quetesBase(), c = compteurs(); return id === "cand" ? c.cand - b.cand : id === "rel" ? c.rel - b.rel : id === "like" ? c.likes - b.like : id === "pack" ? b.pack : (b[id] || 0); }
+  function compteQ(id) { var b = quetesBase(); b[id] = (b[id] || 0) + 1; store(); }
   function compteQPacks(n) { var b = quetesBase(); b.pack += n; store(); }
-  var QDEF = { cand: "📨", rel: "🔁", like: "♥", pack: "🎴" };
+  var QDEF = { cand: "📨", rel: "🔁", like: "♥", pack: "🎴", vend: "♻️", mise: "🔨", shop: "🛒" };
   function renderQuetes(box) {
     api5("quetes").then(function (d) {
       var tout = d.quetes.every(function (q) { return q.reclamee; });
