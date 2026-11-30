@@ -47,7 +47,7 @@
     ONGLET = t; Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.t === t)); });
     try { history.replaceState(null, "", "#" + t); } catch (e) {}
     main.innerHTML = '<p class="ad-sub">Chargement…</p>';
-    ({ bord: bord, comptes: comptes, paiements: paiements, ecoles: ecoles, offres: offres, journal: journal })[t]();
+    ({ bord: bord, comptes: comptes, paiements: paiements, ecoles: ecoles, offres: offres, journal: journal, jeu: jeu })[t]();
   }
   function erreur(e) { if (e.status === 401 || e.status === 403) { tabs.hidden = true; try { localStorage.removeItem("tw-admin"); } catch (x) {} refuse(e.message + (MOI ? " (connecté en tant que " + MOI + ")" : "")); } else main.innerHTML = '<div class="ad-card ad-empty"><b>Erreur</b><p>' + esc(e.message) + "</p></div>"; }
 
@@ -211,7 +211,7 @@
   }
 
   /* ---------- journal ---------- */
-  var ACT = { code_mdp: "🔑 Code mot de passe", offrir: "🎁 Offre", rembourser: "💶 Remboursement", offre: "📢 Offre patron", pack: "🏫 Pack école" };
+  var ACT = { code_mdp: "🔑 Code mot de passe", offrir: "🎁 Offre", rembourser: "💶 Remboursement", offre: "📢 Offre patron", pack: "🏫 Pack école", bannir: "🚫 Bannir joueur", debannir: "✅ Débannir joueur", pieces: "🪙 Pièces données" };
   function journal() {
     P("admin_stats").then(function (d) {
       tabs.hidden = false;
@@ -221,6 +221,33 @@
     }).catch(erreur);
   }
 
+  /* ---------- Tissa Cards ---------- */
+  var J = function (a, b) { return api("tw-alt-jeu", a, b); }, JQ = "";
+  function jeu() {
+    J("admin_jeu").then(function (d) {
+      tabs.hidden = false; var s = d.stats;
+      var jl = d.joueurs.filter(function (x) { return !JQ || (x.pseudo + " " + x.code).toLowerCase().indexOf(JQ.toLowerCase()) >= 0; });
+      main.innerHTML = '<h2>Tissa Cards</h2><div class="ad-k">' + k(nb(s.joueurs), "joueurs", nb(s.actifs) + " actifs sur 24 h", true) + k(nb(s.packs), "boosters ouverts") + k(eur(s.ventes), "pièces vendues", nb(s.nb_ventes) + " paiement" + (s.nb_ventes > 1 ? "s" : ""), true) + k(nb(s.pieces), "pièces en circulation") + k(nb(s.messages), "messages") + k(nb(s.encheres), "enchères en cours") + k(nb(s.signalements), "signalements") + "</div>" +
+        "<h2>🚩 Signalements</h2><div class=\"ad-list\">" + (d.signalements.map(function (x) {
+          return '<div class="ad-row"><div><b>' + esc(x.cible) + " (" + esc(x.code) + ") signalé par " + esc(x.par) + "</b><small>" + esc(dt(x.created_at, true)) + "</small>" + (x.banni ? '<span class="ad-tag r">Banni</span>' : "") + '<p class="ad-extrait">' + esc(x.extrait || "(aucun message)") + "</p></div>" +
+            '<div class="ad-acts">' + (x.code ? '<button type="button" class="' + (x.banni ? "" : "ad-ko") + '" data-jban="' + esc(x.code) + '" data-on="' + (x.banni ? "0" : "1") + '">' + (x.banni ? "Débannir" : "Bannir") + "</button>" : "") + "</div></div>";
+        }).join("") || '<div class="ad-empty">Aucun signalement 👍</div>') + "</div>" +
+        "<h2>💎 Achats de pièces</h2><div class=\"ad-list\">" + (d.paiements.map(function (p) {
+          return '<div class="ad-row"><div><b>' + esc(p.joueur) + " · " + nb(p.pieces) + " pièces · " + eur(p.montant) + "</b><small>" + esc(dt(p.created_at, true)) + " · " + esc(p.session_id.slice(0, 18)) + "…</small><span class=\"ad-tag " + (p.statut === "credite" ? "v" : "o") + '">' + (p.statut === "credite" ? "Payé et crédité" : "Non payé / abandonné") + "</span></div></div>";
+        }).join("") || '<div class="ad-empty">Aucun achat pour l\'instant</div>') + "</div>" +
+        '<h2>🎴 Joueurs</h2><input class="ad-q" id="jq" placeholder="Chercher un pseudo ou un code" value="' + esc(JQ) + '"><div class="ad-list">' + jl.map(function (x) {
+          return '<div class="ad-row"><div><b>' + esc(x.pseudo) + " · " + esc(x.code || "") + "</b><small>" + nb(x.points) + " pts · " + nb(x.uniques) + " cartes · " + nb(x.packs) + " boosters · " + nb(x.pieces) + " 🪙 · vu le " + esc(dt(x.maj, true)) + "</small>" + (x.banni ? '<span class="ad-tag r">Banni</span>' : "") + "</div>" +
+            '<div class="ad-acts">' + (x.code ? '<button type="button" data-jpc="' + esc(x.code) + '">🪙 Donner des pièces</button><button type="button" class="' + (x.banni ? "" : "ad-ko") + '" data-jban="' + esc(x.code) + '" data-on="' + (x.banni ? "0" : "1") + '">' + (x.banni ? "Débannir" : "Bannir") + "</button>" : "") + "</div></div>";
+        }).join("") + "</div>";
+      var q = document.getElementById("jq"); if (q) q.oninput = function () { JQ = q.value; clearTimeout(q._t); q._t = setTimeout(function () { jeu(); }, 400); };
+    }).catch(erreur);
+  }
+  main.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-jban]");
+    if (b) { var on = b.dataset.on === "1"; if (on && !confirm("Bannir ce joueur ? Il ne pourra plus écrire, échanger ni miser, et disparaît du classement.")) return; b.disabled = true; J("admin_joueur", { code: b.dataset.jban, bannir: on }).then(function () { toast(on ? "Joueur banni" : "Joueur débanni"); jeu(); }).catch(function (er) { toast(er.message); b.disabled = false; }); return; }
+    if ((b = e.target.closest("[data-jpc]"))) { var n = prompt("Combien de pièces donner ? (négatif pour en retirer)", "100"); if (!n) return; J("admin_joueur", { code: b.dataset.jpc, pieces: +n }).then(function () { toast("Pièces ajoutées ✓"); jeu(); }).catch(function (er) { toast(er.message); }); }
+  });
+
   var h = (location.hash || "").slice(1);
-  ouvre({ bord: 1, comptes: 1, paiements: 1, ecoles: 1, offres: 1, journal: 1 }[h] ? h : "bord");
+  ouvre({ bord: 1, comptes: 1, paiements: 1, ecoles: 1, offres: 1, journal: 1, jeu: 1 }[h] ? h : "bord");
 })();

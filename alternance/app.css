@@ -1487,3 +1487,20 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .po-best{grid-template-columns:repeat(auto-fit,minmax(104px,140px));justify-content:center;gap:10px}
 .po-best .jc-h b{font-size:10px} .po-best .jc-art .jc-emo,.po-best .jc-refl{font-size:30px} .po-best .jc-mod{font-size:8.5px}
 .po-best{grid-template-columns:repeat(3,minmax(0,120px))}
+/* quêtes du jour */
+.qt{display:grid;gap:8px;margin:12px 0}
+.qt:empty{display:none}
+.qt-h{display:flex;justify-content:space-between;align-items:baseline} .qt-h b{font:800 16px var(--display);color:#fff} .qt-h small{font-size:12px;color:#a8aed6}
+.qt-i{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.qt-e{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(124,58,237,.3);font-size:18px}
+.qt-t{display:grid;gap:4px;min-width:0} .qt-t b{font-size:13.5px;color:#fff} .qt-t small{font-size:11.5px;color:#a8aed6}
+.qt-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden} .qt-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7c3aed,#22d3ee);transition:width .4s}
+.qt-b{appearance:none;border:0;border-radius:99px;padding:8px 12px;background:linear-gradient(135deg,#f5b400,#ffdd66);color:#3b2600;font:800 12.5px var(--body);cursor:pointer;white-space:nowrap;animation:fxPulse 1.6s ease-in-out infinite}
+.qt-b:disabled{background:rgba(255,255,255,.1);color:#9aa0c8;animation:none;cursor:default}
+.qt-ok{opacity:.6} .qt-fait{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#13c39b;color:#fff;font-weight:900}
+.qt-bonus{border-color:rgba(255,214,90,.4);background:linear-gradient(90deg,rgba(245,180,0,.16),rgba(245,180,0,.04))} .qt-bonus .qt-e{background:rgba(245,180,0,.3)}
+/* série de connexion */
+.serie .an-in h3{margin:12px 0 4px}
+.se-l{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0 4px}
+.se-l span{display:grid;justify-items:center;gap:2px;padding:7px 0;border-radius:10px;background:rgba(0,0,0,.06);font-size:16px;opacity:.55}
+.se-l span b{font:800 10.5px var(--body)} .se-l .fait{opacity:1;background:rgba(19,195,155,.2)} .se-l .auj{opacity:1;background:linear-gradient(135deg,#f5b400,#ffdd66);transform:scale(1.12);box-shadow:0 6px 14px rgba(245,180,0,.5)}

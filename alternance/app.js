@@ -2210,7 +2210,7 @@
   }
   function jeuProfil() {
     var pr = (S.profil && S.profil.prenom) ? S.profil.prenom + " " + ((S.profil.nom || "").charAt(0) || "") : "";
-    return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; majPackBtn(); return d.etat; });
+    return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; majPackBtn(); setTimeout(connexionJour, 1500); return d.etat; });
   }
   function nbBoost() { var e = JEU.etat; return e ? (JEU.admin ? Math.max(10, e.stock) : e.stock) + e.bonus + e.dore : 0; }
   function majPackBtn() {
@@ -2284,9 +2284,11 @@
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") + "</div>" +
       (JEU.admin ? "" : e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ +1 booster gratuit ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Réserve pleine : 10 boosters prêts</p>') +
       (JEU.admin || e.pity == null ? "" : '<div class="pity"><div><b>🏆 Légendaire garantie</b><small>dans ' + e.pity + " booster" + (e.pity > 1 ? "s" : "") + " au plus</small></div><div class=\"pity-bar\"><i style=\"width:" + Math.max(2, (200 - e.pity) / 2) + '%"></i></div></div>') +
+      '<div class="qt" id="qt"></div>' +
       '<button type="button" class="bst-shop" data-ct="boutique"><span>🛒</span><b>Boutique du jour</b><small>Nouveaux articles chaque jour · tu as ' + fmtN(e.pieces) + " 🪙</small><i>›</i></button>" +
       '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
       '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. Qui les trouvera ?<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
+    var qb = $("#qt"); if (qb) renderQuetes(qb);
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ +1 booster gratuit " + dans(JEU.etat.recharge); }, 20000);
   }
   function renderCollection(plus) {
@@ -2366,7 +2368,7 @@
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || (type === "dore" ? "BOOSTER DORÉ" : "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.hidden = false;
-    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; majPackBtn(); CNT("alt_pack"); return d; });
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; majPackBtn(); CNT("alt_pack"); return d; });
     req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
     el.dataset.type = type;
@@ -2703,6 +2705,49 @@
         .catch(function (er) { if (++essai < 4 && /pas encore/.test(er.message)) setTimeout(credit, 4000); else toast(er.message); });
     })();
   })();
+  /* --- quêtes du jour (liées à la recherche d'alternance) + connexion quotidienne --- */
+  function jourLoc() { return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); }
+  function quetesBase() {
+    var j = jourLoc(), c = compteurs();
+    if (!S.jeuQ || S.jeuQ.jour !== j) { S.jeuQ = { jour: j, cand: c.cand, rel: c.rel, like: c.likes, pack: 0 }; store(); }
+    return S.jeuQ;
+  }
+  function progresQ(id) { var b = quetesBase(), c = compteurs(); return id === "cand" ? c.cand - b.cand : id === "rel" ? c.rel - b.rel : id === "like" ? c.likes - b.like : id === "pack" ? b.pack : 0; }
+  function compteQPacks(n) { var b = quetesBase(); b.pack += n; store(); }
+  var QDEF = { cand: "📨", rel: "🔁", like: "♥", pack: "🎴" };
+  function renderQuetes(box) {
+    api5("quetes").then(function (d) {
+      var tout = d.quetes.every(function (q) { return q.reclamee; });
+      box.innerHTML = '<div class="qt-h"><b>🎯 Quêtes du jour</b><small>Nouvelles quêtes à minuit</small></div>' + d.quetes.map(function (q) {
+        var p = Math.max(0, Math.min(q.obj, progresQ(q.id))), fini = p >= q.obj;
+        return '<div class="qt-i' + (q.reclamee ? " qt-ok" : "") + '"><span class="qt-e">' + QDEF[q.id] + '</span><div class="qt-t"><b>' + esc(q.titre) + '</b><div class="qt-bar"><i style="width:' + (p / q.obj * 100) + '%"></i></div><small>' + p + " / " + q.obj + " · +" + q.pieces + " 🪙</small></div>" +
+          (q.reclamee ? '<span class="qt-fait">✓</span>' : '<button type="button" class="qt-b" data-quete="' + q.id + '" data-p="' + p + '"' + (fini ? "" : " disabled") + ">" + (fini ? "Récupérer" : "En cours") + "</button>") + "</div>";
+      }).join("") +
+        '<div class="qt-i qt-bonus' + (d.bonus.reclame ? " qt-ok" : "") + '"><span class="qt-e">🌟</span><div class="qt-t"><b>Les 4 quêtes terminées</b><small>Récompense : 1 booster doré</small></div>' +
+        (d.bonus.reclame ? '<span class="qt-fait">✓</span>' : '<button type="button" class="qt-b" data-quete="tout"' + (tout ? "" : " disabled") + ">" + (tout ? "Récupérer" : "🔒") + "</button>") + "</div>";
+    }).catch(function () { box.innerHTML = ""; });
+  }
+  $("#cartes-b").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-quete]"); if (!b) return;
+    b.disabled = true;
+    api5("quete", { id: b.dataset.quete, progres: +b.dataset.p || 0 }).then(function (d) {
+      JEU.etat = d.etat; majPackBtn(); toast(d.dore ? "🌟 Booster doré gagné !" : "+" + d.pieces + " pièces 🪙"); renderCartes();
+    }).catch(function (er) { toast(er.message); b.disabled = false; });
+  });
+  try { quetesBase(); } catch (e) {}
+  function connexionJour() {
+    var j = jourLoc(); if (S.jeuCo === j) return; 
+    api5("connexion").then(function (d) {
+      S.jeuCo = j; store();
+      if (d.deja || !d.pieces) return;
+      JEU.etat = d.etat || JEU.etat; majPackBtn();
+      var el = document.createElement("div"); el.className = "annonce serie"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+      el.innerHTML = '<div class="an-in"><span class="an-new">🔥 SÉRIE DE ' + d.serie + " JOUR" + (d.serie > 1 ? "S" : "") + '</span><div class="se-l">' + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<span class="' + (i < d.jourSerie ? "fait" : i === d.jourSerie ? "auj" : "") + '"><b>J' + i + "</b>" + (i === 7 ? "🌟" : "🪙") + "</span>"; }).join("") + "</div>" +
+        "<h3>+" + d.pieces + " pièces" + (d.dore ? " + 1 booster doré" : "") + " !</h3><p>Reviens demain pour continuer ta série. Au 7e jour : un booster doré.</p><button type=\"button\" class=\"btn btn-accent btn-wide\" data-an-x>Super</button></div>";
+      document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add("on"); });
+      el.addEventListener("click", function (e) { if (e.target.closest("[data-an-x]") || e.target === el) el.remove(); });
+    }).catch(function () {});
+  }
   if (S.jeuTok) jeuProfil().catch(function () {}); else majPackBtn();
 
   /* --- tournée CV --- */

@@ -52,3 +52,5 @@
 .ad-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:#0F1020;color:#fff;padding:11px 16px;border-radius:12px;font:600 14.5px var(--body);transition:.25s;z-index:30;max-width:90vw;text-align:center;pointer-events:none}
 .ad-toast.on{opacity:1;transform:translate(-50%,0)}
 .ad-empty{text-align:center;color:var(--muted);padding:26px 10px}
+.ad-extrait{margin:6px 0 0;font-size:13px;background:#fff6f6;border-left:3px solid #e5484d;padding:6px 10px;border-radius:6px;white-space:pre-wrap;word-break:break-word}
+.ad-q{width:100%;max-width:420px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
