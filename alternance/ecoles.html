@@ -35,6 +35,11 @@
   .pk ul{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:15px;flex:1;align-content:start}
   .pk li::before{content:"✓ ";color:var(--accent);font-weight:800}
   .pk .btn{margin-top:8px}
+  .lanc{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;background:linear-gradient(90deg,#0B1B33,#1d1752);color:#fff;border-radius:18px;padding:16px 20px;margin:0 0 18px;text-align:center}
+  .lanc b{font:800 20px var(--display)}
+  .lanc span{color:#A9B8D6;font-size:15px}
+  .lanc i{font-style:normal;background:#FFD23F;color:#0B1B33;font:800 13px var(--body);padding:5px 10px;border-radius:99px}
+  .pk .lc{display:inline-block;align-self:flex-start;background:#FFF4C7;color:#7A5A00;font:700 12px var(--body);padding:4px 9px;border-radius:99px}
   .ec-why{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
   @media(max-width:820px){.ec-why{grid-template-columns:1fr}}
   .ec-why div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -55,10 +60,11 @@
   <a class="ec-top" href="./"><img src="/img/tissa.webp" alt="" width="56" height="37">TissAlternance</a>
   <section class="ec-hero">
     <div>
-      <span class="ec-badge">🎓 Pour les écoles, CFA et missions locales</span>
+      <span class="ec-badge">🎓 Pour les écoles, CFA et missions locales · 🚀 tarif de lancement</span>
       <h1>Plus aucun élève sans entreprise à la rentrée</h1>
       <p class="lead">Vos élèves trouvent, contactent et relancent les entreprises avec TissAlternance. Vous voyez en temps réel qui avance et qui a besoin d'un coup de pouce.</p>
       <a class="btn btn-accent" href="#essai">Essayer gratuitement 30 jours</a>
+      <p style="margin:12px 0 0;color:var(--muted);font-size:14.5px">Dès <b style="color:var(--ink)">99 € par an</b> pour toute une classe, soit moins de 3 € par élève.</p>
     </div>
     <video controls playsinline preload="metadata" poster="presentation.jpg" src="presentation.mp4"></video>
   </section>
@@ -70,8 +76,10 @@
   </div>
 
   <h2>Des prix pensés pour les écoles</h2>
+  <div class="lanc"><i>🚀 TARIF DE LANCEMENT</i><b>Réservé aux 10 premières écoles</b><span>Prix garanti pendant toute la première année · 30 jours d'essai offerts</span></div>
   <div class="ec-packs">
     <div class="pk">
+      <span class="lc">Tarif de lancement</span>
       <h3>Pack Classe</h3>
       <div class="px">99 € <small>/ an</small></div>
       <p class="sub">Soit moins de 3 € par élève</p>
@@ -80,6 +88,7 @@
     </div>
     <div class="pk pk-top">
       <span class="ruban">Le plus choisi</span>
+      <span class="lc">Tarif de lancement</span>
       <h3>Pack École</h3>
       <div class="px">299 € <small>/ an</small></div>
       <p class="sub">Toutes vos classes, élèves illimités</p>
