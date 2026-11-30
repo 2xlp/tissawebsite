@@ -2149,8 +2149,8 @@
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
     var sc = $(".tc-tabs") ? $(".tc-tabs").scrollLeft : 0;
-    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else renderMesEntreprises();
+    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else renderMesEntreprises();
     var tb = $(".tc-tabs"); if (tb) { tb.scrollLeft = sc; var on = tb.querySelector('[aria-pressed="true"]'); if (on && (on.offsetLeft < tb.scrollLeft || on.offsetLeft + on.offsetWidth > tb.scrollLeft + tb.clientWidth)) tb.scrollLeft = on.offsetLeft - 16; }
   }
   function renderMesEntreprises() {
@@ -2224,6 +2224,24 @@
     var bg = $("#badge-cartes"); if (bg) { bg.hidden = !tot; bg.textContent = ml ? "💬" + (ml > 9 ? "9+" : ml) : (n > 99 ? "99+" : n); }
   }
   // le jeu a sa propre page plein écran, avec son adresse (#cartes) : le bouton retour du téléphone la ferme
+  /* glisser à gauche / à droite pour changer d'onglet */
+  var ONGLETS = ["boosters", "boutique", "encheres", "collection", "echanges", "salon", "messages", "classement", "entreprises"];
+  (function () {
+    var x0 = 0, y0 = 0, t0 = 0, ok = false, zone = $("#cartes-b");
+    zone.addEventListener("touchstart", function (e) {
+      var t = e.target; ok = e.touches.length === 1 && !t.closest(".tc-tabs,input,textarea,select,.po-cards,.enc-f,.sal-chips,[data-noswipe]");
+      if (!ok) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+      var sc = t.closest("[style*='overflow'],.jc-filt"); if (sc && sc.scrollWidth > sc.clientWidth + 4) ok = false;
+    }, { passive: true });
+    zone.addEventListener("touchend", function (e) {
+      if (!ok) return; ok = false; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
+      if (window.getSelection && String(getSelection())) return;
+      var i = ONGLETS.indexOf(CARTE_T), n = i + (dx < 0 ? 1 : -1); if (i < 0 || n < 0 || n >= ONGLETS.length) return;
+      CARTE_T = ONGLETS[n]; renderCartes(); var c = $("#cartes-c"); if (c) c.classList.add(dx < 0 ? "tc-gauche" : "tc-droite");
+      var si = $("#cartes .sheet-in"); if (si) si.scrollTop = 0;
+    }, { passive: true });
+  })();
   function ouvreCartes(sansHisto, onglet) {
     if (onglet) CARTE_T = onglet; else if (!sansHisto) CARTE_T = "boosters";
     renderCartes(); ouvre("cartes"); CNT("alt_cartes_ouv");
@@ -2388,15 +2406,17 @@
     el.className = "packo"; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
-    el.hidden = false;
+    el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
+    el.hidden = false; SON.fond(true);
     var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = d.perso; majPackBtn();
       if (d.gains && (d.gains.leg || d.gains.myth)) setTimeout(function () { toast(d.gains.myth ? "💗 Palier atteint : booster MYTHIQUE gagné !" : "🏆 Palier atteint : booster LÉGENDAIRE gagné !"); }, 1500); CNT("alt_pack"); return d; });
-    req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
+    req.catch(function (er) { toast(er.message); SON.fond(false); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
     el.dataset.type = type;
     el.onclick = function (ev) {
+      if (ev.target.closest("#po-son")) { ev.target.closest("#po-son").textContent = SON.bascule() ? "🔊" : "🔇"; return; }
       if (ev.target.closest("#po-pack") && !ouvert) {
-        ouvert = true; $("#po-pack").classList.add("dechire");
+        ouvert = true; $("#po-pack").classList.add("dechire"); SON.dechire();
         Promise.all([req, new Promise(function (ok) { setTimeout(ok, 750); })]).then(function (r) { montreTirage(r[0], el); });
         return;
       }
@@ -2412,7 +2432,7 @@
       if (ev.target.closest("#po-next")) { packSuivant(el); return; }
       if (ev.target.closest("#po-skip")) { passeFin(el); return; }
       if (ev.target.closest("#po-encore")) { var t = JEU.etat.myth ? "myth" : JEU.etat.leg ? "leg" : JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
-      if (ev.target.closest("#po-fin")) { el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
+      if (ev.target.closest("#po-fin")) { SON.fond(false); el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
     };
   }
   /* tirage : booster par booster (5 cartes), puis récap si plusieurs boosters */
@@ -2472,6 +2492,139 @@
     var n = nbBoost();
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
   }
+  /* --- sons du jeu (synthétisés, aucun fichier) --- */
+  var SON = (function () {
+    var ctx = null, bus = null, fb = null, boucle = null;
+    function ac() {
+      if (S.sonOff) return null;
+      if (!ctx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { ctx = new C(); } catch (e) { return null; }
+        var comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination); bus = ctx.createGain(); bus.gain.value = 0.55; bus.connect(comp); fb = ctx.createGain(); fb.gain.value = 0.5; fb.connect(comp); }
+      if (ctx.state === "suspended") ctx.resume(); return ctx;
+    }
+    var H = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+    function note(f, t, d, o) {
+      o = o || {}; var osc = ctx.createOscillator(), g = ctx.createGain(), v = o.vol || 0.2, a = o.att || 0.01;
+      osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t); if (o.slide) osc.frequency.exponentialRampToValueAtTime(o.slide, t + d);
+      if (o.vib) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = f * 0.012; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + d + 0.1); }
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); if (o.sus) g.gain.setValueAtTime(v, t + d - (o.rel || 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      var dst = o.dst || bus; if (o.lp) { var fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = o.lp; osc.connect(fl); fl.connect(g); } else osc.connect(g);
+      g.connect(dst); osc.start(t); osc.stop(t + d + 0.05);
+    }
+    function bruit(t, d, o) {
+      o = o || {}; var n = Math.floor(ctx.sampleRate * d), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0); for (var i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; f.type = o.type || "bandpass"; f.frequency.setValueAtTime(o.f || 1200, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + d);
+      g.gain.setValueAtTime(o.vol || 0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(o.dst || bus); s.start(t); s.stop(t + d);
+    }
+    function boum(t, v) { note(120, t, 0.6, { slide: 38, vol: v || 0.7 }); bruit(t, 0.3, { type: "lowpass", f: 260, vol: (v || 0.7) * 0.6 }); }
+    function caisse(t, v) { bruit(t, 0.16, { type: "highpass", f: 1800, vol: v || 0.22 }); note(190, t, 0.09, { type: "triangle", vol: 0.12 }); }
+    function cymb(t, d, v) { bruit(t, d || 2, { type: "highpass", f: 6000, vol: v || 0.18 }); }
+    function cuivres(ms, t, d, v) { ms.forEach(function (m) { [1, 1.006, 0.994].forEach(function (k) { note(H(m) * k, t, d, { type: "sawtooth", vol: (v || 0.06), att: 0.04, lp: 2400, sus: 1, rel: 0.35 }); }); }); }
+    function choeur(ms, t, d, v) { ms.forEach(function (m) { note(H(m), t, d, { type: "triangle", vol: v || 0.07, att: 0.6, sus: 1, rel: 0.8, vib: 1 }); note(H(m) * 2, t, d, { type: "sine", vol: (v || 0.07) * 0.5, att: 0.8, sus: 1, rel: 0.8, vib: 1 }); }); }
+    function cloche(m, t, v) { note(H(m), t, 2.2, { vol: v || 0.12 }); note(H(m) * 2.76, t, 1.2, { vol: (v || 0.12) * 0.35 }); note(H(m) * 5.4, t, 0.6, { vol: (v || 0.12) * 0.15 }); }
+    function roulement(t, d, v) { for (var x = 0; x < d; x += 0.07) boum(t + x, (v || 0.35) * (0.3 + 0.7 * x / d)); }
+    function thwip(t) { bruit(t, 0.22, { f: 2500, f2: 9000, vol: 0.4 }); note(1800, t, 0.12, { slide: 600, type: "triangle", vol: 0.08 }); }
+    function baisseFond(s) { if (!fb) return; var t = ctx.currentTime; fb.gain.cancelScheduledValues(t); fb.gain.setTargetAtTime(0.08, t, 0.15); fb.gain.setTargetAtTime(0.5, t + s, 0.8); }
+    return {
+      on: function () { return !S.sonOff; },
+      bascule: function () { S.sonOff = !S.sonOff; store(); if (S.sonOff) { this.fond(false); if (ctx) ctx.suspend(); } else { if (ctx) ctx.resume(); this.fond(true); } return !S.sonOff; },
+      dechire: function () { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.5, { f: 700, f2: 6000, vol: 0.4 }); note(H(60), t + 0.35, 0.5, { type: "triangle", vol: 0.1 }); note(H(67), t + 0.42, 0.5, { type: "triangle", vol: 0.1 }); },
+      carte: function (r) {
+        if (!ac()) return; var t = ctx.currentTime;
+        if (r <= 1) { bruit(t, 0.08, { f: 3000, vol: 0.12 }); note(H(r ? 79 : 76), t, 0.15, { type: "triangle", vol: 0.09 }); }
+        else if (r === 2) { [76, 83].forEach(function (m, i) { note(H(m), t + i * 0.07, 0.35, { type: "triangle", vol: 0.1 }); }); }
+        else { [72, 76, 79, 84].forEach(function (m, i) { note(H(m), t + i * 0.06, 0.6, { type: "triangle", vol: 0.11 }); }); cloche(96, t + 0.25, 0.06); }
+      },
+      charge: function (r) { if (!ac()) return; var t = ctx.currentTime; note(r >= 5 ? 90 : 120, t, r >= 6 ? 1.1 : 0.75, { type: "sawtooth", slide: r >= 5 ? 700 : 500, vol: 0.05, lp: 1500 }); bruit(t, r >= 6 ? 1.1 : 0.75, { f: 400, f2: 5000, vol: 0.12 }); },
+      // Légendaire : Tissa se balance (roulement), tire ses toiles (thwip) puis fanfare
+      leg: function () {
+        if (!ac()) return; var t = ctx.currentTime; baisseFond(5);
+        bruit(t, 0.9, { f: 300, f2: 2200, vol: 0.2 }); roulement(t + 0.1, 0.8, 0.3);
+        thwip(t + 0.85); thwip(t + 0.95);
+        var f = t + 1.1; boum(f, 0.9); cymb(f, 2.2, 0.16); cuivres([60, 64, 67, 72], f, 0.32, 0.07);
+        caisse(f + 0.36); cuivres([60, 64, 67, 72], f + 0.36, 0.2, 0.06); cuivres([67, 71, 74, 79], f + 0.6, 0.3, 0.07);
+        boum(f + 1.0, 0.7); cuivres([56, 60, 63, 68], f + 1.0, 0.35, 0.08); boum(f + 1.35, 0.7); cuivres([58, 62, 65, 70], f + 1.35, 0.35, 0.08);
+        boum(f + 1.7, 1); cymb(f + 1.7, 2.8, 0.2); cuivres([48, 60, 64, 67, 72, 76], f + 1.7, 2.4, 0.075);
+        [79, 84, 88].forEach(function (m, i) { note(H(m), f + 1.7 + i * 0.12, 1.6, { type: "square", vol: 0.035, lp: 3000 }); });
+      },
+      // Mythique : Tissa tisse (harpe + chœur), montée, puis explosion orchestrale
+      myth: function (cosmique) {
+        if (!ac()) return; var t = ctx.currentTime; baisseFond(7);
+        choeur([57, 64, 69], t, 2.6, 0.06); boum(t, 0.5); boum(t + 1.2, 0.5);
+        for (var i = 0; i < 22; i++) note(H([69, 72, 76, 81, 84, 88][i % 6] - (i % 12 < 6 ? 0 : 2)), t + 0.25 + i * 0.1, 0.5, { type: "triangle", vol: 0.06 });
+        roulement(t + 1.7, 0.85, 0.45); note(H(45), t + 1.7, 0.9, { type: "sawtooth", slide: H(57), vol: 0.06, lp: 1200 });
+        var f = t + 2.6; boum(f, 1.1); cymb(f, 3.5, 0.24); bruit(f, 0.6, { type: "lowpass", f: 900, vol: 0.5 });
+        cuivres([45, 57, 61, 64, 69, 73], f, 0.5, 0.075); choeur([57, 61, 64, 69, 73], f, 3.6, 0.07);
+        cuivres([53, 57, 60, 65], f + 0.6, 0.4, 0.07); boum(f + 0.6, 0.8); cuivres([55, 59, 62, 67], f + 1.0, 0.4, 0.07); boum(f + 1.0, 0.8);
+        boum(f + 1.4, 1.1); cymb(f + 1.4, 3, 0.22); cuivres([45, 57, 61, 64, 69, 73, 76], f + 1.4, 2.8, 0.08);
+        [81, 85, 88, 93].forEach(function (m, i) { cloche(m, f + 1.4 + i * 0.15, 0.09); });
+        if (cosmique) { for (var k = 0; k < 16; k++) cloche(88 + (k * 5) % 14, f + 2 + k * 0.09, 0.05); note(H(33), f + 1.4, 3, { type: "sawtooth", vol: 0.08, lp: 300, sus: 1, rel: 1 }); }
+      },
+      // petite musique d'ambiance pendant l'ouverture des boosters
+      fond: function (oui) {
+        if (!oui) { if (boucle) { clearInterval(boucle.id); boucle = null; } return; }
+        if (boucle || !ac()) return;
+        var acc = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], pas = 0.25, prochain = ctx.currentTime + 0.1, n = 0;
+        boucle = { id: setInterval(function () {
+          if (!ctx) return;
+          while (prochain < ctx.currentTime + 0.3) {
+            var a = acc[Math.floor(n / 16) % 4], k = n % 16;
+            note(H(a[k % 3] + (k % 8 >= 4 ? 12 : 0)), prochain, 0.3, { type: "triangle", vol: 0.05, dst: fb });
+            if (k % 4 === 0) note(H(a[0] - 12), prochain, 0.9, { type: "sine", vol: 0.09, dst: fb });
+            if (k % 8 === 0) note(70, prochain, 0.3, { slide: 40, vol: 0.18, dst: fb });
+            if (k % 8 === 4) bruit(prochain, 0.08, { type: "highpass", f: 5000, vol: 0.05, dst: fb });
+            prochain += pas; n++;
+          }
+        }, 100) };
+      },
+    };
+  })();
+  /* scènes de Tissa : Légendaire (elle se balance et tire ses toiles), Mythique (elle tisse la carte) */
+  function boite(n, haut) { var x = 0, y = 0, m = n; while (m && m !== haut) { x += m.offsetLeft; y += m.offsetTop; m = m.offsetParent; } return { x: x, y: y, w: n.offsetWidth, h: n.offsetHeight }; }
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function ligne(svg, x1, y1, x2, y2, cl) { var l = document.createElementNS(SVGNS, "line"); l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2); l.setAttribute("pathLength", "1"); l.setAttribute("class", cl || "fx-fil"); svg.appendChild(l); return l; }
+  function trace(n, delai, duree) { return n.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: delai, duration: duree, fill: "both", easing: "linear" }); }
+  function sceneLeg(fx) {
+    if (!fx.animate) return 0;
+    var card = fx.querySelector(".fx-card"), W = fx.clientWidth, H2 = fx.clientHeight, b = boite(card, fx), ax = W / 2, hy = Math.max(60, b.y - 54);
+    fx.classList.add("fx-sc");
+    var svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "fx-webs"); svg.setAttribute("width", W); svg.setAttribute("height", H2); svg.setAttribute("viewBox", "0 0 " + W + " " + H2); fx.appendChild(svg);
+    var pend = document.createElement("div"); pend.className = "fx-pend"; pend.style.left = ax + "px"; pend.style.height = hy + "px";
+    pend.innerHTML = '<i class="fx-fil2"></i><img class="fx-tis" src="/img/tissa.webp" alt="" width="96" height="63">'; fx.appendChild(pend);
+    pend.animate([{ transform: "rotate(85deg)" }, { transform: "rotate(-16deg)", offset: 0.6 }, { transform: "rotate(7deg)", offset: 0.82 }, { transform: "rotate(0deg)" }], { duration: 900, easing: "ease-in-out" });
+    var sx = ax, sy = hy + 14, c1 = [b.x + 14, b.y + 10], c2 = [b.x + b.w - 14, b.y + 10];
+    [c1, c2].forEach(function (c, i) {
+      var l = ligne(svg, sx, sy, c[0], c[1]); trace(l, 850 + i * 90, 170); l.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 1650, duration: 300, fill: "forwards" });
+      var s = document.createElementNS(SVGNS, "circle"); s.setAttribute("cx", c[0]); s.setAttribute("cy", c[1]); s.setAttribute("r", 9); s.setAttribute("class", "fx-splat"); svg.appendChild(s);
+      s.animate([{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.3)", offset: 0.5 }, { opacity: 0, transform: "scale(1)" }], { delay: 1010 + i * 90, duration: 700, fill: "both" });
+    });
+    card.animate([{ transform: "translateY(" + (H2 - b.y) + "px) scale(.45) rotate(-28deg)", opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: "translateY(-22px) scale(1.07) rotate(4deg)", offset: 0.72 }, { transform: "none", opacity: 1 }], { delay: 1080, duration: 620, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" });
+    pend.animate([{ transform: "translateY(0)" }, { transform: "translateY(-" + (hy + 160) + "px)" }], { delay: 1550, duration: 420, easing: "cubic-bezier(.5,0,.9,.4)", fill: "forwards" });
+    fx.animate([{ transform: "none" }, { transform: "translate(6px,-4px)" }, { transform: "translate(-5px,3px)" }, { transform: "none" }], { delay: 1600, duration: 220 });
+    return 1600;
+  }
+  function sceneMyth(fx) {
+    if (!fx.animate) return 0;
+    var card = fx.querySelector(".fx-card"), jc = card.querySelector(".jc");
+    fx.classList.add("fx-sc", "fx-sc5");
+    var w = document.createElement("div"); w.className = "fx-weave";
+    var svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); w.appendChild(svg);
+    for (var i = 0; i < 12; i++) { var a = i / 12 * Math.PI * 2; trace(ligne(svg, 50, 50, 50 + 60 * Math.cos(a), 50 + 60 * Math.sin(a), "fx-fil fx-rayon"), 250 + i * 45, 260); }
+    var pts = [], tour = 5;
+    for (var k = 0; k <= 120; k++) { var u = k / 120, an = -Math.PI / 2 + u * tour * Math.PI * 2, r = 47 * (1 - u * 0.9); pts.push([50 + r * Math.cos(an), 50 + r * Math.sin(an)]); }
+    var sp = document.createElementNS(SVGNS, "polyline"); sp.setAttribute("points", pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ")); sp.setAttribute("pathLength", "1"); sp.setAttribute("class", "fx-fil fx-spirale"); svg.appendChild(sp);
+    trace(sp, 850, 1650);
+    var tis = document.createElement("img"); tis.className = "fx-tis fx-tis2"; tis.src = "/img/tissa.webp"; tis.alt = ""; w.appendChild(tis);
+    card.appendChild(w);
+    var kf = [{ left: "50%", top: "-40%", transform: "translate(-50%,-50%) scale(.6)", offset: 0 }, { left: "50%", top: "50%", transform: "translate(-50%,-50%) scale(1)", offset: 0.24 }];
+    for (var j = 0; j <= 30; j++) { var p = pts[j * 4]; kf.push({ left: p[0] + "%", top: p[1] + "%", transform: "translate(-50%,-50%) rotate(" + (j * 60) + "deg) scale(.9)", offset: 0.3 + 0.55 * j / 30 }); }
+    kf.push({ left: "130%", top: "-30%", transform: "translate(-50%,-50%) rotate(1900deg) scale(.4)", offset: 1 });
+    tis.animate(kf, { duration: 3000, easing: "linear", fill: "both" });
+    jc.animate([{ clipPath: "inset(0 0 100% 0)", filter: "brightness(2) saturate(0)" }, { clipPath: "inset(0 0 0% 0)", filter: "brightness(1.4) saturate(.6)", offset: 0.85 }, { clipPath: "inset(0 0 0% 0)", filter: "none" }], { delay: 900, duration: 1750, easing: "steps(16, end)", fill: "both" });
+    w.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 2600, duration: 450, fill: "forwards" });
+    var fl = document.createElement("div"); fl.className = "fx-flash fx-flash2"; fx.appendChild(fl); fl.animate([{ opacity: 0 }, { opacity: 0.9 }, { opacity: 0 }], { delay: 2600, duration: 700, fill: "both" });
+    fx.animate([{ transform: "none" }, { transform: "translate(7px,-5px)" }, { transform: "translate(-6px,4px)" }, { transform: "none" }], { delay: 2620, duration: 260 });
+    return 2700;
+  }
   /* grosse animation : Légendaire, Mythique, Cosmique */
   var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 10 cartes les plus rares du jeu"] };
   function fxCarte(c, el) {
@@ -2482,8 +2635,12 @@
       fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
         '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
+      var sc = 0, red = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!red && r === 4) sc = sceneLeg(fx); else if (!red && r === 5) sc = sceneMyth(fx);
+      if (sc) fx.style.setProperty("--sd", sc / 1000 + "s");
+      if (r === 4) SON.leg(); else SON.myth(r >= 6);
       if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 50, 60, 50, 300] : r >= 5 ? [50, 60, 200] : [40, 60, 140]); } catch (x) {}
-      var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, r >= 6 ? 1600 : 1000);
+      var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, sc ? sc + 600 : r >= 6 ? 1600 : 1000);
       fx.addEventListener("click", function (e) { e.stopPropagation(); if (!pret) return; fx.classList.add("fx-out"); setTimeout(function () { fx.remove(); fini(); }, 260); });
     });
   }
@@ -2491,13 +2648,14 @@
     if (c.classList.contains("on") || c.classList.contains("po-charge")) return;
     var r = +c.dataset.r;
     if (r >= 4) {
-      c.classList.add("po-charge");
+      c.classList.add("po-charge"); SON.charge(r);
       return new Promise(function (ok) { setTimeout(function () { c.classList.remove("po-charge"); ok(); }, r >= 6 ? 1100 : 750); }).then(function () { retourneC2(c, el, r); return fxCarte(c, el); });
     }
     retourneC2(c, el, r);
     return r === 3 ? new Promise(function (ok) { setTimeout(ok, 380); }) : null;
   }
   function retourneC2(c, el, r) {
+    if (r < 4) SON.carte(r);
     c.classList.add("on"); if (r === 3) c.classList.add("po-ep");
     if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(r >= 6 ? "po-cosmo" : r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (r === 3 && navigator.vibrate) try { navigator.vibrate(50); } catch (x) {} }
     var reste = +el.dataset.reste - 1; el.dataset.reste = reste;
@@ -2616,6 +2774,53 @@
       if (!maj) { JEU.etat && (JEU.etat.non_lus = 0); majPackBtn(); clearInterval(MSG.t); MSG.t = setInterval(function () { if (CARTE_T !== "messages" || !MSG.code || $("#cartes").hidden) { clearInterval(MSG.t); return; } renderFil(true).catch(function () {}); }, 7000); }
     }).catch(function (er) { if (!maj) { MSG.code = ""; toast(er.message); renderMessages(); } });
   }
+  /* --- salon public : tout le monde parle, sans code --- */
+  var SAL = { der: 0, t: null, msgs: [], ouvert: "" };
+  function salBulle(m) {
+    return '<div class="sal-m' + (m.moi ? " moi" : "") + '" data-sid="' + m.id + '"><button type="button" class="sal-p" data-sal-p="' + esc(m.code || "") + '" data-sal-n="' + esc(m.pseudo) + '"' + (m.moi || !m.code ? " disabled" : "") + '><span class="msg-av">' + esc((m.pseudo || "?").replace(/^🤖\s*/, "").charAt(0).toUpperCase() || "?") + "</span><b>" + esc(m.moi ? "Toi" : m.pseudo) + "</b><small>" + heure(m.at) + '</small></button><p>' + esc(m.texte) + "</p></div>";
+  }
+  function salAjoute(l) {
+    var f = $("#sal-fil"); if (!f) return;
+    var enBas = f.scrollHeight - f.scrollTop - f.clientHeight < 60;
+    l.forEach(function (m) { if (m.id > SAL.der) { SAL.der = m.id; f.insertAdjacentHTML("beforeend", salBulle(m)); } });
+    if (f.querySelector(".sal-vide") && f.querySelector(".sal-m")) f.querySelector(".sal-vide").remove();
+    if (enBas || l.some(function (m) { return m.moi; })) f.scrollTop = f.scrollHeight;
+  }
+  function renderSalon() {
+    clearInterval(SAL.t); SAL.der = 0;
+    var box = $("#cartes-c");
+    box.innerHTML = '<div class="sal-h"><b>🌍 Salon de tous les joueurs</b><small>Cherche une carte, propose un échange, discute. Pas de liens, numéros ni réseaux. Touche un pseudo pour lui écrire en privé ou lui proposer un échange.</small></div>' +
+      '<div class="msg-fil sal-fil" id="sal-fil"><p class="obj-t sal-vide" style="text-align:center">Chargement…</p></div>' +
+      '<div class="sal-chips"><button type="button" data-sal-pre="🔍 Je cherche ">🔍 Je cherche…</button><button type="button" data-sal-pre="🔄 J\'échange ">🔄 J\'échange…</button><button type="button" data-sal-pre="🔨 Je vends aux enchères ">🔨 Je vends…</button></div>' +
+      '<form class="msg-f" id="sal-f"><input id="sal-t" maxlength="280" placeholder="Écris à tout le monde…" autocomplete="off"><button class="btn btn-accent" aria-label="Envoyer">➤</button></form>';
+    api5("salon").then(function (d) {
+      var f = $("#sal-fil"); if (!f || CARTE_T !== "salon") return;
+      f.innerHTML = d.messages.length ? "" : '<p class="obj-t sal-vide" style="text-align:center">Personne n\'a encore parlé. Lance-toi 👋</p>';
+      salAjoute(d.messages); f.scrollTop = f.scrollHeight;
+      SAL.t = setInterval(function () {
+        if (CARTE_T !== "salon" || $("#cartes").hidden || !$("#sal-fil")) { clearInterval(SAL.t); return; }
+        if (document.hidden) return;
+        api5("salon", { apres: SAL.der }).then(function (d2) { salAjoute(d2.messages); }).catch(function () {});
+      }, 4000);
+    }).catch(function (er) { var f = $("#sal-fil"); if (f) f.innerHTML = '<div class="empty"><b>Salon indisponible</b>' + esc(er.message) + "</div>"; });
+  }
+  $("#cartes-b").addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-sal-pre]"))) { var i = $("#sal-t"); i.value = b.dataset.salPre; i.focus(); return; }
+    if ((b = e.target.closest("[data-sal-p]"))) {
+      var m = b.closest(".sal-m"), ex = m.querySelector(".sal-act"); $$(".sal-act").forEach(function (x) { x.remove(); }); if (ex) return;
+      m.insertAdjacentHTML("beforeend", '<div class="sal-act"><button type="button" data-msg="' + esc(b.dataset.salP) + '">💬 Écrire en privé</button><button type="button" data-sal-ech="' + esc(b.dataset.salP) + '">🔄 Proposer un échange</button><button type="button" data-sal-sig="' + esc(b.dataset.salP) + '">🚩 Signaler</button></div>');
+      return;
+    }
+    if ((b = e.target.closest("[data-sal-ech]"))) { var c = b.dataset.salEch; CARTE_T = "echanges"; renderCartes(); echAmi(c).catch(function (er) { toast(er.message); }); return; }
+    if ((b = e.target.closest("[data-sal-sig]"))) { if (!confirm("Signaler ce joueur ? Il sera aussi bloqué pour toi.")) return; api5("signaler", { code: b.dataset.salSig }).then(function () { toast("Merci, c'est signalé. Joueur bloqué."); renderSalon(); }).catch(function (er) { toast(er.message); }); }
+  });
+  $("#cartes-b").addEventListener("submit", function (e) {
+    if (e.target.id !== "sal-f") return; e.preventDefault();
+    var i = $("#sal-t"), t = i.value.trim(), bt = e.target.querySelector("button"); if (!t) return;
+    bt.disabled = true;
+    api5("salon_ecrire", { texte: t, apres: SAL.der }).then(function (d) { i.value = ""; salAjoute(d.messages); }).catch(function (er) { toast(er.message); }).then(function () { bt.disabled = false; });
+  });
   function ouvreMsg(code) { MSG.code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); MSG.n = -1; CARTE_T = "messages"; renderCartes(); }
   $("#cartes-b").addEventListener("submit", function (e) {
     if (e.target.id === "msg-new") { e.preventDefault(); ouvreMsg(e.target.c.value); return; }

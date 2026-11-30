@@ -1537,3 +1537,37 @@ html.tc-on,html.tc-on body{overflow:hidden;height:100%;overscroll-behavior:none}
 html.tc-on body>header.top,html.tc-on body>.hero,html.tc-on body>.eco-band,html.tc-on body>#app,html.tc-on body>footer.foot{display:none!important}
 html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet-in,.packo{overscroll-behavior:contain}
+/* glisser entre onglets */
+#cartes-c.tc-gauche{animation:tcG .28s cubic-bezier(.2,.8,.2,1)} #cartes-c.tc-droite{animation:tcD .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes tcG{from{opacity:0;transform:translateX(40px)}} @keyframes tcD{from{opacity:0;transform:translateX(-40px)}}
+.tc-swipe{display:block;text-align:center;font:600 11px var(--body);color:#8f95c2;margin:-4px 0 8px}
+/* bouton son */
+.po-son{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer}
+/* scènes de Tissa */
+.fx-sc .fx-card{animation:fxFloat 3s ease-in-out calc(var(--sd,1s) + .4s) infinite;position:relative}
+.fx-sc .fx-t{animation-delay:calc(var(--sd,0s) + .05s),0s} .fx-sc .fx-s{animation-delay:calc(var(--sd,0s) + .4s)}
+.fx-sc .fx-parts i{animation-delay:calc(var(--w) + var(--sd,0s))} .fx-sc .fx-rays{animation-delay:0s,calc(var(--sd,0s) - .3s)}
+.fx-sc .fx-flash:not(.fx-flash2){animation-duration:.4s}
+.fx-webs{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:visible}
+.fx-fil{stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;fill:none;filter:drop-shadow(0 0 3px rgba(255,255,255,.8))}
+.fx-splat{fill:none;stroke:#fff;stroke-width:2;transform-box:fill-box;transform-origin:center;opacity:0}
+.fx-pend{position:absolute;top:0;width:0;z-index:4;transform-origin:0 0;pointer-events:none}
+.fx-fil2{position:absolute;left:-1px;top:-20px;bottom:30px;width:2px;background:linear-gradient(rgba(255,255,255,.4),#fff);box-shadow:0 0 6px #fff}
+.fx-tis{position:absolute;left:-48px;bottom:-34px;width:96px;height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));transform:rotate(180deg)}
+.fx-pend .fx-tis{transform:none}
+.fx-weave{position:absolute;inset:-14%;z-index:3;pointer-events:none}
+.fx-weave svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fx-weave .fx-fil{stroke-width:.7;filter:drop-shadow(0 0 1.5px #ffc2e6)}
+.fx-weave .fx-spirale{stroke:#ffe3f3;stroke-width:.55}
+.fx-tis2{width:30%;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%)}
+.fx-flash2{opacity:0;animation:none;background:radial-gradient(circle,#fff,#ffc2e6 40%,transparent 75%)}
+/* salon */
+.sal-h{display:grid;gap:3px;margin:0 0 8px} .sal-h b{font:800 15px var(--display)} .sal-h small{font-size:12px;opacity:.75;line-height:1.35}
+.sal-fil{height:min(54vh,460px)}
+.sal-m{align-self:flex-start;max-width:88%;background:rgba(255,255,255,.08);border-radius:14px 14px 14px 4px;padding:6px 10px 8px}
+.sal-m.moi{align-self:flex-end;background:linear-gradient(135deg,#7c3aed,#2563eb);border-radius:14px 14px 4px 14px}
+.sal-m p{margin:2px 0 0;font-size:14px;line-height:1.35;word-break:break-word;color:#fff}
+.sal-p{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:#c7d2fe;font:inherit;cursor:pointer} .sal-p:disabled{cursor:default}
+.sal-p .msg-av{width:22px;height:22px;font-size:11px} .sal-p b{font-size:12.5px} .sal-p small{font-size:10.5px;opacity:.6}
+.sal-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .sal-act button{font:700 12px var(--body);border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;padding:5px 10px;cursor:pointer}
+.sal-chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto} .sal-chips button{flex:none;font:700 12px var(--body);border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;padding:6px 11px;cursor:pointer}
