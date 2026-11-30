@@ -2297,7 +2297,7 @@
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") +
       (e.leg ? booster("leg", e.leg, "BOOSTER LÉGENDAIRE", "1 Légendaire garantie") : "") + (e.myth ? booster("myth", e.myth, "BOOSTER MYTHIQUE", "1 Mythique garantie") : "") + "</div>" +
       (e.paliers ? '<div class="pal"><b>🎁 Paliers de boosters</b>' +
-        '<div class="pal-i"><span>🎴</span><small>Booster légendaire dans <b>' + e.paliers.norm + "</b> booster" + (e.paliers.norm > 1 ? "s" : "") + ' normaux</small><i style="--p:' + (50 - e.paliers.norm) * 2 + '%"></i></div>' +
+        '<div class="pal-i"><span>🎴</span><small>Booster légendaire dans <b>' + e.paliers.norm + "</b> booster" + (e.paliers.norm > 1 ? "s" : "") + ' normaux</small><i style="--p:' + (150 - e.paliers.norm) * 100 / 150 + '%"></i></div>' +
         '<div class="pal-i"><span>🌟</span><small>Booster légendaire dans <b>' + e.paliers.dore + "</b> booster" + (e.paliers.dore > 1 ? "s" : "") + ' dorés</small><i style="--p:' + (10 - e.paliers.dore) * 10 + '%"></i></div>' +
         '<div class="pal-i"><span>💗</span><small>Booster mythique dans <b>' + e.paliers.leg + "</b> booster" + (e.paliers.leg > 1 ? "s" : "") + ' légendaires</small><i style="--p:' + (30 - e.paliers.leg) * 100 / 30 + '%"></i></div></div>' : "") +
       '<div class="qt df" id="df"></div>' +
@@ -2761,9 +2761,9 @@
   function renderDefis(box) {
     api5("defis").then(function (d) {
       var l = d.defis.slice().sort(function (a, b) { return (a.fait - b.fait) || ((b.progres >= b.obj) - (a.progres >= a.obj)) || (b.progres / b.obj - a.progres / a.obj); });
-      box.innerHTML = '<div class="qt-h"><b>🏆 Défis</b><small>Chacun : 1 booster légendaire</small></div>' + l.slice(0, 6).map(function (x) {
+      box.innerHTML = '<div class="qt-h"><b>🏆 Défis</b><small>Pièces, boosters dorés et légendaires</small></div>' + l.slice(0, 6).map(function (x) {
         var fini = x.progres >= x.obj;
-        return '<div class="qt-i' + (x.fait ? " qt-ok" : "") + '"><span class="qt-e df-e">🏆</span><div class="qt-t"><b>' + esc(x.titre) + '</b><div class="qt-bar"><i style="width:' + (x.progres / x.obj * 100) + '%"></i></div><small>' + fmtN(x.progres) + " / " + fmtN(x.obj) + " · booster légendaire</small></div>" +
+        return '<div class="qt-i' + (x.fait ? " qt-ok" : "") + '"><span class="qt-e df-e">🏆</span><div class="qt-t"><b>' + esc(x.titre) + '</b><div class="qt-bar"><i style="width:' + (x.progres / x.obj * 100) + '%"></i></div><small>' + fmtN(x.progres) + " / " + fmtN(x.obj) + " · " + esc(x.gain || "") + "</small></div>" +
           (x.fait ? '<span class="qt-fait">✓</span>' : '<button type="button" class="qt-b" data-defi="' + x.id + '"' + (fini ? "" : " disabled") + ">" + (fini ? "Récupérer" : "🔒") + "</button>") + "</div>";
       }).join("") + (l.length > 6 ? '<p class="obj-t" style="text-align:center">+ ' + (l.length - 6) + " autres défis à débloquer</p>" : "");
     }).catch(function () { box.innerHTML = ""; });
@@ -2771,7 +2771,7 @@
   $("#cartes-b").addEventListener("click", function (e) {
     var b = e.target.closest("[data-defi]"); if (!b) return;
     b.disabled = true;
-    api5("defi", { id: b.dataset.defi }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("🏆 Booster légendaire gagné !"); renderCartes(); }).catch(function (er) { toast(er.message); b.disabled = false; });
+    api5("defi", { id: b.dataset.defi }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("🏆 Gagné : " + (d.gain || "récompense")); renderCartes(); }).catch(function (er) { toast(er.message); b.disabled = false; });
   });
   function connexionJour() {
     var j = jourLoc(); if (S.jeuCo === j) return; 
