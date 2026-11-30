@@ -1435,3 +1435,30 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .po-rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:46vh;overflow:auto;padding:4px}
 .po-rc{aspect-ratio:63/88;animation:poDeal2 .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i,0) * 60ms)}
 .po-rc .jc{width:100%;height:100%;padding:4px;gap:2px;border-radius:10px} .po-rc .jc-h b{font-size:8.5px} .po-rc .jc-emo{font-size:24px} .po-rc .jc-mod{font-size:7.5px} .po-rc .jc-ty,.po-rc .jc-se,.po-rc .jc-st small{display:none} .po-rc .jc-st b{font-size:9px} .po-rc .jc-f{font-size:7px} .po-rc .jc-pv{font-size:8px} .po-rc .jc-rs{font-size:6.5px}
+/* ===== art des cartes façon photo studio : fond flou, sol, ombre, reflet ===== */
+.jc:not(.je3):not(.je6) .jc-art{background:linear-gradient(180deg,hsl(var(--h,200) 55% 72%) 0,hsl(calc(var(--h,200) + 20) 60% 52%) 58%,hsl(calc(var(--h,200) + 30) 45% 22%) 100%)}
+.jc-bokeh{position:absolute;inset:0 0 35% 0;pointer-events:none;filter:blur(1.5px);opacity:.85;background:
+ radial-gradient(circle at 12% 22%,hsla(calc(var(--h,200) + 60),100%,92%,.9) 0 6%,transparent 9%),
+ radial-gradient(circle at 82% 16%,hsla(calc(var(--h,200) - 40),100%,90%,.75) 0 8%,transparent 12%),
+ radial-gradient(circle at 64% 40%,hsla(var(--h,200),100%,95%,.55) 0 5%,transparent 8%),
+ radial-gradient(circle at 30% 48%,hsla(calc(var(--h,200) + 120),100%,90%,.45) 0 7%,transparent 11%),
+ radial-gradient(circle at 92% 52%,hsla(calc(var(--h,200) + 30),100%,92%,.6) 0 4%,transparent 7%),
+ radial-gradient(circle at 48% 10%,hsla(0,0%,100%,.7) 0 3%,transparent 6%)}
+.jc-sol{position:absolute;left:0;right:0;bottom:0;height:36%;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.35) 0,rgba(255,255,255,.08) 6%,rgba(0,0,0,.18) 40%,rgba(0,0,0,.55) 100%);border-top:1px solid rgba(255,255,255,.45);box-shadow:0 -8px 18px rgba(255,255,255,.25)}
+.jc-art .jc-halo{top:46%;width:72%;background:radial-gradient(circle,rgba(255,255,255,.6),rgba(255,255,255,0) 66%)}
+.jc-art .jc-emo{position:absolute;left:50%;top:64%;transform:translate(-50%,-100%);font-size:44px;line-height:1;z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35)) saturate(1.15) contrast(1.05)}
+.jc-ombre{position:absolute;left:50%;top:64%;width:46%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),rgba(0,0,0,0) 70%);pointer-events:none}
+.jc-refl{position:absolute;left:50%;top:64%;transform:translate(-50%,0) scaleY(-1);font-size:44px;line-height:1;opacity:.22;filter:blur(1px);pointer-events:none;-webkit-mask:linear-gradient(0deg,#000,transparent 60%);mask:linear-gradient(0deg,#000,transparent 60%)}
+.jc-art .jc-mod{z-index:2}
+.jc-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.35) 100%)}
+.je1 .jc-art::after{background:none}
+.jc-xl .jc-art .jc-emo,.fx-card .jc-art .jc-emo,.jc-xl .jc-refl,.fx-card .jc-refl{font-size:96px}
+.po-face .jc-art .jc-emo,.po-face .jc-refl{font-size:30px} .po-rc .jc-art .jc-emo,.po-rc .jc-refl,.ech-mini .jc-emo,.ech-mini .jc-refl{font-size:20px}
+.ech-mini .jc-refl,.ech-mini .jc-bokeh{display:none}
+.je6 .jc-sol{background:linear-gradient(180deg,rgba(167,139,250,.35),rgba(3,0,20,.7))} .je6 .jc-bokeh{opacity:.4}
+.je3 .jc-sol{background:linear-gradient(180deg,rgba(255,250,220,.5),rgba(120,80,0,.45))}
+.jc-art .jc-emo,.jc-refl,.jc-ombre{top:58%} .jc-sol{height:42%}
+.jc-art .jc-emo,.jc-refl{font-size:34px}
+.jc-grid .jc-art .jc-emo,.jc-grid .jc-refl,.bq-c .jc-art .jc-emo,.bq-c .jc-refl,.enc-c .jc-art .jc-emo,.enc-c .jc-refl{font-size:30px}
+.jc-xl .jc-art .jc-emo,.fx-card .jc-art .jc-emo,.jc-xl .jc-refl,.fx-card .jc-refl{font-size:96px}
+.po-face .jc-art .jc-emo,.po-face .jc-refl{font-size:28px} .po-rc .jc-art .jc-emo,.po-rc .jc-refl{font-size:20px}
