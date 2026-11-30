@@ -30,18 +30,19 @@ var TC = {
   EDITIONS: ["Standard", "Brillante", "Holo", "Or", "Arc-en-ciel", "Diamant", "Cosmique", "Signée Tissa"],
   RARETES: ["Commune", "Rare", "Très rare", "Épique", "Légendaire", "Mythique"],
   POINTS: [1, 4, 15, 60, 300, 2000],
-  TAUX: [0.6, 0.25, 0.1, 0.04, 0.009, 0.001],
+  TAUX: [0.6417, 0.25, 0.08, 0.025, 0.003, 0.0003],
+  COSMIQUE: 6, POINTS_COSMIQUE: 10000, MAX_COSMIQUES: 10,
   NM: 6, NK: 12, NE: 8, NS: 160,
-  rar: function (m, e) { return Math.min(5, Math.floor((m + e) / 2)); },
+  rar: function (m, e) { return e === 6 ? 5 : Math.min(5, Math.floor((m + e) / 2)); },
   total: function () { return TC.SECTEURS.length * TC.NM * TC.NK * TC.NE * TC.NS; },
   id: function (s, m, k, e, n) { return ((((s * TC.NM + m) * TC.NK + k) * TC.NE + e) * TC.NS + n) + 1; },
   carte: function (id) {
     var x = Number(id) - 1, n = x % TC.NS; x = (x - n) / TC.NS;
     var e = x % TC.NE; x = (x - e) / TC.NE; var k = x % TC.NK; x = (x - k) / TC.NK; var m = x % TC.NM; var s = (x - m) / TC.NM;
     var S = TC.SECTEURS[s]; if (!S) return null;
-    var r = TC.rar(m, e);
-    return { id: Number(id), s: s, m: m, k: k, e: e, n: n, r: r, secteur: S[0], emo: S[1], modele: S[2][k], metier: S[3][m], edition: TC.EDITIONS[e], rarete: TC.RARETES[r], serie: n + 1, points: TC.POINTS[r],
-      atk: 10 + m * 14 + k * 3 + (n % 7), def: 12 + e * 9 + (k * 5 + n) % 13, pv: 50 + r * 40 + m * 10 };
+    var r = TC.rar(m, e), cos = e === TC.COSMIQUE;
+    return { cosmique: cos, id: Number(id), s: s, m: m, k: k, e: e, n: n, r: r, secteur: S[0], emo: S[1], modele: S[2][k], metier: S[3][m], edition: TC.EDITIONS[e], rarete: cos ? "Cosmique" : TC.RARETES[r], serie: n + 1, points: cos ? TC.POINTS_COSMIQUE : TC.POINTS[r],
+      atk: 10 + m * 14 + k * 3 + (n % 7), def: 12 + e * 9 + (k * 5 + n) % 13, pv: 50 + r * 40 + m * 10 + (cos ? 500 : 0) };
   }
 };
 if (typeof module !== "undefined") module.exports = TC;

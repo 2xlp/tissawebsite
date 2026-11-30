@@ -2143,8 +2143,8 @@
   function renderCartes() {
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
-    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("collection", "📚 Collection") + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else renderMesEntreprises();
+    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else renderMesEntreprises();
   }
   function renderMesEntreprises() {
     var l = cartes(), t = tissaCartes(), n = [0, 0, 0, 0, 0];
@@ -2197,18 +2197,18 @@
   }
 
   /* --- Tissa Cards : boosters (tirés par le serveur), collection de 2 211 840 cartes, classement --- */
-  var JEU = { etat: null, col: [], page: 0, fr: "", fs: "", fin: false, t: null };
+  var JEU = { etat: null, col: [], page: 0, fr: "", fs: "", fin: false, t: null, admin: false, cosmo: {} };
   var JR = ["Commune", "Rare", "Très rare", "Épique", "Légendaire", "Mythique"];
   function jeuTok() { if (!S.jeuTok) { S.jeuTok = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (x) { return "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 56]; }).join(""); save(); } return S.jeuTok; }
   function api5(action, body) {
-    return fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-jeu?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ token: jeuTok() }, body || {})) })
+    return fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-jeu?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ token: jeuTok() }, S.compte && S.compte.cj ? { cjeton: S.compte.cj } : {}, body || {})) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
   }
   function jeuProfil() {
     var pr = (S.profil && S.profil.prenom) ? S.profil.prenom + " " + ((S.profil.nom || "").charAt(0) || "") : "";
-    return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; majPackBtn(); return d.etat; });
+    return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; majPackBtn(); return d.etat; });
   }
-  function nbBoost() { var e = JEU.etat; return e ? e.stock + e.bonus + e.dore : 0; }
+  function nbBoost() { var e = JEU.etat; return e ? (JEU.admin ? Math.max(10, e.stock) : e.stock) + e.bonus + e.dore : 0; }
   function majPackBtn() {
     var e = JEU.etat, n = nbBoost(), el = $("#s-cartes-s");
     if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "Recharge " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "10 boosters toutes les 2 h · 2 millions de cartes à collectionner";
@@ -2256,14 +2256,14 @@
   function jc(id, opt) {
     var c = TC.carte(id); if (!c) return "";
     opt = opt || {};
-    return '<div class="jc jr' + c.r + " je" + c.e + (opt.xl ? " jc-xl" : "") + '" data-jc="' + c.id + '">' +
+    return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '">' +
       '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-g" title="' + esc(c.rarete) + '"></span></div>' +
       '<div class="jc-art"><span class="jc-emo">' + c.emo + "</span>" + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
-      '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + "</div>" +
+      '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + (c.cosmique ? '<span class="jc-cnum">' + (opt.cosmo ? "N° " + opt.cosmo + " / 10" : "1 sur 10") + "</span>" : "") + "</div>" +
       '<div class="jc-ty">' + esc(c.secteur) + " · " + esc(c.edition) + "</div>" +
       '<div class="jc-st"><span>⚔️<b>' + c.atk + "</b></span><span>🛡️<b>" + c.def + "</b></span><span>❤️<b>" + c.pv + "</b></span></div>" +
-      '<div class="jc-f"><span>' + "★".repeat(c.r + 1) + "</span><small>" + esc(c.rarete) + "</small></div>" +
-      (opt.xl ? '<div class="jc-num">Série ' + c.serie + " · N° " + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
+      '<div class="jc-f"><span>' + (c.cosmique ? "🌌" : "★".repeat(c.r + 1)) + "</span><small>" + esc(c.rarete) + "</small></div>" +
+      (opt.xl && c.cosmique ? '<div class="jc-num">🌌 Seulement 10 Cosmiques existent dans tout le jeu</div>' : "") + (opt.xl ? '<div class="jc-num">Série ' + c.serie + " · N° " + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
   }
   function booster(type, n, lbl, sous) {
     return '<div class="bst-w"><button type="button" class="bst bst-' + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" +
@@ -2274,24 +2274,25 @@
     var e = JEU.etat, box = $("#cartes-c");
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + " joueurs</small></div></div>" +
-      '<div class="bst-zone">' + booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · recharge toutes les 2 h") +
+      (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
+      '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · recharge toutes les 2 h")) +
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") + "</div>" +
-      (e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ 10 nouveaux boosters ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Tes 10 boosters gratuits sont prêts</p>') +
+      (JEU.admin ? "" : e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ 10 nouveaux boosters ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Tes 10 boosters gratuits sont prêts</p>') +
       '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
-      '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
+      '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. Qui les trouvera ?<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ 10 nouveaux boosters " + dans(JEU.etat.recharge); }, 20000);
   }
   function renderCollection(plus) {
     var box = $("#cartes-c");
     if (!plus) { JEU.page = 0; JEU.col = []; JEU.fin = false; box.innerHTML = '<p class="obj-t">Chargement de ta collection…</p>'; }
     api5("collection", { r: JEU.fr, s: JEU.fs, page: JEU.page }).then(function (d) {
-      JEU.etat = d.etat; JEU.col = JEU.col.concat(d.cartes); JEU.fin = d.cartes.length < 60;
+      JEU.etat = d.etat; JEU.col = JEU.col.concat(d.cartes); JEU.fin = d.cartes.length < 60; Object.assign(JEU.cosmo, d.cosmo || {});
       var e = d.etat, pr = Math.max(0.2, e.uniques / TC.total() * 100);
       box.innerHTML = '<div class="tc-prog"><b>' + fmtN(e.uniques) + '</b><div class="tl-bar"><i style="width:' + pr + '%"></i></div><small>/ ' + fmtN(TC.total()) + "</small></div>" +
         '<div class="tc-sum">' + JR.map(function (r, i) { return '<span class="tc-pill jrp' + i + '"><b>' + fmtN(d.parR[i]) + "</b> " + r + "</span>"; }).join("") + "</div>" +
         '<div class="jc-filt"><select id="jc-fr" aria-label="Rareté"><option value="">Toutes les raretés</option>' + JR.map(function (r, i) { return '<option value="' + i + '"' + (String(JEU.fr) === String(i) ? " selected" : "") + ">" + r + "</option>"; }).reverse().join("") + "</select>" +
         '<select id="jc-fs" aria-label="Secteur"><option value="">Tous les secteurs</option>' + TC.SECTEURS.map(function (x, i) { return '<option value="' + i + '"' + (String(JEU.fs) === String(i) ? " selected" : "") + ">" + x[1] + " " + esc(x[0]) + "</option>"; }).join("") + "</select></div>" +
-        (JEU.col.length ? '<div class="jc-grid">' + JEU.col.map(function (x) { return jc(x.carte, { n: x.n }); }).join("") + "</div>" + (JEU.fin ? "" : '<button type="button" class="btn btn-ghost btn-wide" id="jc-plus" style="margin-top:12px">Voir plus</button>')
+        (JEU.col.length ? '<div class="jc-grid">' + JEU.col.map(function (x) { return jc(x.carte, { n: x.n, cosmo: JEU.cosmo[x.carte] }); }).join("") + "</div>" + (JEU.fin ? "" : '<button type="button" class="btn btn-ghost btn-wide" id="jc-plus" style="margin-top:12px">Voir plus</button>')
           : '<div class="empty"><b>Aucune carte ici</b>Ouvre des boosters pour remplir ta collection.</div>');
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Collection indisponible</b>' + esc(er.message) + "</div>"; });
   }
@@ -2300,7 +2301,10 @@
     api5("classement").then(function (d) {
       JEU.etat = d.etat; var e = d.etat, moiDedans = d.top.some(function (x) { return x.moi; });
       var ligne = function (x, i) { var m = x.meilleure ? TC.carte(x.meilleure) : null; return '<div class="cl-l' + (x.moi ? " moi" : "") + '"><span class="cl-r">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + '</span><div class="cl-n"><b>' + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><small>" + fmtN(x.uniques) + " cartes" + (m ? " · meilleure : " + esc(m.metier) + " " + esc(m.rarete.toLowerCase()) : "") + '</small></div><b class="cl-p">' + fmtN(x.points) + "</b></div>"; };
-      box.innerHTML = '<p class="obj-t">Classement par points : Commune 1 · Rare 4 · Très rare 15 · Épique 60 · Légendaire 300 · Mythique 2 000 (chaque carte compte une fois).</p>' +
+      var co = d.cosmiques || { trouvees: 0, max: 10, liste: [] };
+      box.innerHTML = '<div class="cosmo-box"><b>🌌 Cosmiques trouvées : ' + co.trouvees + " / " + co.max + "</b><small>Seulement 10 dans tout le jeu. Une fois toutes trouvées, il faudra les échanger.</small>" +
+        (co.liste.length ? '<div class="cosmo-l">' + co.liste.map(function (x) { var c = TC.carte(x.carte); return '<button type="button" class="cosmo-i" data-jc-voir="' + x.carte + '" data-cosmo="' + x.num + '"><b>N° ' + x.num + "</b> " + esc(c ? c.metier + " · " + c.secteur : "") + "<small>" + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</small></button>"; }).join("") + "</div>" : "") + "</div>" +
+        '<p class="obj-t">Classement par points : Commune 1 · Rare 4 · Très rare 15 · Épique 60 · Légendaire 300 · Mythique 2 000 · Cosmique 10 000 (chaque carte compte une fois).</p>' +
         '<div class="cl">' + d.top.map(ligne).join("") + (moiDedans ? "" : '<div class="cl-sep">…</div>' + ligne({ pseudo: e.pseudo, points: e.points, uniques: e.uniques, meilleure: e.meilleure, moi: true }, e.rang - 1)) + "</div>" +
         '<form class="pr-f" id="cl-ps" style="margin-top:14px"><h4>Ton pseudo dans le classement</h4><input name="p" maxlength="20" value="' + esc(e.pseudo) + '" required><button class="btn btn-ghost">Changer</button></form>';
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Classement indisponible</b>' + esc(er.message) + "</div>"; });
@@ -2315,24 +2319,26 @@
   });
   $("#cartes-b").addEventListener("click", function (e) {
     if (e.target.closest("#jc-plus")) { JEU.page++; renderCollection(true); return; }
-    var c = e.target.closest(".jc[data-jc]"); if (c && !e.target.closest(".packo")) montreJc(+c.dataset.jc);
+    var v = e.target.closest("[data-jc-voir]"); if (v) { montreJc(+v.dataset.jcVoir, +v.dataset.cosmo || 0); return; }
+    if (e.target.closest(".ech-pick")) return;
+    var c = e.target.closest(".jc[data-jc]"); if (c && !e.target.closest(".packo")) montreJc(+c.dataset.jc, JEU.cosmo[c.dataset.jc]);
   });
-  function montreJc(id) {
+  function montreJc(id, cosmo) {
     var el = revEl(); FILE = [];
-    el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(TC.carte(id).edition) + '</p><h3>' + esc(TC.carte(id).rarete) + '</h3><div class="rv-one">' + jc(id, { xl: true }) + '</div><div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
+    el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(TC.carte(id).edition) + '</p><h3>' + esc(TC.carte(id).rarete) + '</h3><div class="rv-one">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
     el.hidden = false;
   }
   /* --- ouverture --- */
   function ouvrePack(type, nb) {
-    var e = JEU.etat; if (!e || !e[type]) return;
-    nb = Math.max(1, Math.min(10, nb || 1, e[type]));
+    var e = JEU.etat; if (!e || (!e[type] && !(JEU.admin && type === "stock"))) return;
+    nb = Math.max(1, Math.min(10, nb || 1, JEU.admin && type === "stock" ? 10 : e[type]));
     var el = $("#packo");
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
     el.className = "packo"; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + (type === "dore" ? "BOOSTER DORÉ" : "BOOSTER") + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><div id="po-res"></div><div class="rv-a" id="po-a"></div></div>';
     el.hidden = false;
-    var req = api5("ouvrir", { type: type, nb: nb }).then(function (d) { JEU.etat = d.etat; majPackBtn(); CNT("alt_pack"); return d; });
+    var req = api5("ouvrir", { type: type, nb: nb }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; majPackBtn(); CNT("alt_pack"); return d; });
     req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
     el.onclick = function (ev) {
@@ -2343,7 +2349,7 @@
       }
       var c = ev.target.closest(".po-c"); if (c) { retourneC(c, el); return; }
       if (ev.target.closest("#po-all")) { $$(".po-c:not(.on)", el).forEach(function (x, i) { setTimeout(function () { retourneC(x, el); }, i * (nb > 1 ? 70 : 260)); }); return; }
-      if (ev.target.closest("#po-encore")) { var t = JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, Math.min(10, JEU.etat[t])); return; }
+      if (ev.target.closest("#po-encore")) { var t = JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
       if (ev.target.closest("#po-fin")) { el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
     };
   }
@@ -2351,10 +2357,12 @@
     var cartes = [].concat.apply([], d.packs).sort(function (a, b) { return a.r - b.r; }), multi = cartes.length > 5;
     if (multi) cartes.reverse();
     $("#po-pack").hidden = true;
-    var neuves = cartes.filter(function (x) { return x.neuf; }).length, pts = cartes.filter(function (x) { return x.neuf; }).reduce(function (a, x) { return a + TC.POINTS[x.r]; }, 0);
+    var neuves = cartes.filter(function (x) { return x.neuf; }).length, pts = cartes.filter(function (x) { return x.neuf; }).reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0);
+    cartes.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-k").textContent = multi ? cartes.length + " cartes · touche « Tout retourner »" : "Touche chaque carte pour la retourner";
     $("#po-res").innerHTML = '<div class="po-cards' + (multi ? " po-multi" : "") + '">' + cartes.map(function (x) {
-      return '<div class="po-c po-r' + x.r + '" data-r="' + x.r + '"><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf }) + "</div></div>";
+      var cz = !!x.cosmo;
+      return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" data-r="' + (cz ? 6 : x.r) + '"><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
     }).join("") + "</div>";
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>';
     el.dataset.reste = cartes.length; el.dataset.resume = neuves + " nouvelle" + (neuves > 1 ? "s" : "") + " carte" + (neuves > 1 ? "s" : "") + " · +" + fmtN(pts) + " points";
@@ -2362,7 +2370,7 @@
   function retourneC(c, el) {
     if (c.classList.contains("on")) return;
     c.classList.add("on"); var r = +c.dataset.r;
-    if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth"); void el.offsetWidth; el.classList.add(r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (navigator.vibrate) try { navigator.vibrate(r >= 4 ? [40, 60, 140] : 50); } catch (x) {} }
+    if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(r >= 6 ? "po-cosmo" : r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (r >= 6) toast("🌌 COSMIQUE ! Une des 10 cartes les plus rares du jeu !"); if (navigator.vibrate) try { navigator.vibrate(r >= 4 ? [40, 60, 140] : 50); } catch (x) {} }
     var reste = +el.dataset.reste - 1; el.dataset.reste = reste;
     if (!reste) {
       var n = nbBoost();
@@ -2370,6 +2378,77 @@
       $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
     }
   }
+  /* --- échanges entre joueurs (code ami, offres 5 cartes max de chaque côté) --- */
+  var ECH = { ami: null, amiC: [], mes: [], donne: [], demande: [], offres: null };
+  var STAT = { attente: "En attente", acceptee: "Acceptée ✓", refusee: "Refusée", annulee: "Annulée", expiree: "Expirée (carte plus dispo)" };
+  function echPick(x, side) {
+    var on = ECH[side].indexOf(x.carte) >= 0;
+    return '<div class="ech-pick" data-side="' + side + '" data-id="' + x.carte + '">' + jc(x.carte, { n: x.n, sel: on, cosmo: JEU.cosmo[x.carte] }) + "</div>";
+  }
+  function echMini(l) { return '<div class="ech-mini">' + (l.length ? l.map(function (id) { return jc(id, { cosmo: JEU.cosmo[id] }); }).join("") : '<span class="ech-rien">rien</span>') + "</div>"; }
+  function renderEchanges() {
+    var box = $("#cartes-c"), e = JEU.etat;
+    if (!e) { box.innerHTML = '<p class="obj-t">Chargement…</p>'; jeuProfil().then(renderEchanges).catch(function (er) { box.innerHTML = '<div class="empty"><b>Échanges indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
+    var h = '<div class="ech-code"><div><small>Ton code joueur</small><b id="ech-moi">' + esc(e.code || "…") + '</b></div><button type="button" class="btn btn-ghost" id="ech-copie">Copier</button></div>' +
+      '<p class="obj-t">Donne ton code à un pote, il voit tes cartes et te fait une offre. Jusqu\'à <b>5 cartes</b> de chaque côté, l\'échange se fait d\'un coup quand vous êtes d\'accord.</p>' +
+      '<form class="pr-f ech-f" id="ech-f"><h4>Échanger avec un ami</h4><input name="c" maxlength="6" placeholder="Code de ton ami (ex. 4AG6GL)" value="' + esc(ECH.ami ? ECH.ami.code : "") + '" autocapitalize="characters" required><button class="btn btn-accent">Voir ses cartes</button></form>';
+    if (ECH.ami) {
+      h += '<div class="ech-z"><h4>🎯 Tu demandes à ' + esc(ECH.ami.pseudo) + " <small>" + ECH.demande.length + " / 5</small></h4>" +
+        (ECH.amiC.length ? '<div class="jc-grid ech-grid">' + ECH.amiC.map(function (x) { return echPick(x, "demande"); }).join("") + "</div>" : '<div class="empty"><b>Sa collection est vide</b></div>') +
+        '<h4>🎁 Tu donnes <small>' + ECH.donne.length + " / 5</small></h4>" +
+        (ECH.mes.length ? '<div class="jc-grid ech-grid">' + ECH.mes.map(function (x) { return echPick(x, "donne"); }).join("") + "</div>" : '<div class="empty"><b>Ouvre des boosters d\'abord</b></div>') +
+        '<button type="button" class="btn btn-accent btn-wide" id="ech-go"' + (ECH.donne.length ? "" : " disabled") + ">Envoyer l'offre (" + ECH.donne.length + " ↔ " + ECH.demande.length + ")</button></div>";
+    }
+    h += '<h4 class="chk-g">Tes offres</h4><div id="ech-l"><p class="obj-t">Chargement…</p></div>';
+    box.innerHTML = h;
+    api5("offres").then(function (d) {
+      ECH.offres = d.offres || []; Object.assign(JEU.cosmo, d.cosmo || {});
+      var l = $("#ech-l"); if (!l) return;
+      l.innerHTML = ECH.offres.length ? ECH.offres.map(function (o) {
+        var att = o.statut === "attente";
+        return '<div class="ech-o' + (att && o.recue ? " ech-new" : "") + '"><div class="ech-oh"><b>' + (o.recue ? "📩 " + esc(o.avec) + " te propose" : "📤 Ton offre à " + esc(o.avec)) + "</b><span>" + esc(STAT[o.statut] || o.statut) + "</span></div>" +
+          '<div class="ech-2"><div><small>Tu reçois</small>' + echMini(o.recoit) + '</div><div><small>Tu donnes</small>' + echMini(o.donne) + "</div></div>" +
+          (att ? '<div class="rv-a">' + (o.recue ? '<button type="button" class="btn btn-accent" data-ech-ok="' + o.id + '">Accepter</button><button type="button" class="btn btn-ghost" data-ech-non="' + o.id + '">Refuser</button>' : '<button type="button" class="btn btn-ghost" data-ech-ann="' + o.id + '">Annuler</button>') + "</div>" : "") + "</div>";
+      }).join("") : '<div class="empty"><b>Aucune offre pour l\'instant</b>Entre le code d\'un ami pour lui proposer un échange.</div>';
+    }).catch(function (er) { var l = $("#ech-l"); if (l) l.innerHTML = '<div class="empty"><b>Offres indisponibles</b>' + esc(er.message) + "</div>"; });
+  }
+  function echAmi(code) {
+    ECH.donne = []; ECH.demande = [];
+    return Promise.all([api5("ami", { code: code }), api5("collection", { page: 0 })]).then(function (r) {
+      ECH.ami = r[0].ami; ECH.amiC = r[0].cartes || []; ECH.mes = r[1].cartes || []; JEU.etat = r[1].etat;
+      Object.assign(JEU.cosmo, r[0].cosmo || {}, r[1].cosmo || {}); renderEchanges();
+    });
+  }
+  $("#cartes-b").addEventListener("submit", function (e) {
+    if (e.target.id !== "ech-f") return; e.preventDefault();
+    var b = e.target.querySelector("button"); b.disabled = true;
+    echAmi(e.target.c.value.trim().toUpperCase()).catch(function (er) { toast(er.message); b.disabled = false; });
+  });
+  $("#cartes-b").addEventListener("click", function (e) {
+    var p = e.target.closest(".ech-pick");
+    if (p) {
+      var side = p.dataset.side, id = +p.dataset.id, l = ECH[side], i = l.indexOf(id);
+      if (i >= 0) l.splice(i, 1); else if (l.length >= 5) { toast("5 cartes maximum de chaque côté"); return; } else l.push(id);
+      p.firstElementChild.classList.toggle("jc-sel", i < 0);
+      var go = $("#ech-go"); if (go) { go.disabled = !ECH.donne.length; go.textContent = "Envoyer l'offre (" + ECH.donne.length + " ↔ " + ECH.demande.length + ")"; }
+      $$(".ech-z h4 small").forEach(function (s, k) { s.textContent = (k ? ECH.donne : ECH.demande).length + " / 5"; });
+      return;
+    }
+    var b;
+    if (e.target.closest("#ech-copie")) { var c = JEU.etat && JEU.etat.code; if (c) (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () { toast("Code copié ✓"); }, function () { toast("Ton code : " + c); }); return; }
+    if ((b = e.target.closest("#ech-go"))) {
+      b.disabled = true;
+      api5("offre", { code: ECH.ami.code, donne: ECH.donne, demande: ECH.demande }).then(function () { toast("Offre envoyée à " + ECH.ami.pseudo + " ✓"); ECH.ami = null; ECH.donne = []; ECH.demande = []; renderEchanges(); }).catch(function (er) { toast(er.message); b.disabled = false; });
+      return;
+    }
+    if ((b = e.target.closest("[data-ech-ok]"))) {
+      b.disabled = true;
+      api5("repondre", { id: b.dataset.echOk, ok: true }).then(function (d) { JEU.etat = d.etat || JEU.etat; majPackBtn(); toast("Échange fait ✓ Les cartes sont dans ta collection"); renderEchanges(); }).catch(function (er) { toast(er.message); renderEchanges(); });
+      return;
+    }
+    if ((b = e.target.closest("[data-ech-non]"))) { b.disabled = true; api5("repondre", { id: b.dataset.echNon, ok: false }).then(function () { toast("Offre refusée"); renderEchanges(); }).catch(function (er) { toast(er.message); }); return; }
+    if ((b = e.target.closest("[data-ech-ann]"))) { b.disabled = true; api5("annuler", { id: b.dataset.echAnn }).then(function () { toast("Offre annulée"); renderEchanges(); }).catch(function (er) { toast(er.message); }); return; }
+  });
   if (S.jeuTok) jeuProfil().catch(function () {}); else majPackBtn();
 
   /* --- tournée CV --- */
