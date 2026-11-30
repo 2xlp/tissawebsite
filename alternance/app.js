@@ -2333,7 +2333,7 @@
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
-      (JEU.admin ? '<div class="demo-fx"><span>🎬 Démo (rien n\'est ajouté)</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button><button type="button" data-demo="6">🌌 Cosmique</button></div>' : "") +
+      ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button><button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">👑</span><span class="bp-t"><b>PACK SAI\'</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · +1 toutes les 15 min")) +
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") +
@@ -2529,93 +2529,102 @@
   }
   /* --- sons du jeu (synthétisés, aucun fichier) --- */
   var SON = (function () {
-    var ctx = null, bus = null, fb = null, boucle = null;
+    var ctx = null, bus = null, fb = null, rev = null, boucle = null;
+    function impulsion(sec, dec) { var n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate); for (var c = 0; c < 2; c++) { var d = b.getChannelData(c); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, dec); } return b; }
     function ac() {
       if (S.sonOff) return null;
       if (!ctx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { ctx = new C(); } catch (e) { return null; }
-        var comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination); bus = ctx.createGain(); bus.gain.value = 0.55; bus.connect(comp); fb = ctx.createGain(); fb.gain.value = 0.5; fb.connect(comp); }
+        var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(ctx.destination);
+        bus = ctx.createGain(); bus.gain.value = 0.7; bus.connect(comp);
+        rev = ctx.createConvolver(); rev.buffer = impulsion(3, 2.6); var rg = ctx.createGain(); rg.gain.value = 0.55; rev.connect(rg); rg.connect(comp);
+        fb = ctx.createGain(); fb.gain.value = 0.55; fb.connect(comp); var fr = ctx.createGain(); fr.gain.value = 0.8; fb.connect(fr); fr.connect(rev); }
       if (ctx.state === "suspended") ctx.resume(); return ctx;
     }
     var H = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+    function sortie(n, o) { var d = o.dst || bus; n.connect(d); if (o.rv) { var g = ctx.createGain(); g.gain.value = o.rv; n.connect(g); g.connect(rev); } }
     function note(f, t, d, o) {
-      o = o || {}; var osc = ctx.createOscillator(), g = ctx.createGain(), v = o.vol || 0.2, a = o.att || 0.01;
-      osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t); if (o.slide) osc.frequency.exponentialRampToValueAtTime(o.slide, t + d);
-      if (o.vib) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = f * 0.012; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + d + 0.1); }
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); if (o.sus) g.gain.setValueAtTime(v, t + d - (o.rel || 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      var dst = o.dst || bus; if (o.lp) { var fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = o.lp; osc.connect(fl); fl.connect(g); } else osc.connect(g);
-      g.connect(dst); osc.start(t); osc.stop(t + d + 0.05);
+      o = o || {}; var osc = ctx.createOscillator(), g = ctx.createGain(), v = o.vol || 0.2, a = o.att || 0.01, src = osc;
+      osc.type = o.type || "sine"; osc.frequency.setValueAtTime(f, t); if (o.slide) osc.frequency.exponentialRampToValueAtTime(o.slide, t + d); if (o.det) osc.detune.value = o.det;
+      if (o.vib) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5; lg.gain.value = f * 0.006; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + d + 0.1); }
+      if (o.lp) { var fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.Q.value = o.q || 0.7; fl.frequency.setValueAtTime(o.lp0 || o.lp, t); if (o.lp0) fl.frequency.exponentialRampToValueAtTime(o.lp, t + (o.lpt || 0.08)); osc.connect(fl); src = fl; }
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); if (o.sus) g.gain.setValueAtTime(v, Math.max(t + a, t + d - (o.rel || 0.3))); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      src.connect(g); sortie(g, o); osc.start(t); osc.stop(t + d + 0.05);
     }
-    function bruit(t, d, o) {
-      o = o || {}; var n = Math.floor(ctx.sampleRate * d), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0); for (var i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
-      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; f.type = o.type || "bandpass"; f.frequency.setValueAtTime(o.f || 1200, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + d);
-      g.gain.setValueAtTime(o.vol || 0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(o.dst || bus); s.start(t); s.stop(t + d);
+    function bruitBuf(d, fn) { var n = Math.floor(ctx.sampleRate * d), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0); for (var i = 0; i < n; i++) x[i] = fn ? fn(i, n) : Math.random() * 2 - 1; return buf; }
+    function joue(buf, t, o) {
+      o = o || {}; var s = ctx.createBufferSource(), g = ctx.createGain(), last = s; s.buffer = buf;
+      (o.filtres || []).forEach(function (f) { var b = ctx.createBiquadFilter(); b.type = f[0]; if (f[0] === "peaking") b.gain.value = 9; b.frequency.setValueAtTime(f[1], t); if (f[2]) b.frequency.exponentialRampToValueAtTime(f[2], t + buf.duration); b.Q.value = f[3] || 0.7; last.connect(b); last = b; });
+      g.gain.value = o.vol || 0.3; last.connect(g); sortie(g, o); s.start(t);
     }
-    function boum(t, v) { note(120, t, 0.6, { slide: 38, vol: v || 0.7 }); bruit(t, 0.3, { type: "lowpass", f: 260, vol: (v || 0.7) * 0.6 }); }
-    function caisse(t, v) { bruit(t, 0.16, { type: "highpass", f: 1800, vol: v || 0.22 }); note(190, t, 0.09, { type: "triangle", vol: 0.12 }); }
-    function cymb(t, d, v) { bruit(t, d || 2, { type: "highpass", f: 6000, vol: v || 0.18 }); }
-    function cuivres(ms, t, d, v) { ms.forEach(function (m) { [1, 1.006, 0.994].forEach(function (k) { note(H(m) * k, t, d, { type: "sawtooth", vol: (v || 0.06), att: 0.04, lp: 2400, sus: 1, rel: 0.35 }); }); }); }
-    function choeur(ms, t, d, v) { ms.forEach(function (m) { note(H(m), t, d, { type: "triangle", vol: v || 0.07, att: 0.6, sus: 1, rel: 0.8, vib: 1 }); note(H(m) * 2, t, d, { type: "sine", vol: (v || 0.07) * 0.5, att: 0.8, sus: 1, rel: 0.8, vib: 1 }); }); }
-    function cloche(m, t, v) { note(H(m), t, 2.2, { vol: v || 0.12 }); note(H(m) * 2.76, t, 1.2, { vol: (v || 0.12) * 0.35 }); note(H(m) * 5.4, t, 0.6, { vol: (v || 0.12) * 0.15 }); }
-    function roulement(t, d, v) { for (var x = 0; x < d; x += 0.07) boum(t + x, (v || 0.35) * (0.3 + 0.7 * x / d)); }
-    function thwip(t) { bruit(t, 0.22, { f: 2500, f2: 9000, vol: 0.4 }); note(1800, t, 0.12, { slide: 600, type: "triangle", vol: 0.08 }); }
-    function baisseFond(s) { if (!fb) return; var t = ctx.currentTime; fb.gain.cancelScheduledValues(t); fb.gain.setTargetAtTime(0.08, t, 0.15); fb.gain.setTargetAtTime(0.5, t + s, 0.8); }
+    function bruit(t, d, o) { o = o || {}; var buf = bruitBuf(d, function (i, n) { return (Math.random() * 2 - 1) * Math.pow(1 - i / n, o.dec || 2); }); joue(buf, t, { vol: o.vol, rv: o.rv, dst: o.dst, filtres: [[o.type || "bandpass", o.f || 1200, o.f2, o.q]] }); }
+    // déchirure de papier : craquements serrés (grains), qui accélèrent puis s'arrêtent net
+    function papier(t, d, vol) {
+      var sr = ctx.sampleRate, n = Math.floor(sr * d), env = new Float32Array(n), k = 0;
+      while (k < n) { var u = k / n, dens = 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, u * 1.15)), a = (0.3 + Math.random() * 0.7) * dens, len = Math.floor(sr * (0.002 + Math.random() * 0.006));
+        for (var i = 0; i < len && k + i < n; i++) env[k + i] = Math.max(env[k + i], a * Math.exp(-i / (len * 0.35))); k += Math.floor(sr * (0.0015 + Math.random() * 0.006) / (0.4 + dens)); }
+      var buf = bruitBuf(d, function (i, m) { var fin = i > m * 0.92 ? (m - i) / (m * 0.08) : 1; return (Math.random() * 2 - 1) * (0.25 + env[i]) * fin; });
+      joue(buf, t, { vol: vol || 0.9, rv: 0.08, filtres: [["highpass", 700], ["peaking", 2600, 4200, 0.9], ["lowpass", 9000]] });
+      joue(bruitBuf(d, function (i, m) { return (Math.random() * 2 - 1) * env[i] ; }), t, { vol: (vol || 0.9) * 0.4, filtres: [["bandpass", 900, 1400, 1.2]] });
+    }
+    function boum(t, v) { note(110, t, 0.9, { slide: 45, vol: v || 0.6, rv: 0.3 }); bruit(t, 0.25, { type: "lowpass", f: 220, vol: (v || 0.6) * 0.5 }); }
+    function cymb(t, d, v) { bruit(t, d || 2, { type: "highpass", f: 7000, vol: v || 0.12, dec: 3, rv: 0.4 }); }
+    function cuivres(ms, t, d, v) { ms.forEach(function (m) { [-7, 7].forEach(function (dt) { note(H(m), t, d, { type: "sawtooth", det: dt, vol: (v || 0.05), att: 0.06, lp0: 400, lp: m > 64 ? 2600 : 1800, lpt: 0.12, sus: 1, rel: 0.4, rv: 0.35 }); }); }); }
+    function cordes(ms, t, d, v) { ms.forEach(function (m) { [-9, 0, 9].forEach(function (dt) { note(H(m), t, d, { type: "sawtooth", det: dt, vol: (v || 0.03), att: 0.5, lp: 1500, sus: 1, rel: 0.9, vib: 1, rv: 0.6 }); }); }); }
+    function choeur(ms, t, d, v) { ms.forEach(function (m) { note(H(m), t, d, { type: "triangle", vol: v || 0.06, att: 0.7, sus: 1, rel: 1, vib: 1, rv: 0.8, lp: 2000 }); }); }
+    function cloche(m, t, v, dst) { note(H(m), t, 2.4, { vol: v || 0.1, rv: 0.6, dst: dst }); note(H(m) * 3, t, 0.8, { vol: (v || 0.1) * 0.12, rv: 0.6, dst: dst }); }
+    function roulement(t, d, v) { for (var x = 0; x < d; x += 0.06) note(95, t + x, 0.25, { slide: 60, vol: (v || 0.3) * (0.25 + 0.75 * x / d), rv: 0.2 }); }
+    function toile(t) { bruit(t, 0.18, { f: 3500, f2: 900, vol: 0.45, q: 1.5, rv: 0.2 }); }
+    function baisseFond(s) { if (!fb) return; var t = ctx.currentTime; fb.gain.cancelScheduledValues(t); fb.gain.setTargetAtTime(0.04, t, 0.2); fb.gain.setTargetAtTime(0.55, t + s, 1.2); }
     return {
       on: function () { return !S.sonOff; },
       bascule: function () { S.sonOff = !S.sonOff; store(); if (S.sonOff) { this.fond(false); if (ctx) ctx.suspend(); } else { if (ctx) ctx.resume(); this.fond(true); } return !S.sonOff; },
-      dechire: function () {
-        if (!ac()) return; var t = ctx.currentTime;
-        for (var i = 0; i < 5; i++) bruit(t + i * 0.06, 0.12, { f: 1500 + i * 700, vol: 0.32 });
-        bruit(t + 0.05, 0.55, { f: 700, f2: 6500, vol: 0.35 }); boum(t + 0.32, 0.6); note(H(48), t + 0.32, 0.4, { type: "triangle", vol: 0.12 });
-        [72, 76, 79, 84, 88].forEach(function (m, k) { note(H(m), t + 0.38 + k * 0.05, 0.7, { type: "triangle", vol: 0.07 }); }); cymb(t + 0.35, 1.2, 0.1);
-      },
-      apparait: function () { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.6, { f: 300, f2: 3000, vol: 0.2 }); note(H(55), t, 0.6, { type: "sine", slide: H(67), vol: 0.1 }); [79, 83, 86].forEach(function (m, k) { cloche(m, t + 0.35 + k * 0.08, 0.05); }); },
+      dechire: function () { if (!ac()) return; var t = ctx.currentTime; papier(t, 0.42, 0.42); papier(t + 0.36, 0.2, 0.26); },
+      apparait: function () { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.5, { f: 400, f2: 2500, vol: 0.12, dec: 1, rv: 0.4 }); },
       carte: function (r) {
         if (!ac()) return; var t = ctx.currentTime;
-        if (r <= 1) { bruit(t, 0.08, { f: 3000, vol: 0.12 }); note(H(r ? 79 : 76), t, 0.15, { type: "triangle", vol: 0.09 }); }
-        else if (r === 2) { [76, 83].forEach(function (m, i) { note(H(m), t + i * 0.07, 0.35, { type: "triangle", vol: 0.1 }); }); }
-        else { [72, 76, 79, 84].forEach(function (m, i) { note(H(m), t + i * 0.06, 0.6, { type: "triangle", vol: 0.11 }); }); cloche(96, t + 0.25, 0.06); }
+        bruit(t, 0.06, { type: "highpass", f: 2500, vol: 0.22 });
+        if (r === 2) cloche(84, t + 0.03, 0.06);
+        if (r === 3) [76, 83, 88].forEach(function (m, i) { cloche(m, t + 0.03 + i * 0.07, 0.07); });
       },
-      charge: function (r) { if (!ac()) return; var t = ctx.currentTime; note(r >= 5 ? 90 : 120, t, r >= 6 ? 1.1 : 0.75, { type: "sawtooth", slide: r >= 5 ? 700 : 500, vol: 0.05, lp: 1500 }); bruit(t, r >= 6 ? 1.1 : 0.75, { f: 400, f2: 5000, vol: 0.12 }); },
-      // Légendaire : Tissa se balance (roulement), tire ses toiles (thwip) puis fanfare
+      charge: function (r) { if (!ac()) return; var t = ctx.currentTime, d = r >= 6 ? 1.1 : 0.75; bruit(t, d, { f: 300, f2: 4000, vol: 0.14, dec: 0.3, rv: 0.4 }); cordes([r >= 5 ? 57 : 60], t, d + 0.2, 0.025); },
       leg: function () {
-        if (!ac()) return; var t = ctx.currentTime; baisseFond(5);
-        bruit(t, 0.9, { f: 300, f2: 2200, vol: 0.2 }); roulement(t + 0.1, 0.8, 0.3);
-        thwip(t + 0.85); thwip(t + 0.95);
-        var f = t + 1.1; boum(f, 0.9); cymb(f, 2.2, 0.16); cuivres([60, 64, 67, 72], f, 0.32, 0.07);
-        caisse(f + 0.36); cuivres([60, 64, 67, 72], f + 0.36, 0.2, 0.06); cuivres([67, 71, 74, 79], f + 0.6, 0.3, 0.07);
-        boum(f + 1.0, 0.7); cuivres([56, 60, 63, 68], f + 1.0, 0.35, 0.08); boum(f + 1.35, 0.7); cuivres([58, 62, 65, 70], f + 1.35, 0.35, 0.08);
-        boum(f + 1.7, 1); cymb(f + 1.7, 2.8, 0.2); cuivres([48, 60, 64, 67, 72, 76], f + 1.7, 2.4, 0.075);
-        [79, 84, 88].forEach(function (m, i) { note(H(m), f + 1.7 + i * 0.12, 1.6, { type: "square", vol: 0.035, lp: 3000 }); });
+        if (!ac()) return; var t = ctx.currentTime; baisseFond(6);
+        bruit(t, 0.9, { f: 250, f2: 1800, vol: 0.12, dec: 0.5, rv: 0.3 }); roulement(t + 0.1, 0.8, 0.3);
+        toile(t + 0.85); toile(t + 0.95);
+        var f = t + 1.1; boum(f, 0.8); cymb(f, 2.5, 0.12);
+        cuivres([60, 64, 67, 72], f, 0.45, 0.045); cordes([48, 60, 64, 67], f, 1.0, 0.02);
+        cuivres([62, 67, 71, 74], f + 0.5, 0.45, 0.045);
+        boum(f + 1.0, 0.6); cuivres([56, 60, 63, 68], f + 1.0, 0.4, 0.05); boum(f + 1.4, 0.6); cuivres([58, 62, 65, 70], f + 1.4, 0.4, 0.05);
+        boum(f + 1.8, 0.9); cymb(f + 1.8, 3, 0.15); cuivres([60, 64, 67, 72, 76], f + 1.8, 2.6, 0.05); cordes([36, 48, 55, 64, 72], f + 1.8, 3.2, 0.025);
+        [84, 88, 91, 96].forEach(function (m, i) { cloche(m, f + 1.85 + i * 0.1, 0.05); });
       },
-      // Mythique : Tissa tisse (harpe + chœur), montée, puis explosion orchestrale
       myth: function (cosmique) {
-        if (!ac()) return; var t = ctx.currentTime; baisseFond(7);
-        choeur([57, 64, 69], t, 2.6, 0.06); boum(t, 0.5); boum(t + 1.2, 0.5);
-        for (var i = 0; i < 22; i++) note(H([69, 72, 76, 81, 84, 88][i % 6] - (i % 12 < 6 ? 0 : 2)), t + 0.25 + i * 0.1, 0.5, { type: "triangle", vol: 0.06 });
-        roulement(t + 1.7, 0.85, 0.45); note(H(45), t + 1.7, 0.9, { type: "sawtooth", slide: H(57), vol: 0.06, lp: 1200 });
-        var f = t + 2.6; boum(f, 1.1); cymb(f, 3.5, 0.24); bruit(f, 0.6, { type: "lowpass", f: 900, vol: 0.5 });
-        cuivres([45, 57, 61, 64, 69, 73], f, 0.5, 0.075); choeur([57, 61, 64, 69, 73], f, 3.6, 0.07);
-        cuivres([53, 57, 60, 65], f + 0.6, 0.4, 0.07); boum(f + 0.6, 0.8); cuivres([55, 59, 62, 67], f + 1.0, 0.4, 0.07); boum(f + 1.0, 0.8);
-        boum(f + 1.4, 1.1); cymb(f + 1.4, 3, 0.22); cuivres([45, 57, 61, 64, 69, 73, 76], f + 1.4, 2.8, 0.08);
-        [81, 85, 88, 93].forEach(function (m, i) { cloche(m, f + 1.4 + i * 0.15, 0.09); });
-        if (cosmique) { for (var k = 0; k < 16; k++) cloche(88 + (k * 5) % 14, f + 2 + k * 0.09, 0.05); note(H(33), f + 1.4, 3, { type: "sawtooth", vol: 0.08, lp: 300, sus: 1, rel: 1 }); }
+        if (!ac()) return; var t = ctx.currentTime; baisseFond(8);
+        choeur([57, 64, 69, 72], t, 2.8, 0.045); cordes([45, 57], t, 2.8, 0.02);
+        for (var i = 0; i < 22; i++) cloche([69, 72, 76, 81, 84, 88][i % 6] + (i >= 12 ? 2 : 0), t + 0.3 + i * 0.1, 0.045);
+        roulement(t + 1.8, 0.8, 0.35);
+        var f = t + 2.6; boum(f, 1); cymb(f, 4, 0.18);
+        cuivres([57, 61, 64, 69, 73], f, 0.55, 0.05); choeur([57, 61, 64, 69, 73, 76], f, 4, 0.05); cordes([33, 45, 57, 64, 69], f, 4.2, 0.025);
+        cuivres([53, 57, 60, 65], f + 0.6, 0.4, 0.045); boum(f + 0.6, 0.6); cuivres([55, 59, 62, 67], f + 1.0, 0.4, 0.045); boum(f + 1.0, 0.6);
+        boum(f + 1.4, 1); cymb(f + 1.4, 3.5, 0.15); cuivres([57, 61, 64, 69, 73, 76], f + 1.4, 3, 0.05);
+        [81, 85, 88, 93].forEach(function (m, i) { cloche(m, f + 1.45 + i * 0.13, 0.07); });
+        if (cosmique) { for (var k = 0; k < 14; k++) cloche(88 + (k * 7) % 15, f + 2 + k * 0.11, 0.04); note(H(33), f + 1.4, 3.5, { type: "sine", vol: 0.15, sus: 1, rel: 1.2 }); }
       },
-      // petite musique d'ambiance pendant l'ouverture des boosters
+      // ambiance calme : nappes douces + boîte à musique, beaucoup de réverbération, pas de batterie
       fond: function (oui) {
         if (!oui) { if (boucle) { clearInterval(boucle.id); boucle = null; } return; }
         if (boucle || !ac()) return;
-        var acc = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], pas = 0.25, prochain = ctx.currentTime + 0.1, n = 0;
+        var acc = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 48, 57, 64], [43, 50, 59, 62]], mel = [[72, 76, 79, 83], [69, 72, 76, 79], [69, 72, 76, 77], [67, 71, 74, 79]];
+        var dur = 4.8, prochain = ctx.currentTime + 0.2, n = 0;
         boucle = { id: setInterval(function () {
           if (!ctx) return;
-          while (prochain < ctx.currentTime + 0.3) {
-            var a = acc[Math.floor(n / 16) % 4], k = n % 16;
-            note(H(a[k % 3] + (k % 8 >= 4 ? 12 : 0)), prochain, 0.3, { type: "triangle", vol: 0.05, dst: fb });
-            if (k % 4 === 0) note(H(a[0] - 12), prochain, 0.9, { type: "sine", vol: 0.09, dst: fb });
-            if (k % 8 === 0) note(70, prochain, 0.3, { slide: 40, vol: 0.18, dst: fb });
-            if (k % 8 === 4) bruit(prochain, 0.08, { type: "highpass", f: 5000, vol: 0.05, dst: fb });
-            prochain += pas; n++;
+          while (prochain < ctx.currentTime + 1) {
+            var a = acc[n % 4], m = mel[n % 4];
+            a.forEach(function (x, i) { note(H(x), prochain, dur + 1.2, { type: i ? "triangle" : "sine", vol: i ? 0.035 : 0.06, att: 1.6, sus: 1, rel: 1.6, lp: 1100, dst: fb }); });
+            for (var b = 0; b < 4; b++) if (Math.random() < (b % 2 ? 0.45 : 0.8)) cloche(m[Math.floor(Math.random() * 4)] + (Math.random() < 0.25 ? 12 : 0), prochain + b * dur / 4 + Math.random() * 0.15, 0.05, fb);
+            prochain += dur; n++;
           }
-        }, 100) };
+        }, 400) };
       },
     };
   })();
