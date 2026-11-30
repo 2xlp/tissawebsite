@@ -2086,6 +2086,99 @@
       '<div class="tl-bd">' + badges().map(function (b) { return '<span class="' + (b[2] ? "on" : "") + '" title="' + esc(b[1]) + (b[2] ? " ✓" : " (à débloquer)") + '">' + b[0] + "</span>"; }).join("") + "</div></div>";
     if (S.niv != null && v.i > S.niv) toast("🎉 Tissa grandit : " + v.n[1] + " " + v.n[2]);
     if (S.niv !== v.i) { S.niv = v.i; store(); }
+    try { cartesCheck(); } catch (e) {}
+  }
+
+  /* --- Cartes Tissa : le jeu de cartes de ta recherche --- */
+  var RAR = [
+    { id: "commune", nom: "Commune", et: 1, txt: "Entreprise gardée" },
+    { id: "peu", nom: "Peu commune", et: 2, txt: "Candidature envoyée" },
+    { id: "rare", nom: "Rare", et: 3, txt: "Relance faite" },
+    { id: "epique", nom: "Épique", et: 4, txt: "Entretien décroché" },
+    { id: "legende", nom: "Légendaire", et: 5, txt: "Alternance trouvée" }];
+  var TYPES = [[/inform|logiciel|program|numér|web|données|telecom|télécom/i, "💻", "Tech"], [/restau|bar\b|hôtel|hotel|traiteur|cuisine/i, "🍽️", "Saveur"], [/boulang|pâtiss|boucher|charcut|alimenta|épicer|primeur|fromag/i, "🥖", "Saveur"],
+    [/coiff|beauté|esthét|parfum|bien-être/i, "💇", "Style"], [/vêtement|mode|bijou|chauss|maroquin/i, "👗", "Style"], [/banque|assurance|crédit|courtage/i, "🏦", "Finance"], [/compta|gestion|juridique|avocat|notaire|conseil/i, "📊", "Stratège"],
+    [/immobil/i, "🏠", "Bâtisseur"], [/bâtiment|btp|construct|maçon|menuis|plomb|électri|chauff|charpent|travaux/i, "🏗️", "Bâtisseur"], [/automobile|garage|carross|moto|véhicule/i, "🚗", "Moteur"],
+    [/transport|logisti|livraison|entrepos|fret|taxi/i, "🚚", "Moteur"], [/santé|pharma|médic|clinique|hôpital|optic|dentaire|infirm|kiné/i, "🩺", "Soin"], [/enfan|crèche|social|aide à domicile|ehpad|personnes/i, "🤝", "Soin"],
+    [/industri|fabrication|usinage|métallur|mécanique|chimie|plasturg|production/i, "⚙️", "Forge"], [/agric|vitic|paysag|élevage|jardin|fleur/i, "🌿", "Nature"], [/sport|loisir|fitness|club/i, "🏆", "Énergie"],
+    [/publicité|communication|marketing|design|graphi|audiovis|photo|édition|presse/i, "🎨", "Créatif"], [/commerce|magasin|vente|supermarch|boutique|distrib/i, "🛒", "Marchand"], [/enseign|formation|école/i, "🎓", "Savoir"]];
+  function typeDe(x) { var t = (x.activite || "") + " " + (x.nom || ""); for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0].test(t)) return TYPES[i]; return [null, "🏢", "Entreprise"]; }
+  function graine(k) { var h = 0; k = String(k || "x"); for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; }
+  function tailleDe(x) { var m = String(x.effectif || "").replace(/\s/g, "").match(/(\d+)/g); return m ? Number(m[m.length - 1]) : (x.groupe ? 250 : 5); }
+  function rangSuivi(s) { return !s ? 0 : s.statut === "accepte" ? 4 : s.statut === "entretien" ? 3 : (s.statut === "relance" || s.relance) ? 2 : 1; }
+  function cartes() {
+    var m = {}, l = [];
+    Object.keys(S.likes || {}).forEach(function (k) { var x = S.likes[k] && S.likes[k].e; if (x) m[k] = { k: k, e: x, r: 0 }; });
+    Object.keys(S.suivi || {}).forEach(function (k) { var s = S.suivi[k]; if (!s || !s.e) return; m[k] = { k: k, e: s.e, r: rangSuivi(s), refus: s.statut === "refus" }; });
+    Object.keys(m).forEach(function (k) {
+      var c = m[k], g = graine(k), t = tailleDe(c.e), ty = typeDe(c.e);
+      c.ty = ty; c.boss = t >= 250 || !!c.e.groupe && t >= 100;
+      c.atk = Math.min(99, 12 + Math.round(Math.log(t + 1) * 11) + g % 13);
+      c.def = Math.max(10, Math.min(99, 95 - Math.round((c.e.km == null ? 25 : c.e.km) * 3) - (g >> 3) % 9));
+      c.pv = 40 + c.r * 25 + g % 20;
+      l.push(c);
+    });
+    return l.sort(function (a, b) { return b.r - a.r || (b.boss - a.boss) || b.atk - a.atk; });
+  }
+  function carteHtml(c, grande) {
+    var R = RAR[c.r], e = c.e;
+    return '<div class="tc tc-' + R.id + (c.boss ? " tc-boss" : "") + (c.refus ? " tc-refus" : "") + (grande ? " tc-xl" : "") + '" data-carte="' + esc(c.k) + '">' +
+      '<div class="tc-h"><b>' + esc(nomCourt(e.nom || "").slice(0, 30)) + '</b><span class="tc-pv">' + c.pv + " PV</span></div>" +
+      '<div class="tc-art"><span class="tc-emo">' + c.ty[1] + "</span>" + (c.boss ? '<span class="tc-bossb">👑 BOSS</span>' : "") + (c.refus ? '<span class="tc-ref">Forgée par un refus</span>' : "") + "</div>" +
+      '<div class="tc-ty">Type ' + esc(c.ty[2]) + (e.ville ? " · " + esc(e.ville) : "") + "</div>" +
+      '<div class="tc-st"><span>⚔️ <b>' + c.atk + "</b></span><span>🛡️ <b>" + c.def + "</b></span></div>" +
+      '<div class="tc-f"><span>' + "★".repeat(R.et) + '</span><small>' + esc(R.nom) + "</small></div></div>";
+  }
+  function tissaCartes() {
+    var v = niveau(), l = NIV.map(function (n, i) { return { nom: n[1], emo: n[2], on: v.i >= i, txt: i ? n[0] + " XP" : "Départ", niv: true }; });
+    badges().forEach(function (b) { l.push({ nom: b[1], emo: b[0], on: !!b[2], txt: "Exploit", niv: false }); });
+    return l;
+  }
+  function tissaHtml(t) {
+    return '<div class="tc tc-tissa' + (t.on ? "" : " tc-lock") + '"><div class="tc-h"><b>' + (t.on ? esc(t.nom) : "???") + '</b></div><div class="tc-art"><img src="/img/tissa.webp" alt="" width="90" height="59" loading="lazy"><span class="tc-temo">' + (t.on ? t.emo : "🔒") + "</span></div>" +
+      '<div class="tc-ty">' + (t.niv ? "Évolution de Tissa" : "Carte exploit") + '</div><div class="tc-f"><span>' + esc(t.on ? t.txt : "À débloquer") + "</span></div></div>";
+  }
+  var CARTE_F = "tout";
+  function renderCartes() {
+    var l = cartes(), t = tissaCartes(), n = [0, 0, 0, 0, 0];
+    l.forEach(function (c) { n[c.r]++; });
+    var tOn = t.filter(function (x) { return x.on; }).length, boss = l.filter(function (c) { return c.boss; }).length;
+    var vis = l.filter(function (c) { return CARTE_F === "tout" || (CARTE_F === "boss" ? c.boss : RAR[c.r].id === CARTE_F); });
+    var f = function (v, lb) { return '<button type="button" data-cf="' + v + '" aria-pressed="' + (CARTE_F === v) + '">' + lb + "</button>"; };
+    $("#cartes-b").innerHTML = '<p class="obj-t">Chaque entreprise devient une carte. Plus tu avances avec elle, plus la carte monte : ♥ gardée, candidature, relance, entretien… et <b>Légendaire</b> quand tu décroches ton alternance. Les grosses boîtes sont des <b>👑 Boss</b>.</p>' +
+      '<div class="tc-sum">' + RAR.map(function (R, i) { return '<span class="tc-pill tc-' + R.id + '"><b>' + n[i] + "</b> " + esc(R.nom) + "</span>"; }).join("") + '<span class="tc-pill"><b>' + boss + "</b> Boss 👑</span></div>" +
+      '<div class="adm-f tc-filt">' + f("tout", "Toutes") + f("legende", "★5") + f("epique", "★4") + f("rare", "★3") + f("peu", "★2") + f("commune", "★1") + f("boss", "👑 Boss") + "</div>" +
+      (vis.length ? '<div class="tc-grid">' + vis.map(function (c) { return carteHtml(c); }).join("") + "</div>"
+        : '<div class="empty"><b>' + (l.length ? "Aucune carte ici pour l'instant" : "Ta collection est vide") + "</b>" + (l.length ? "Continue, ça vient !" : "Garde une entreprise avec ♥ ou envoie ta première candidature pour obtenir ta première carte.") + "</div>") +
+      '<p class="chk-g">Cartes Tissa · ' + tOn + " / " + t.length + '</p><div class="tc-grid">' + t.map(tissaHtml).join("") + "</div>";
+  }
+  $("#s-cartes").addEventListener("click", function () { renderCartes(); ouvre("cartes"); });
+  $("#cartes-b").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cf]"); if (b) { CARTE_F = b.dataset.cf; renderCartes(); return; }
+    var c = e.target.closest(".tc[data-carte]"); if (c) { var x = cartes().filter(function (y) { return y.k === c.dataset.carte; })[0]; if (x) revele([{ c: x, vue: true }]); }
+  });
+  /* révélation d'une nouvelle carte (ou d'une carte qui monte) */
+  var FILE = [];
+  function cartesCheck() {
+    var l = cartes(), vu = S.cartesVues;
+    if (!vu) { S.cartesVues = {}; l.forEach(function (c) { S.cartesVues[c.k] = c.r; }); store(); return; }
+    var neuf = [];
+    l.forEach(function (c) { var av = vu[c.k]; if (av == null ? c.r >= 1 : c.r > av) neuf.push({ c: c, neuf: av == null }); vu[c.k] = Math.max(av == null ? -1 : av, c.r); });
+    if (neuf.length) { store(); revele(neuf.sort(function (a, b) { return b.c.r - a.c.r; }).slice(0, 3)); }
+  }
+  function revele(l) {
+    FILE = FILE.concat(l); if ($("#reveal") && !$("#reveal").hidden) return;
+    suivante();
+  }
+  function suivante() {
+    var o = FILE.shift(), el = $("#reveal");
+    if (!o) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement("div"); el.id = "reveal"; el.className = "reveal"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); el.addEventListener("click", function (e) { if (e.target.closest("[data-rv-ok]") || e.target === el) suivante(); if (e.target.closest("[data-rv-col]")) { el.hidden = true; FILE = []; renderCartes(); ouvre("cartes"); } }); }
+    var R = RAR[o.c.r], titre = o.vue ? R.nom : !o.neuf ? (o.c.r >= 4 ? "🏆 Ta carte devient LÉGENDAIRE !" : "⬆️ Ta carte passe " + R.nom + " !") : (o.c.r >= 4 ? "🏆 Carte LÉGENDAIRE !" : o.c.r === 3 ? "✨ Carte Épique !" : "Nouvelle carte " + R.nom.toLowerCase() + " !");
+    el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(o.vue ? "Ta carte" : R.txt) + '</p><h3>' + esc(titre) + '</h3><div class="rv-flip"><div class="rv-dos"><img src="/img/tissa.webp" alt="" width="110" height="72"><b>TISSA</b></div><div class="rv-face">' + carteHtml(o.c, true) + "</div></div>" +
+      '<div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>' + (FILE.length ? "Carte suivante (" + FILE.length + ")" : "Trop bien") + '</button><button type="button" class="linklike" data-rv-col>Voir ma collection</button></div></div>';
+    el.hidden = false; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+    if (o.c.r >= 3 && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (x) {}
   }
 
   /* --- tournée CV --- */

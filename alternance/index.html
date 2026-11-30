@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=43">
+<link rel="stylesheet" href="app.css?v=45">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -455,6 +455,7 @@
     <div class="obj" id="s-obj"></div>
     <div class="s-tools">
       <button type="button" class="tool" id="s-notif"><i aria-hidden="true">🔔</i><span><b id="s-notif-t">Me prévenir sur mon téléphone</b><small id="s-notif-s">Relances, objectif de la semaine, entretiens</small></span></button>
+      <button type="button" class="tool tool-hot" id="s-cartes"><i aria-hidden="true">🃏</i><span><b>Mes cartes Tissa</b><small>Chaque entreprise devient une carte : vise les légendaires</small></span></button>
       <button type="button" class="tool tool-hot" id="s-toile"><i aria-hidden="true">🕸️</i><span><b>Ma toile</b><small>L'image de ta recherche, à poster en story</small></span></button>
       <button type="button" class="tool" id="s-promo"><i aria-hidden="true">🎓</i><span><b id="s-promo-t">Ma promo</b><small id="s-promo-s">Cherchez ensemble avec ta classe et partagez vos pistes</small></span></button>
       <button type="button" class="tool" id="s-check"><i aria-hidden="true">✅</i><span><b>Mes démarches</b><small id="s-check-s">Contrat, école, aides au logement… rien oublier</small></span></button>
@@ -760,6 +761,13 @@
     <div class="sheet-body" id="promo-b"></div>
   </div>
 </div>
+<div class="sheet" id="cartes" role="dialog" aria-modal="true" aria-labelledby="cartes-t" hidden>
+  <div class="sheet-bg" data-x-close="cartes"></div>
+  <div class="sheet-in">
+    <div class="sheet-head"><div><p class="sheet-k">Le jeu de Tissa</p><h3 id="cartes-t">🃏 Mes cartes</h3></div><button type="button" class="x" data-x-close="cartes" aria-label="Fermer">✕</button></div>
+    <div class="sheet-body" id="cartes-b"></div>
+  </div>
+</div>
 <div class="sheet" id="toile" role="dialog" aria-modal="true" aria-labelledby="toile-t" hidden>
   <div class="sheet-bg" data-x-close="toile"></div>
   <div class="sheet-in">
@@ -820,6 +828,6 @@
 </footer>
 
 <script src="cv.js" defer></script>
-<script src="app.js?v=44" defer></script>
+<script src="app.js?v=45" defer></script>
 </body>
 </html>
