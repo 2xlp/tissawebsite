@@ -2142,9 +2142,9 @@
   var CARTE_F = "tout", CARTE_T = "boosters";
   function renderCartes() {
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
-    var n = (S.pk && S.pk.n) || 0, g = (S.pk && S.pk.g) || 0;
-    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (n + g ? " (" + (n + g) + ")" : "")) + t("collection", "📚 Collection") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else renderMesEntreprises();
+    var nb = nbBoost();
+    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("collection", "📚 Collection") + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else renderMesEntreprises();
   }
   function renderMesEntreprises() {
     var l = cartes(), t = tissaCartes(), n = [0, 0, 0, 0, 0];
@@ -2163,8 +2163,7 @@
   $("#cartes-b").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cf]"); if (b) { CARTE_F = b.dataset.cf; renderCartes(); return; }
     if ((b = e.target.closest("[data-ct]"))) { CARTE_T = b.dataset.ct; renderCartes(); return; }
-    if ((b = e.target.closest("[data-pk-open]"))) { ouvrePack(b.dataset.pkOpen); return; }
-    if ((b = e.target.closest("[data-cc]"))) { var cc = CATA_ID[b.dataset.cc]; if (cc && (S.col || {})[cc.id]) montreCarteCol(cc); return; }
+    if ((b = e.target.closest("[data-pk-open]"))) { ouvrePack(b.dataset.pkOpen, +(b.dataset.nb || 1)); return; }
     var c = e.target.closest(".tc[data-carte]"); if (c) { var x = cartes().filter(function (y) { return y.k === c.dataset.carte; })[0]; if (x) revele([{ c: x, vue: true }]); }
   });
   /* révélation d'une nouvelle carte (ou d'une carte qui monte) */
@@ -2197,134 +2196,161 @@
     if (o.c.r >= 3 && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (x) {}
   }
 
-  /* --- Boosters Tissa : on gagne des packs en avançant, on les ouvre, on complète la collection --- */
-  // r : 0 commune · 1 peu commune · 2 rare · 3 épique · 4 légendaire
-  var CATA = [
-    ["boulang", "La Boulangerie du coin", "🥖", "Saveur", 0, "Se lève avant le soleil. +10 en motivation."], ["garage", "Le Garage du quartier", "🔧", "Moteur", 0, "Répare tout, même les CV cabossés."],
-    ["salon", "Le Salon de coiffure", "💇", "Style", 0, "Coupe nette, entretien carré."], ["agence", "L'Agence immo", "🏠", "Bâtisseur", 0, "Trouve toujours la bonne adresse."],
-    ["compta", "Le Cabinet comptable", "📊", "Stratège", 0, "Chaque candidature compte."], ["pharma", "La Pharmacie", "💊", "Soin", 0, "Un remède contre le stress des entretiens."],
-    ["fleur", "Le Fleuriste", "💐", "Nature", 0, "Fait éclore les talents."], ["creche", "La Crèche", "🧸", "Soin", 0, "Patience +20."],
-    ["resto", "Le Petit Resto", "🍝", "Saveur", 0, "Service en continu, comme tes relances."], ["superette", "La Supérette", "🛒", "Marchand", 0, "Ouverte tard, comme toi la veille d'un entretien."],
-    ["chantier", "Le Chantier", "🏗️", "Bâtisseur", 0, "Construit ton avenir brique par brique."], ["agri", "La Ferme", "🚜", "Nature", 0, "Ce qu'on sème, on le récolte."],
-    ["transport", "Le Dépôt de livraison", "🚚", "Moteur", 0, "Livre tes candidatures à l'heure."], ["boutique", "La Boutique de mode", "👗", "Style", 0, "Ton CV, version tendance."],
-    ["salle", "La Salle de sport", "🏋️", "Énergie", 0, "Muscle ton pitch."], ["informatique", "La Boîte d'informatique", "💻", "Tech", 0, "Ctrl + S sur ta motivation."],
-    ["tissa_boulangere", "Tissa boulangère", "🥐", "Tissa", 1, "Pétrit des lettres de motivation croustillantes."], ["tissa_codeuse", "Tissa codeuse", "👩‍💻", "Tissa", 1, "Code un CV sans bug."],
-    ["tissa_mecano", "Tissa mécano", "🛠️", "Tissa", 1, "Huit pattes, huit clés à molette."], ["tissa_chef", "Tissa cheffe", "👩‍🍳", "Tissa", 1, "Mitonne des relances aux petits oignons."],
-    ["tissa_infirmiere", "Tissa infirmière", "🩺", "Tissa", 1, "Soigne les candidatures blessées."], ["tissa_vendeuse", "Tissa vendeuse", "🛍️", "Tissa", 1, "Vend ton profil comme personne."],
-    ["tissa_compta", "Tissa comptable", "🧮", "Tissa", 1, "Compte les réponses, jamais les refus."], ["tissa_btp", "Tissa du BTP", "👷", "Tissa", 1, "Casque, gilet et toile solide."],
-    ["tissa_designer", "Tissa designeuse", "🎨", "Tissa", 1, "Ton CV, en mieux."], ["tissa_coiffeuse", "Tissa coiffeuse", "✂️", "Tissa", 1, "Huit pattes, huit brushings."],
-    ["cv_parfait", "Le CV parfait", "📄", "Objet", 2, "Une page, zéro faute, 100 % toi."], ["lettre", "La Lettre qui touche", "💌", "Objet", 2, "Le recruteur l'a lue jusqu'au bout."],
-    ["relance", "La Relance au bon moment", "⏰", "Objet", 2, "Jour 7, 9 h. Pile."], ["reseau", "Le Réseau LinkedIn", "🔗", "Objet", 2, "Un ami d'ami qui recrute."],
-    ["tenue", "La Tenue d'entretien", "👔", "Objet", 2, "Bien sapé, bien posé."], ["cafe", "Le Café du matin", "☕", "Objet", 2, "Avant l'entretien, toujours."],
-    ["salon_emploi", "Le Salon de l'alternance", "🎪", "Lieu", 2, "Vingt entreprises, un seul après-midi."], ["mission", "La Mission locale", "🧭", "Lieu", 2, "Toujours un conseil en réserve."],
-    ["poste", "La Poste", "📮", "Géant", 3, "Partout en France, même dans ton village."], ["sncf", "SNCF", "🚄", "Géant", 3, "Ta carrière à grande vitesse."],
-    ["decathlon", "Decathlon", "⛺", "Géant", 3, "Du sport, des rayons, des alternants."], ["orange", "Orange", "📡", "Géant", 3, "Réseau : excellent."],
-    ["leroy", "Leroy Merlin", "🔨", "Géant", 3, "Bricole ton avenir."], ["carrefour", "Carrefour", "🛒", "Géant", 3, "Au carrefour de ta carrière."],
-    ["renault", "Renault", "🚗", "Géant", 3, "Passe la seconde."], ["capgemini", "Capgemini", "🧠", "Géant", 3, "Consultant niveau boss."],
-    ["airbus", "Airbus", "✈️", "Légende", 4, "Ta carrière décolle."], ["loreal", "L'Oréal", "💄", "Légende", 4, "Parce que tu le vaux bien."],
-    ["michelin", "Michelin", "🛞", "Légende", 4, "Trois étoiles sur ta route."], ["thales", "Thales", "🛰️", "Légende", 4, "Vise les étoiles, littéralement."],
-    ["tissa_couronne", "Tissa légendaire", "👑", "Tissa", 4, "La reine des alternants. Rare comme un oui en 24 h."], ["contrat", "Le Contrat signé", "📜", "Objet", 4, "Le Graal. Encadre-le."]];
-  var CATA_ID = {}; CATA.forEach(function (c, i) { CATA_ID[c[0]] = { id: c[0], nom: c[1], emo: c[2], ty: c[3], r: c[4], txt: c[5], n: i + 1 }; });
-  var TAUX = [0.58, 0.26, 0.11, 0.04, 0.01];
-  function tire(min) {
-    var x = Math.random(), r = 0, acc = 0;
-    for (var i = 0; i < TAUX.length; i++) { acc += TAUX[i]; if (x < acc) { r = i; break; } }
-    r = Math.max(r, min || 0);
-    var l = CATA.filter(function (c) { return c[4] === r; });
-    return CATA_ID[l[Math.floor(Math.random() * l.length)][0]];
+  /* --- Tissa Cards : boosters (tirés par le serveur), collection de 2 211 840 cartes, classement --- */
+  var JEU = { etat: null, col: [], page: 0, fr: "", fs: "", fin: false, t: null };
+  var JR = ["Commune", "Rare", "Très rare", "Épique", "Légendaire", "Mythique"];
+  function jeuTok() { if (!S.jeuTok) { S.jeuTok = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (x) { return "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 56]; }).join(""); save(); } return S.jeuTok; }
+  function api5(action, body) {
+    return fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-jeu?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ token: jeuTok() }, body || {})) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
   }
-  function ajd() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-  function packsMaj() {
-    var c = compteurs(), pk = S.pk;
-    if (!pk) { pk = S.pk = { n: 2, g: 0, cand: c.cand, rel: c.rel, ent: c.ent, ok: c.ok, jour: "", ouverts: 0, compte: !!S.compte }; toastPack("🎴 Cadeau de bienvenue : 2 boosters à ouvrir !"); }
-    var gain = 0, gold = 0;
-    if (c.cand > pk.cand) { gain += Math.min(c.cand - pk.cand, 8); pk.cand = c.cand; }
-    if (c.rel > pk.rel) { gain += c.rel - pk.rel; pk.rel = c.rel; }
-    if (c.ent > pk.ent) { gold += c.ent - pk.ent; pk.ent = c.ent; }
-    if (c.ok > pk.ok) { gold += 3 * (c.ok - pk.ok); pk.ok = c.ok; }
-    if (pk.jour !== ajd()) { pk.jour = ajd(); if (pk.ouverts) gain += 1; }
-    if (S.compte && !pk.compte) { pk.compte = true; gain += 2; }
-    if (gain || gold) { pk.n += gain; pk.g += gold; toastPack(gold ? "🌟 +" + gold + " booster doré" + (gold > 1 ? "s" : "") + " !" : "🎴 +" + gain + " booster" + (gain > 1 ? "s" : "") + " à ouvrir"); }
-    store(); majPackBtn();
+  function jeuProfil() {
+    var pr = (S.profil && S.profil.prenom) ? S.profil.prenom + " " + ((S.profil.nom || "").charAt(0) || "") : "";
+    return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; majPackBtn(); return d.etat; });
   }
-  function toastPack(t) { setTimeout(function () { toast(t); }, 1200); }
+  function nbBoost() { var e = JEU.etat; return e ? e.stock + e.bonus + e.dore : 0; }
   function majPackBtn() {
-    var n = ((S.pk && S.pk.n) || 0) + ((S.pk && S.pk.g) || 0), el = $("#s-cartes-s");
-    if (el) el.textContent = n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "Gagne des boosters en postulant, ouvre-les, complète ta collection";
-    var bt = $("#s-cartes"); if (bt) bt.classList.toggle("tool-dot", n > 0);
+    var e = JEU.etat, n = nbBoost(), el = $("#s-cartes-s");
+    if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "Recharge " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "10 boosters toutes les 2 h · 2 millions de cartes à collectionner";
+    var bt = $("#s-cartes"); if (bt) bt.classList.toggle("tool-dot", !!n);
+  }
+  function fmtN(n) { return Number(n || 0).toLocaleString("fr-FR"); }
+  function dans(iso) {
+    if (!iso) return "bientôt"; var ms = Date.parse(iso) - Date.now(); if (ms <= 0) return "maintenant";
+    var h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000); if (m === 60) { h++; m = 0; }
+    return "dans " + (h ? h + " h " : "") + (h && m < 10 ? "0" : "") + m + " min";
+  }
+  // gains : candidatures, relances, entretiens, alternance trouvée, compte
+  function packsMaj() {
+    var c = compteurs(), z = S.jeuCpt;
+    if (!z) { S.jeuCpt = { cand: c.cand, rel: c.rel, ent: c.ent, ok: c.ok, compte: !!S.compte }; store(); return; }
+    var n = 0, g = 0;
+    if (c.cand > z.cand) n += c.cand - z.cand; if (c.rel > z.rel) n += c.rel - z.rel;
+    if (c.ent > z.ent) g += c.ent - z.ent; if (c.ok > z.ok) g += 3 * (c.ok - z.ok);
+    if (S.compte && !z.compte) n += 2;
+    z.cand = Math.max(z.cand, c.cand); z.rel = Math.max(z.rel, c.rel); z.ent = Math.max(z.ent, c.ent); z.ok = Math.max(z.ok, c.ok); z.compte = z.compte || !!S.compte; store();
+    if (n) api5("bonus", { type: "normal", n: n }).then(function (d) { JEU.etat = d.etat; majPackBtn(); if (d.ajoutes) setTimeout(function () { toast("🎴 +" + d.ajoutes + " booster" + (d.ajoutes > 1 ? "s" : "") + " gagné" + (d.ajoutes > 1 ? "s" : "") + " !"); }, 1200); }).catch(function () {});
+    if (g) api5("bonus", { type: "dore", n: g }).then(function (d) { JEU.etat = d.etat; majPackBtn(); if (d.ajoutes) setTimeout(function () { toast("🌟 +" + d.ajoutes + " booster" + (d.ajoutes > 1 ? "s" : "") + " doré" + (d.ajoutes > 1 ? "s" : "") + " !"); }, 1600); }).catch(function () {});
+  }
+  /* une carte */
+  function jc(id, opt) {
+    var c = TC.carte(id); if (!c) return "";
+    opt = opt || {};
+    return '<div class="jc jr' + c.r + " je" + c.e + (opt.xl ? " jc-xl" : "") + '" data-jc="' + c.id + '">' +
+      '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-g" title="' + esc(c.rarete) + '"></span></div>' +
+      '<div class="jc-art"><span class="jc-emo">' + c.emo + "</span>" + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
+      '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + "</div>" +
+      '<div class="jc-ty">' + esc(c.secteur) + " · " + esc(c.edition) + "</div>" +
+      '<div class="jc-st"><span>⚔️<b>' + c.atk + "</b></span><span>🛡️<b>" + c.def + "</b></span><span>❤️<b>" + c.pv + "</b></span></div>" +
+      '<div class="jc-f"><span>' + "★".repeat(c.r + 1) + "</span><small>" + esc(c.rarete) + "</small></div>" +
+      (opt.xl ? '<div class="jc-num">Série ' + c.serie + " · N° " + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
+  }
+  function booster(type, n, lbl, sous) {
+    return '<div class="bst-w"><button type="button" class="bst bst-' + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" +
+      '<span class="bst-n">×' + n + '</span><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="108" height="71"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + lbl + "</b><small>" + sous + "</small></button>" +
+      (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";
   }
   function renderBoosters() {
-    var pk = S.pk || { n: 0, g: 0 }, col = S.col || {}, nb = Object.keys(col).length;
-    $("#cartes-c").innerHTML =
-      '<div class="pk-zone">' +
-      (pk.g ? '<button type="button" class="pk pk-gold" data-pk-open="g"><span class="pk-n">×' + pk.g + '</span><img src="/img/tissa.webp" alt="" width="96" height="63"><b>BOOSTER DORÉ</b><small>5 cartes · 1 Épique minimum</small></button>' : "") +
-      '<button type="button" class="pk' + (pk.n ? "" : " pk-vide") + '" data-pk-open="n"' + (pk.n ? "" : " disabled") + '><span class="pk-n">×' + pk.n + '</span><img src="/img/tissa.webp" alt="" width="96" height="63"><b>BOOSTER TISSA</b><small>5 cartes · 1 Rare minimum</small></button></div>' +
-      '<p class="obj-t" style="text-align:center"><b>' + nb + " / " + CATA.length + "</b> cartes différentes · " + (pk.ouverts || 0) + " booster" + ((pk.ouverts || 0) > 1 ? "s" : "") + " ouvert" + ((pk.ouverts || 0) > 1 ? "s" : "") + "</p>" +
-      '<div class="pk-gain"><b>Comment gagner des boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span><span>📅 Chaque jour où tu reviens = <b>1 booster</b></span>' + (S.compte ? "" : '<span>👤 Créer ton compte = <b>2 boosters</b></span>') + "</div>";
+    var e = JEU.etat, box = $("#cartes-c");
+    if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
+    box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + " joueurs</small></div></div>" +
+      '<div class="bst-zone">' + booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · recharge toutes les 2 h") +
+      (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") + "</div>" +
+      (e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ 10 nouveaux boosters ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Tes 10 boosters gratuits sont prêts</p>') +
+      '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
+      '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
+    clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ 10 nouveaux boosters " + dans(JEU.etat.recharge); }, 20000);
   }
-  function carteColHtml(c, nb, grande) {
-    var R = RAR[c.r];
-    return '<div class="tc tc-' + R.id + (c.ty === "Tissa" ? " tc-tissaj" : "") + (grande ? " tc-xl" : "") + '" data-cc="' + c.id + '"><div class="tc-h"><b>' + esc(c.nom) + '</b><span class="tc-pv">#' + c.n + "</span></div>" +
-      '<div class="tc-art"><span class="tc-emo">' + c.emo + "</span>" + (c.ty === "Tissa" ? '<img class="tc-tissa-i" src="/img/tissa.webp" alt="" width="40" height="26">' : "") + (nb > 1 ? '<span class="tc-x">×' + nb + "</span>" : "") + "</div>" +
-      '<div class="tc-ty">Type ' + esc(c.ty) + "</div>" + (grande ? '<div class="tc-txt">' + esc(c.txt) + "</div>" : "") +
-      '<div class="tc-f"><span>' + "★".repeat(R.et) + "</span><small>" + esc(R.nom) + "</small></div></div>";
+  function renderCollection(plus) {
+    var box = $("#cartes-c");
+    if (!plus) { JEU.page = 0; JEU.col = []; JEU.fin = false; box.innerHTML = '<p class="obj-t">Chargement de ta collection…</p>'; }
+    api5("collection", { r: JEU.fr, s: JEU.fs, page: JEU.page }).then(function (d) {
+      JEU.etat = d.etat; JEU.col = JEU.col.concat(d.cartes); JEU.fin = d.cartes.length < 60;
+      var e = d.etat, pr = Math.max(0.2, e.uniques / TC.total() * 100);
+      box.innerHTML = '<div class="tc-prog"><b>' + fmtN(e.uniques) + '</b><div class="tl-bar"><i style="width:' + pr + '%"></i></div><small>/ ' + fmtN(TC.total()) + "</small></div>" +
+        '<div class="tc-sum">' + JR.map(function (r, i) { return '<span class="tc-pill jrp' + i + '"><b>' + fmtN(d.parR[i]) + "</b> " + r + "</span>"; }).join("") + "</div>" +
+        '<div class="jc-filt"><select id="jc-fr" aria-label="Rareté"><option value="">Toutes les raretés</option>' + JR.map(function (r, i) { return '<option value="' + i + '"' + (String(JEU.fr) === String(i) ? " selected" : "") + ">" + r + "</option>"; }).reverse().join("") + "</select>" +
+        '<select id="jc-fs" aria-label="Secteur"><option value="">Tous les secteurs</option>' + TC.SECTEURS.map(function (x, i) { return '<option value="' + i + '"' + (String(JEU.fs) === String(i) ? " selected" : "") + ">" + x[1] + " " + esc(x[0]) + "</option>"; }).join("") + "</select></div>" +
+        (JEU.col.length ? '<div class="jc-grid">' + JEU.col.map(function (x) { return jc(x.carte, { n: x.n }); }).join("") + "</div>" + (JEU.fin ? "" : '<button type="button" class="btn btn-ghost btn-wide" id="jc-plus" style="margin-top:12px">Voir plus</button>')
+          : '<div class="empty"><b>Aucune carte ici</b>Ouvre des boosters pour remplir ta collection.</div>');
+    }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Collection indisponible</b>' + esc(er.message) + "</div>"; });
   }
-  function renderCollection() {
-    var col = S.col || {}, nb = Object.keys(col).length;
-    var parR = RAR.map(function (R, i) { var l = CATA.filter(function (c) { return c[4] === i; }); return [R, l.length, l.filter(function (c) { return col[c[0]]; }).length]; });
-    $("#cartes-c").innerHTML = '<div class="tc-prog"><b>' + nb + " / " + CATA.length + '</b><div class="tl-bar"><i style="width:' + Math.round(nb / CATA.length * 100) + '%"></i></div></div>' +
-      '<div class="tc-sum">' + parR.map(function (x) { return '<span class="tc-pill tc-' + x[0].id + '"><b>' + x[2] + "/" + x[1] + "</b> " + esc(x[0].nom) + "</span>"; }).join("") + "</div>" +
-      '<div class="tc-grid tc-grid-s">' + CATA.map(function (c) {
-        var cc = CATA_ID[c[0]], n = col[c[0]] || 0;
-        return n ? carteColHtml(cc, n) : '<div class="tc tc-dos" title="Pas encore trouvée"><span>#' + cc.n + "</span><b>?</b><small>" + "★".repeat(RAR[cc.r].et) + "</small></div>";
-      }).join("") + "</div>";
+  function renderClassement() {
+    var box = $("#cartes-c"); box.innerHTML = '<p class="obj-t">Chargement du classement…</p>';
+    api5("classement").then(function (d) {
+      JEU.etat = d.etat; var e = d.etat, moiDedans = d.top.some(function (x) { return x.moi; });
+      var ligne = function (x, i) { var m = x.meilleure ? TC.carte(x.meilleure) : null; return '<div class="cl-l' + (x.moi ? " moi" : "") + '"><span class="cl-r">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + '</span><div class="cl-n"><b>' + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><small>" + fmtN(x.uniques) + " cartes" + (m ? " · meilleure : " + esc(m.metier) + " " + esc(m.rarete.toLowerCase()) : "") + '</small></div><b class="cl-p">' + fmtN(x.points) + "</b></div>"; };
+      box.innerHTML = '<p class="obj-t">Classement par points : Commune 1 · Rare 4 · Très rare 15 · Épique 60 · Légendaire 300 · Mythique 2 000 (chaque carte compte une fois).</p>' +
+        '<div class="cl">' + d.top.map(ligne).join("") + (moiDedans ? "" : '<div class="cl-sep">…</div>' + ligne({ pseudo: e.pseudo, points: e.points, uniques: e.uniques, meilleure: e.meilleure, moi: true }, e.rang - 1)) + "</div>" +
+        '<form class="pr-f" id="cl-ps" style="margin-top:14px"><h4>Ton pseudo dans le classement</h4><input name="p" maxlength="20" value="' + esc(e.pseudo) + '" required><button class="btn btn-ghost">Changer</button></form>';
+    }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Classement indisponible</b>' + esc(er.message) + "</div>"; });
   }
-  function montreCarteCol(c) {
+  $("#cartes-b").addEventListener("change", function (e) {
+    if (e.target.id === "jc-fr") { JEU.fr = e.target.value; renderCollection(); }
+    if (e.target.id === "jc-fs") { JEU.fs = e.target.value; renderCollection(); }
+  });
+  $("#cartes-b").addEventListener("submit", function (e) {
+    if (e.target.id !== "cl-ps") return; e.preventDefault();
+    api5("pseudo", { pseudo: e.target.p.value }).then(function () { toast("Pseudo changé ✓"); renderClassement(); }).catch(function (er) { toast(er.message); });
+  });
+  $("#cartes-b").addEventListener("click", function (e) {
+    if (e.target.closest("#jc-plus")) { JEU.page++; renderCollection(true); return; }
+    var c = e.target.closest(".jc[data-jc]"); if (c && !e.target.closest(".packo")) montreJc(+c.dataset.jc);
+  });
+  function montreJc(id) {
     var el = revEl(); FILE = [];
-    el.innerHTML = '<div class="rv-in"><p class="rv-k">Carte #' + c.n + ' · ×' + ((S.col || {})[c.id] || 0) + '</p><h3>' + esc(RAR[c.r].nom) + '</h3><div class="rv-one">' + carteColHtml(c, 0, true) + '</div><div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
+    el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(TC.carte(id).edition) + '</p><h3>' + esc(TC.carte(id).rarete) + '</h3><div class="rv-one">' + jc(id, { xl: true }) + '</div><div class="rv-a"><button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
     el.hidden = false;
   }
-  /* --- l'ouverture --- */
-  function ouvrePack(type) {
-    var pk = S.pk; if (!pk) return;
-    var gold = type === "g"; if (gold ? !pk.g : !pk.n) return;
-    if (gold) pk.g--; else pk.n--;
-    var tir = [tire(0), tire(0), tire(0), tire(gold ? 2 : 1), tire(gold ? 3 : 2)];
-    tir.sort(function (a, b) { return a.r - b.r; });
-    pk.ouverts = (pk.ouverts || 0) + 1;
-    S.col = S.col || {};
-    var neuves = {}; tir.forEach(function (c, i) { if (!S.col[c.id]) neuves[i] = 1; S.col[c.id] = (S.col[c.id] || 0) + 1; });
-    save(); majPackBtn(); CNT("alt_pack");
+  /* --- ouverture --- */
+  function ouvrePack(type, nb) {
+    var e = JEU.etat; if (!e || !e[type]) return;
+    nb = Math.max(1, Math.min(10, nb || 1, e[type]));
     var el = $("#packo");
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
-    el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">Touche le booster pour l\'ouvrir</p>' +
-      '<button type="button" class="po-pack' + (gold ? " pk-gold" : "") + '" id="po-pack" aria-label="Ouvrir le booster"><img src="/img/tissa.webp" alt="" width="120" height="79"><b>' + (gold ? "BOOSTER DORÉ" : "BOOSTER TISSA") + '</b><i class="po-tear"></i></button>' +
-      '<div class="po-cards" id="po-cards" hidden>' + tir.map(function (c, i) {
-        return '<div class="po-c po-r' + c.r + '" data-i="' + i + '"><div class="po-dos"><img src="/img/tissa.webp" alt="" width="60" height="39"></div><div class="po-face">' + carteColHtml(c, 0) + (neuves[i] ? '<span class="po-new">NOUVEAU</span>' : "") + "</div></div>";
-      }).join("") + "</div>" +
-      '<div class="rv-a" id="po-a" hidden><button type="button" class="btn btn-accent" id="po-all">Tout retourner</button></div></div>';
-    el.hidden = false; document.body.style.overflow = "hidden";
-    var ouvert = false, ret = 0;
-    function retourne(c) {
-      if (!c || c.classList.contains("on")) return;
-      c.classList.add("on"); ret++;
-      var r = +c.className.match(/po-r(\d)/)[1];
-      if (r >= 3) { el.classList.remove("po-flash"); void el.offsetWidth; el.classList.add("po-flash" + (r >= 4 ? " po-leg" : "")); if (navigator.vibrate) try { navigator.vibrate(r >= 4 ? [40, 60, 120] : 50); } catch (x) {} }
-      if (ret === 5) { var a = $("#po-a"); a.innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (((S.pk.n || 0) + (S.pk.g || 0)) ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir un autre booster (' + ((S.pk.n || 0) + (S.pk.g || 0)) + ")</button>" : ""); }
-    }
-    el.onclick = function (e) {
-      if (e.target.closest("#po-pack") && !ouvert) {
-        ouvert = true; var pkb = $("#po-pack"); pkb.classList.add("dechire");
-        setTimeout(function () { pkb.hidden = true; $("#po-cards").hidden = false; $("#po-a").hidden = false; $("#po-k").textContent = "Touche chaque carte pour la retourner"; }, 750);
+    el.className = "packo"; document.body.style.overflow = "hidden";
+    el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
+      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + (type === "dore" ? "BOOSTER DORÉ" : "BOOSTER") + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><div id="po-res"></div><div class="rv-a" id="po-a"></div></div>';
+    el.hidden = false;
+    var req = api5("ouvrir", { type: type, nb: nb }).then(function (d) { JEU.etat = d.etat; majPackBtn(); CNT("alt_pack"); return d; });
+    req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
+    var ouvert = false;
+    el.onclick = function (ev) {
+      if (ev.target.closest("#po-pack") && !ouvert) {
+        ouvert = true; $("#po-pack").classList.add("dechire");
+        Promise.all([req, new Promise(function (ok) { setTimeout(ok, 750); })]).then(function (r) { montreTirage(r[0], el); });
         return;
       }
-      var c = e.target.closest(".po-c"); if (c) { retourne(c); return; }
-      if (e.target.closest("#po-all")) { $$(".po-c", el).forEach(function (x, i) { setTimeout(function () { retourne(x); }, i * 280); }); return; }
-      if (e.target.closest("#po-encore")) { ouvrePack(S.pk.g ? "g" : "n"); return; }
-      if (e.target.closest("#po-fin")) { el.hidden = true; el.className = "packo"; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
+      var c = ev.target.closest(".po-c"); if (c) { retourneC(c, el); return; }
+      if (ev.target.closest("#po-all")) { $$(".po-c:not(.on)", el).forEach(function (x, i) { setTimeout(function () { retourneC(x, el); }, i * (nb > 1 ? 70 : 260)); }); return; }
+      if (ev.target.closest("#po-encore")) { var t = JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, Math.min(10, JEU.etat[t])); return; }
+      if (ev.target.closest("#po-fin")) { el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
     };
   }
-  majPackBtn();
+  function montreTirage(d, el) {
+    var cartes = [].concat.apply([], d.packs).sort(function (a, b) { return a.r - b.r; }), multi = cartes.length > 5;
+    if (multi) cartes.reverse();
+    $("#po-pack").hidden = true;
+    var neuves = cartes.filter(function (x) { return x.neuf; }).length, pts = cartes.filter(function (x) { return x.neuf; }).reduce(function (a, x) { return a + TC.POINTS[x.r]; }, 0);
+    $("#po-k").textContent = multi ? cartes.length + " cartes · touche « Tout retourner »" : "Touche chaque carte pour la retourner";
+    $("#po-res").innerHTML = '<div class="po-cards' + (multi ? " po-multi" : "") + '">' + cartes.map(function (x) {
+      return '<div class="po-c po-r' + x.r + '" data-r="' + x.r + '"><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf }) + "</div></div>";
+    }).join("") + "</div>";
+    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>';
+    el.dataset.reste = cartes.length; el.dataset.resume = neuves + " nouvelle" + (neuves > 1 ? "s" : "") + " carte" + (neuves > 1 ? "s" : "") + " · +" + fmtN(pts) + " points";
+  }
+  function retourneC(c, el) {
+    if (c.classList.contains("on")) return;
+    c.classList.add("on"); var r = +c.dataset.r;
+    if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth"); void el.offsetWidth; el.classList.add(r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (navigator.vibrate) try { navigator.vibrate(r >= 4 ? [40, 60, 140] : 50); } catch (x) {} }
+    var reste = +el.dataset.reste - 1; el.dataset.reste = reste;
+    if (!reste) {
+      var n = nbBoost();
+      $("#po-k").textContent = el.dataset.resume;
+      $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
+    }
+  }
+  if (S.jeuTok) jeuProfil().catch(function () {}); else majPackBtn();
 
   /* --- tournée CV --- */
   var TOUR = { sel: {} };
