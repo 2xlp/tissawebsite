@@ -364,6 +364,8 @@
         <p class="tip" id="cv-ex-note" hidden>Exemple avec une personne imaginaire. Clique sur « Mon CV » pour revenir au tien.</p>
         <div class="cv-prev" id="cv-prev"><div class="skel"></div></div>
         <button class="btn btn-accent btn-wide" id="cv-dl">Télécharger mon CV (PDF)</button>
+        <button class="btn btn-ghost btn-wide" id="cv-share" type="button">🔗 Partager mon CV (lien + QR code)</button>
+        <div class="cvl" id="cv-lien" hidden></div>
       </div>
       </div>
     </div>
@@ -375,6 +377,10 @@
     <div class="vhead">
       <h2>Entreprises autour de toi</h2>
       <p id="r-resume">Remplis ton profil pour lancer la recherche.</p>
+    </div>
+    <div class="nom-k" role="group" aria-label="Je cherche">
+      <button type="button" class="chip" data-nomk="ent" aria-pressed="true">🏢 Une entreprise</button>
+      <button type="button" class="chip" data-nomk="ecole" aria-pressed="false">🎓 Une école / un CFA</button>
     </div>
     <form class="nom-f" id="nom-f" role="search" autocomplete="off">
       <label class="sr" for="nom-q">Chercher une entreprise par son nom</label>
@@ -436,6 +442,7 @@
     <div class="stats" id="s-stats"></div>
     <div class="obj" id="s-obj"></div>
     <div class="s-tools">
+      <button type="button" class="tool" id="s-notif"><i aria-hidden="true">🔔</i><span><b id="s-notif-t">Me prévenir sur mon téléphone</b><small id="s-notif-s">Relances, objectif de la semaine, entretiens</small></span></button>
       <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes, et l'offre Pro t'est offerte</small></span></button>
       <button type="button" class="tool" id="s-sal"><i aria-hidden="true">💶</i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
       <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true">🕷️</i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>

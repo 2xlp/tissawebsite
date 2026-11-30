@@ -1,6 +1,6 @@
 /* TissAlternance : fonctionne hors connexion pour l'interface (profil, CV, lettres, suivi).
    La recherche d'entreprises passe toujours par le réseau. Changer V à chaque mise à jour des fichiers. */
-var V = "ta-v49";
+var V = "ta-v50";
 var SHELL = ["/alternance/", "/alternance/app.css", "/alternance/app.js", "/alternance/cv.js", "/alternance/vendor/jspdf.umd.min.js",
   "/alternance/icon-192.png", "/alternance/fonts/onest-400.ttf", "/alternance/fonts/onest-600.ttf", "/alternance/fonts/onest-700.ttf", "/alternance/fonts/bricolage-700.ttf", "/alternance/fonts/bricolage-800.ttf", "/alternance/fonts/dmserif-400.ttf", "/alternance/fonts/archivoblack-400.ttf", "/fonts/fonts.css", "/fonts/onest-latin-wght-normal.woff2", "/fonts/bricolage-grotesque-latin-opsz-normal.woff2"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
@@ -19,4 +19,18 @@ self.addEventListener("fetch", function (e) {
   // réseau d'abord (jamais d'ancien app.js avec une nouvelle page), cache seulement hors connexion
   e.respondWith(fetch(e.request).then(function (r) { if (r.ok) { var c = r.clone(); caches.open(V).then(function (x) { x.put(e.request, c); }); } return r; })
     .catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+});
+
+/* notifications push (rappels programmés par l'appli, envoyés par tw-alt-push) */
+self.addEventListener("push", function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { t: "TissAlternance", b: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.t || "TissAlternance", { body: d.b || "", icon: "/alternance/icon-192.png", badge: "/alternance/icon-192.png", tag: d.tag || "ta", data: { u: d.u || "/alternance/" } }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var u = (e.notification.data && e.notification.data.u) || "/alternance/";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (l) {
+    for (var i = 0; i < l.length; i++) if (l[i].url.indexOf("/alternance/") >= 0 && "focus" in l[i]) { l[i].navigate(u).catch(function () {}); return l[i].focus(); }
+    return self.clients.openWindow(u);
+  }));
 });

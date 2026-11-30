@@ -14,7 +14,7 @@
   var S = { profil: null, suivi: {}, masques: {}, likes: {}, zone: "ville" };
   try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) S = Object.assign(S, saved); } catch (e) {}
   function store() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-  function save() { S.maj = Date.now(); store(); if (S.compte) { clearTimeout(save.t); save.t = setTimeout(pousse, 2500); } }
+  function save() { S.maj = Date.now(); store(); if (S.compte) { clearTimeout(save.t); save.t = setTimeout(pousse, 2500); } if (S.push && S.push.on) { clearTimeout(save.p); save.p = setTimeout(function () { syncPush(); }, 4000); } }
   var R = { data: null, page: 1, items: [], taille: "tout", loading: false };
   var IA = false, FL = {}, infoP = null;
   function keyOf(x) { return x.siret || x.id || x.siren; }
@@ -225,6 +225,7 @@
 
   /* recherche d'une entreprise par son nom (fonction tw-alt-nom) */
   async function apiNom(body) {
+    if (R.ecole) body.ecole = true;
     var r = await fetch(API.replace("tw-alternance", "tw-alt-nom"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     var d = await r.json().catch(function () { return {}; });
     if (!r.ok) throw new Error(d.error || "Erreur " + r.status);
@@ -236,15 +237,28 @@
     $("#src-chips").hidden = !!R.nom || !FL.lba || K(S.profil) !== "alternance";
     var z = $("[data-zone]"); if (z) z.parentNode.hidden = !!R.nom;
     $("#tip-src").hidden = !!R.nom;
+    $(".r-mode").hidden = !!(R.nom && R.ecole);
+    $$(".filters .chips").forEach(function (c) { if (R.nom && R.ecole) c.hidden = true; else if (!c.querySelector("[data-zone]") || !R.nom) c.hidden = false; });
   }
+  R.ecole = false;
+  $$("[data-nomk]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      R.ecole = b.dataset.nomk === "ecole";
+      $$("[data-nomk]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      $("#nom-q").placeholder = R.ecole ? "🔎 Nom de l'école, « CFA »… (vide = toutes près de toi)" : "🔎 Chercher une entreprise par son nom";
+      if (R.ecole) { modeNom($("#nom-q").value.trim() || " "); R.data = null; search(1); }
+      else if (R.nom) { if ($("#nom-q").value.trim().length >= 2) { modeNom($("#nom-q").value.trim()); R.data = null; search(1); } else { modeNom(""); R.data = null; search(1); } }
+    });
+  });
   $("#nom-f").addEventListener("submit", function (e) {
     e.preventDefault();
     var v = $("#nom-q").value.trim();
+    if (R.ecole && v.length < 2) { modeNom(" "); R.data = null; search(1); return; }
     if (v.length < 2) { toast("Tape au moins 2 lettres du nom"); $("#nom-q").focus(); return; }
     try { $("#nom-q").blur(); } catch (x) {}
     modeNom(v); R.data = null; search(1);
   });
-  $("#nom-back").addEventListener("click", function () { $("#nom-q").value = ""; modeNom(""); R.data = null; search(1); });
+  $("#nom-back").addEventListener("click", function () { $("#nom-q").value = ""; R.ecole = false; $$("[data-nomk]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.nomk === "ent")); }); $("#nom-q").placeholder = "🔎 Chercher une entreprise par son nom"; modeNom(""); R.data = null; search(1); });
 
   async function search(page) {
     var p = S.profil || S.quick; if (!p && !R.nom) { tab("profil"); return; }
@@ -256,13 +270,14 @@
     if (page === 1) { R.items = []; scan(true, p.ville); $("#r-resume").textContent = "Recherche en cours…"; }
     $("#r-more").disabled = true;
     try {
-      var d = R.nom ? await apiNom({ nom: R.nom, ville: p.ville || "", page: page })
+      var d = R.nom ? await apiNom({ nom: R.nom.trim(), ville: p.ville || "", page: page })
         : await api("search", { source: source(), secteur: p.secteur, ville: p.ville, q: p.secteur === "autre" ? p.q : "", zone: S.zone, page: page });
       R.data = d; R.page = d.page;
       var seen = {}; R.items.forEach(function (x) { seen[keyOf(x)] = 1; });
       d.results.forEach(function (x) { if (!seen[keyOf(x)]) R.items.push(x); });
       var nOff = d.results.filter(function (x) { return x.type === "offre"; }).length;
-      $("#r-resume").innerHTML = d.parnom ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> résultat" + (d.total > 1 ? "s" : "") + " pour « " + esc(d.nom) + " »" + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + "." :
+      $("#r-resume").innerHTML = d.ecole ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> école" + (d.total > 1 ? "s" : "") + " et organisme" + (d.total > 1 ? "s" : "") + " de formation" + (d.nom ? " pour « " + esc(d.nom) + " »" : "") + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + ", les plus proches d'abord." :
+        d.parnom ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> résultat" + (d.total > 1 ? "s" : "") + " pour « " + esc(d.nom) + " »" + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + "." :
         d.source === "lba" ? "<b>" + d.total + "</b> entreprise" + (d.total > 1 ? "s" : "") + " qui recrute" + (d.total > 1 ? "nt" : "") + " en alternance" + (nOff ? " (dont <b>" + nOff + "</b> offre" + (nOff > 1 ? "s" : "") + " publiée" + (nOff > 1 ? "s" : "") + ")" : "") + (S.zone === "dep" ? " autour de " : " près de ") + esc(d.commune.nom) + ", les offres d'abord." : "<b>" + d.total.toLocaleString("fr-FR") + "</b> entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + (S.zone === "dep" ? " dans le département " + esc(d.commune.dep) : " à " + esc(d.commune.nom)) + ", classées de la plus proche à la plus loin.";
       $("#r-more").hidden = d.page >= d.pages;
       if (page === 1) {
@@ -333,6 +348,7 @@
       return true;
     });
     items = items.map(function (x, i) { return [R.tri === "km" ? -(x.km == null ? 999 : x.km) : match(x).pct, i, x]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).map(function (a) { return a[2]; });
+    if (R.nom && R.ecole) { $("#r-swipe").hidden = true; $("#r-map").hidden = true; list.hidden = false; renderEcoles(items); if (R.data) $("#r-more").hidden = R.data.page >= R.data.pages; return; }
     if (modeR() === "carte") { renderCarte(items); return; }
     if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
     list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
@@ -340,6 +356,36 @@
       (R.nom ? '<div class="empty"><b>Aucune entreprise trouvée</b>Vérifie l\'orthographe ou tape seulement une partie du nom.</div>' :
       '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>"));
   }
+  /* ---------- écoles / CFA ---------- */
+  function renderEcoles(items) {
+    $("#r-list").innerHTML = items.length ? '<p class="tip">🎓 Vérifie qu\'une école délivre un <b>diplôme reconnu</b> (titre RNCP) avant de t\'inscrire : cherche son nom sur <a href="https://www.francecompetences.fr/recherche_certificationprofessionnelle/" target="_blank" rel="noopener">France compétences ↗</a>.</p>' + items.map(function (x) {
+      var id = keyOf(x);
+      return '<article class="eco" data-eco="' + esc(id) + '"><h3>' + esc(nomCourt(x.nom)) + "</h3>" +
+        (x.adresse ? "<p>" + esc(x.adresse) + "</p>" : "") +
+        '<p class="eco-m">' + esc([x.activite, x.effectif, x.km != null ? (x.km < 1 ? "moins de 1 km" : String(x.km).replace(".", ",") + " km") : ""].filter(Boolean).join(" · ")) + "</p>" +
+        '<div class="eco-c" id="eco-c-' + esc(id) + '"></div>' +
+        '<div class="eco-a"><button type="button" data-ecoc="' + esc(id) + '">📇 Coordonnées</button>' +
+        (x.siren ? '<a href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + encodeURIComponent(x.siren) + '" target="_blank" rel="noopener">Fiche officielle ↗</a>' : "") +
+        '<a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(x.adresse || nomCourt(x.nom)) + '" target="_blank" rel="noopener">Y aller ↗</a></div></article>';
+    }).join("") : '<div class="empty"><b>Aucune école trouvée</b>Essaie avec juste « CFA », le nom du réseau (ex. « Pigier », « CCI ») ou laisse vide pour voir toutes les écoles près de toi.</div>';
+  }
+  $("#r-list").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-ecoc]"); if (!b) return;
+    var x = findItem(b.dataset.ecoc), box = document.getElementById("eco-c-" + b.dataset.ecoc); if (!x || !box) return;
+    b.disabled = true; box.innerHTML = '<i class="live-dot"></i> Je cherche…';
+    try {
+      var c = CT[keyOf(x)];
+      if (!c) {
+        var r = await fetch(API.replace("tw-alternance", "tw-alt-contact"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ siret: x.siret || "", siren: x.siren || "", nom: nomCourt(x.nom), ville: x.ville || "", lat: x.lat, lon: x.lon, osm: await osmContact(x) }) });
+        c = await r.json(); if (!r.ok) throw new Error(c.error || "Erreur"); CT[keyOf(x)] = c;
+      }
+      var l = (c.mails || []).map(function (m) { return '<a href="mailto:' + esc(m) + '">✉️ ' + esc(m) + "</a>"; });
+      if (c.tel) l.push('<a href="tel:' + esc(c.tel.replace(/[^\d+]/g, "")) + '">📞 ' + esc(c.tel) + "</a>");
+      if (c.site) l.push('<a href="' + esc(c.site) + '" target="_blank" rel="noopener">🌐 Site ↗</a>');
+      box.innerHTML = l.length ? l.join(" ") : "Pas de coordonnées trouvées, essaie la fiche officielle.";
+    } catch (er) { box.textContent = er.message; b.disabled = false; }
+  });
+
   /* ---------- carte (Leaflet + OpenStreetMap, chargés seulement à l'ouverture) ---------- */
   var MAP = null, MAPL = null, leafletP = null;
   function leaflet() {
@@ -1256,6 +1302,130 @@
     try { var r = await CV.cvPdf(S.profil, S.cv); if (!isEss()) CV.marque(r.doc); dl(r.doc.output("blob"), cvNom()); toast(r.pages > 1 ? "CV téléchargé (" + r.pages + " pages : raccourcis un peu pour tenir sur 1 page)" : "CV téléchargé"); }
     catch (e) { toast(e.message); } finally { btn.disabled = false; }
   });
+
+  /* ---------- CV en lien + QR code ---------- */
+  var API3 = API.replace("tw-alternance", "tw-alt-push");
+  function api3(action, body) {
+    return fetch(API3 + "?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
+  }
+  var qrP = null;
+  function qrLib() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    return qrP || (qrP = new Promise(function (ok, ko) { var sc = document.createElement("script"); sc.src = "vendor/qrcode.js"; sc.onload = function () { ok(window.qrcode); }; sc.onerror = function () { qrP = null; ko(new Error("QR code indisponible")); }; document.head.appendChild(sc); }));
+  }
+  function b64(file) { return new Promise(function (ok, ko) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.onerror = ko; f.readAsDataURL(file); }); }
+  async function afficheLien() {
+    var L = S.cvLien, box = $("#cv-lien");
+    if (!L) { box.hidden = true; $("#cv-share").textContent = "🔗 Partager mon CV (lien + QR code)"; return; }
+    $("#cv-share").textContent = "🔄 Mettre à jour mon CV en ligne";
+    var qr = "";
+    try { var Q = await qrLib(); var q = Q(0, "M"); q.addData(L.url); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) {}
+    box.innerHTML = '<b>Ton CV est en ligne</b><div class="cvl-qr">' + qr + "</div>" +
+      '<div class="cvl-u"><input readonly value="' + esc(L.url) + '" aria-label="Lien de ton CV"><button type="button" class="btn btn-accent" data-cvl="copier">Copier</button></div>' +
+      '<div class="cvl-a"><button type="button" class="btn btn-ghost" data-cvl="partager">Partager</button><button type="button" class="btn btn-ghost" data-cvl="qr">Télécharger le QR code</button><button type="button" class="linklike" data-cvl="suppr">Retirer le lien</button></div>' +
+      "<small>Mis à jour le " + esc(new Date(L.maj).toLocaleDateString("fr-FR")) + ". Seules les personnes qui ont le lien ou le QR code peuvent voir ton CV. Mets le QR code sur ta lettre, ton profil LinkedIn ou montre-le en salon.</small>";
+    box.hidden = false;
+  }
+  $("#cv-share").addEventListener("click", async function () {
+    var b = this; b.disabled = true; var t0 = b.textContent; b.textContent = "Envoi du CV…";
+    try {
+      var f = await cvFichier();
+      if (!f) { toast("Crée ou importe ton CV d'abord"); return; }
+      var d = await api3("cv_pub", { pdf: await b64(f), nom: S.profil ? ("CV " + (S.profil.prenom || "") + " " + (S.profil.nom || "")).trim() : "CV", ancien: S.cvLien && S.cvLien.id });
+      S.cvLien = { id: d.id, url: d.url, maj: new Date().toISOString() }; save(); await afficheLien();
+      toast(t0.indexOf("Mettre") >= 0 ? "CV en ligne mis à jour" : "Ton CV a son lien ✅");
+    } catch (e) { toast(e.message); } finally { b.disabled = false; if (b.textContent === "Envoi du CV…") b.textContent = t0; }
+  });
+  $("#cv-lien").addEventListener("click", async function (e) {
+    var a = e.target.closest("[data-cvl]"); if (!a || !S.cvLien) return;
+    var L = S.cvLien;
+    if (a.dataset.cvl === "copier") { try { await navigator.clipboard.writeText(L.url); toast("Lien copié"); } catch (x) { $("#cv-lien input").select(); } }
+    if (a.dataset.cvl === "partager") { if (navigator.share) navigator.share({ title: "Mon CV", url: L.url }).catch(function () {}); else { try { await navigator.clipboard.writeText(L.url); toast("Lien copié"); } catch (x) {} } }
+    if (a.dataset.cvl === "qr") {
+      try {
+        var Q = await qrLib(), q = Q(0, "M"); q.addData(L.url); q.make();
+        var n = q.getModuleCount(), k = 12, m = 4, c = document.createElement("canvas"); c.width = c.height = (n + m * 2) * k;
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+        for (var r = 0; r < n; r++) for (var co = 0; co < n; co++) if (q.isDark(r, co)) g.fillRect((co + m) * k, (r + m) * k, k, k);
+        c.toBlob(function (bl) { dl(bl, "qr-code-cv.png"); });
+      } catch (x) { toast(x.message); }
+    }
+    if (a.dataset.cvl === "suppr") {
+      try { await api3("cv_suppr", { id: L.id }); } catch (x) {}
+      S.cvLien = null; save(); afficheLien(); toast("Lien retiré : ton CV n'est plus en ligne");
+    }
+  });
+  afficheLien();
+
+  /* ---------- notifications ---------- */
+  function pushOk() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function urlB64(b) { var p = "=".repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, function (c) { return c.charCodeAt(0); }); }
+  function majNotif() {
+    var on = S.push && S.push.on && pushOk() && Notification.permission === "granted";
+    $("#s-notif-t").textContent = on ? "Notifications activées ✅" : "Me prévenir sur mon téléphone";
+    $("#s-notif-s").textContent = on ? "Touche pour les couper" : "Relances, objectif de la semaine, entretiens";
+  }
+  function a18(t, h, m) { var d = new Date(t); d.setHours(h == null ? 18 : h, m || 0, 0, 0); return d; }
+  function rappels() {
+    var out = [], now = Date.now(), J = 86400000, aRel = 0;
+    Object.keys(S.suivi || {}).forEach(function (id) {
+      var s = S.suivi[id], nom = nomCourt((s.e && s.e.nom) || "l'entreprise");
+      if (s.statut === "envoye" && !s.relanceAuto && s.date) {
+        var q = a18(new Date(s.date).getTime() + RELANCE_J * J);
+        if (q.getTime() > now) out.push({ id: "rel-" + id, quand: q.toISOString(), titre: "Relance " + nom + " 📩", corps: "Ça fait " + RELANCE_J + " jours sans réponse : une relance polie double souvent tes chances.", url: "/alternance/#suivi" });
+        else aRel++;
+      }
+      if (s.statut === "entretien" && s.entLe) {
+        var e = new Date(s.entLe).getTime();
+        var veille = a18(e - J, 19);
+        if (veille.getTime() > now) out.push({ id: "entv-" + id, quand: veille.toISOString(), titre: "Entretien demain avec " + nom + " 💪", corps: "Relis l'offre, prépare 2 questions et fais l'entretien blanc avec Tissa.", url: "/alternance/#suivi" });
+        if (e - 2 * 3600000 > now) out.push({ id: "ent2-" + id, quand: new Date(e - 2 * 3600000).toISOString(), titre: "Entretien dans 2 h avec " + nom, corps: "Prends ton CV, vérifie ton trajet. Tu vas gérer !", url: "/alternance/#suivi" });
+      }
+    });
+    if (aRel) { var dm = a18(now + J); out.push({ id: "relx", quand: dm.toISOString(), titre: aRel + " candidature" + (aRel > 1 ? "s" : "") + " à relancer", corps: "Une relance prend 30 secondes dans TissAlternance.", url: "/alternance/#suivi" }); }
+    // objectif : jeudi 18 h et dimanche 11 h, si pas encore atteint
+    var but = S.objectif || 5, sem = lundi(now), fait = Object.keys(S.suivi || {}).filter(function (id) { var d = S.suivi[id].date; return d && lundi(d) === sem; }).length;
+    if (fait < but) {
+      [[3, 18, 0], [6, 11, 0]].forEach(function (j) { var q = new Date(sem + j[0] * J); q.setHours(j[1], j[2], 0, 0); if (q.getTime() > now) out.push({ id: "obj-" + j[0], quand: q.toISOString(), titre: "🎯 Encore " + (but - fait) + " candidature" + (but - fait > 1 ? "s" : "") + " cette semaine", corps: "Ton objectif : " + but + " par semaine. 5 minutes suffisent avec le swipe.", url: "/alternance/#entreprises" }); });
+    }
+    // relance douce si l'appli n'est pas ouverte pendant 4 jours
+    out.push({ id: "retour", quand: a18(now + 4 * J).toISOString(), titre: "Des nouvelles entreprises t'attendent 👀", corps: "Fais un tour dans TissAlternance : 3 swipes et peut-être ta future boîte.", url: "/alternance/#entreprises" });
+    return out.sort(function (a, b) { return a.quand < b.quand ? -1 : 1; }).slice(0, 40);
+  }
+  async function syncPush() {
+    if (!S.push || !S.push.on || !pushOk()) return;
+    try {
+      var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      await api3("abo", { sub: sub.toJSON(), rappels: rappels() });
+    } catch (e) {}
+  }
+  $("#s-notif").addEventListener("click", async function () {
+    if (!pushOk()) {
+      var ios = /iP(hone|ad|od)/.test(navigator.userAgent);
+      toast(ios ? "Sur iPhone : ajoute d'abord l'appli à ton écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvre-la depuis l'icône." : "Ton navigateur ne gère pas les notifications");
+      return;
+    }
+    var reg = await navigator.serviceWorker.ready;
+    if (S.push && S.push.on && Notification.permission === "granted") {
+      var sub0 = await reg.pushManager.getSubscription();
+      if (sub0) { api3("stop", { endpoint: sub0.endpoint }).catch(function () {}); await sub0.unsubscribe().catch(function () {}); }
+      S.push = { on: false }; save(); majNotif(); toast("Notifications coupées"); return;
+    }
+    try {
+      var perm = await Notification.requestPermission();
+      if (perm !== "granted") { toast("Autorise les notifications dans les réglages de ton navigateur"); return; }
+      var cle = (await api3("cle")).cle;
+      var sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(cle) });
+      await api3("abo", { sub: sub.toJSON(), rappels: rappels() });
+      S.push = { on: true }; store(); majNotif();
+      api3("test", { endpoint: sub.endpoint }).catch(function () {});
+      toast("C'est activé ! Tu vas recevoir une notification d'essai.");
+    } catch (e) { toast("Activation impossible : " + e.message); }
+  });
+  majNotif();
+  if (S.push && S.push.on) setTimeout(syncPush, 3000);
 
   /* fichiers joints aux candidatures */
   async function cvFichier() {

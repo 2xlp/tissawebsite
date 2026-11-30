@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>CV · TissAlternance</title>
+<meta name="theme-color" content="#0F1020">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .cvp{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)}
+  .cvp-c{max-width:440px;width:100%;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px 24px;box-shadow:var(--shadow);text-align:center;display:grid;gap:14px}
+  .cvp-c h1{margin:0;font:800 26px/1.15 var(--display)}
+  .cvp-c p{margin:0;color:var(--muted)}
+  .cvp-ic{font-size:44px}
+  .cvp-f{font-size:13px;color:var(--muted)}
+  .cvp-f a{color:inherit}
+</style>
+</head>
+<body>
+<main class="cvp">
+  <div class="cvp-c" id="cvp">
+    <div class="cvp-ic" aria-hidden="true">📄</div>
+    <h1 id="cvp-t">Chargement du CV…</h1>
+    <p id="cvp-s"></p>
+    <a class="btn btn-accent btn-wide" id="cvp-o" hidden target="_blank" rel="noopener">Ouvrir le CV</a>
+    <a class="btn btn-ghost btn-wide" id="cvp-d" hidden>Télécharger (PDF)</a>
+    <p class="cvp-f">CV partagé avec <a href="/alternance/">TissAlternance</a>, l'appli gratuite pour trouver une alternance.</p>
+  </div>
+</main>
+<script src="cv-page.js" defer></script>
+</body>
+</html>
