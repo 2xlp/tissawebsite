@@ -566,10 +566,11 @@
           <p class="cp-txt">Entre l'adresse de ton compte : on t'envoie un code à 6 chiffres pour choisir un nouveau mot de passe.</p>
           <label>Adresse mail<input id="cp-r-mail" type="email" autocomplete="email" inputmode="email" required></label>
           <button class="btn btn-accent btn-wide" id="cp-r1-go" type="submit">Recevoir le code</button>
+          <p class="cp-small" style="margin:0"><button type="button" class="linklike" id="cp-r-deja">J'ai déjà un code (donné par l'équipe)</button></p>
         </form>
         <form id="cp-r2" class="cp-form" novalidate hidden>
           <p class="cp-txt" id="cp-r2-txt"></p>
-          <label>Code reçu par mail<input id="cp-r-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required></label>
+          <label>Code à 6 chiffres<input id="cp-r-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required></label>
           <label>Nouveau mot de passe <span class="opt">8 caractères minimum</span><input id="cp-r-mdp" type="password" autocomplete="new-password" minlength="8" required></label>
           <button class="btn btn-accent btn-wide" id="cp-r2-go" type="submit">Changer mon mot de passe</button>
         </form>
@@ -632,6 +633,7 @@
   <div class="sheet-in adm-in">
     <div class="sheet-head"><div><p class="sheet-k">Espace admin</p><h3 id="adm-t">Les comptes</h3><p class="sheet-sub" id="adm-stats">Chargement…</p></div><button class="x" data-close-adm aria-label="Fermer">×</button></div>
     <div class="sheet-body">
+      <a class="btn btn-accent btn-wide" href="admin.html" style="margin:0 0 10px">📊 Ouvrir l'espace admin complet (stats, mots de passe…)</a>
       <div class="adm-tabs" role="tablist"><button type="button" data-at2="comptes" aria-pressed="true">Comptes</button><button type="button" data-at2="paiements" aria-pressed="false">Paiements</button><button type="button" data-at2="offres" aria-pressed="false">Offres patrons</button><button type="button" data-at2="ecoles" aria-pressed="false">Écoles</button></div>
       <div id="adm-pay" class="adm-list" hidden></div>
       <div id="adm-off" class="adm-list" hidden></div>

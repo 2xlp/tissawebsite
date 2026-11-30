@@ -1741,6 +1741,23 @@
     vueReset(true);
   });
   $("#cp-r-back").addEventListener("click", function () { vueReset(false); });
+  function resetAvecCode(mail, code) {
+    $("#cp-r-mail").value = mail || $("#cp-r-mail").value;
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test($("#cp-r-mail").value.trim())) { cpErr("Entre d'abord l'adresse de ton compte"); $("#cp-r-mail").focus(); return; }
+    $("#cp-r2-txt").textContent = "Compte : " + $("#cp-r-mail").value.trim() + ". Entre le code que l'équipe TissAlternance t'a donné, puis ton nouveau mot de passe.";
+    $("#cp-r-code").value = code || "";
+    $("#cp-r1").hidden = true; $("#cp-r2").hidden = false; $("#cp-err").hidden = true;
+    (code ? $("#cp-r-mdp") : $("#cp-r-code")).focus();
+  }
+  $("#cp-r-deja").addEventListener("click", function () { resetAvecCode(); });
+  (function () {
+    var m = /^#reset=([A-Za-z0-9_-]+)$/.exec(location.hash || ""); if (!m) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    var t = ""; try { t = decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))); } catch (e) { return; }
+    var i = t.lastIndexOf("|"), mail = t.slice(0, i), code = t.slice(i + 1);
+    if (!/^\d{6}$/.test(code) || mail.indexOf("@") < 1) return;
+    setTimeout(function () { ouvreCompte(); vueReset(true); resetAvecCode(mail, code); }, 700);
+  })();
   $("#cp-r1").addEventListener("submit", async function (e) {
     e.preventDefault(); var b = $("#cp-r1-go"); b.disabled = true; $("#cp-err").hidden = true;
     try {

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · TissAlternance</title>
+<meta name="theme-color" content="#0F1020">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="ad-body">
+<header class="ad-top">
+  <a class="ad-logo" href="./"><img src="/img/tissa.webp" alt="" width="44" height="29">TissAlternance <span>Admin</span></a>
+  <span class="ad-who" id="ad-who"></span>
+</header>
+<nav class="ad-tabs" id="ad-tabs" role="tablist" hidden>
+  <button type="button" data-t="bord" aria-selected="true">📊 Tableau de bord</button>
+  <button type="button" data-t="comptes" aria-selected="false">👤 Comptes</button>
+  <button type="button" data-t="paiements" aria-selected="false">💶 Paiements</button>
+  <button type="button" data-t="ecoles" aria-selected="false">🏫 Écoles</button>
+  <button type="button" data-t="offres" aria-selected="false">📢 Offres patrons</button>
+  <button type="button" data-t="journal" aria-selected="false">📜 Journal</button>
+</nav>
+<main class="ad" id="ad"><p class="ad-sub">Chargement…</p></main>
+<div class="ad-modal" id="ad-modal" hidden><div class="ad-modal-in" role="dialog" aria-modal="true"><button class="x" type="button" data-fermer aria-label="Fermer">×</button><div id="ad-modal-c"></div></div></div>
+<div class="ad-toast" id="ad-toast" role="status"></div>
+<script src="admin.js" defer></script>
+</body>
+</html>
