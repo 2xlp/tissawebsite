@@ -35,7 +35,16 @@ var TC = {
   // un emoji par modèle (même ordre que les modèles de chaque secteur)
   EMOS: [["🚗", "🚙", "🚗", "🚘", "🏎️", "🚘", "🏎️", "🏎️", "🏎️", "🏎️", "🚘", "🚙"], ["🛩️", "✈️", "✈️", "✈️", "✈️", "✈️", "✈️", "🛩️", "🚁", "✈️", "🚀", "🛰️"], ["🚆", "🚊", "🚇", "🚃", "🚂", "🚂", "🚄", "🚄", "🚅", "🚄", "🚈", "🚞"], ["🥪", "🍔", "🥞", "🍕", "🍲", "🍜", "🍣", "🍳", "🥘", "🍲", "🦞", "🍽️"], ["🥖", "🥐", "🍫", "🧁", "🍫", "🥐", "🍩", "🍪", "🍰", "🍓", "👑", "🎂"], ["⌨️", "📱", "💻", "🔌", "📲", "🖥️", "☁️", "🔐", "🤖", "🧠", "🛰️", "⚛️"], ["👖", "👟", "🧥", "🕶️", "👜", "⌚", "🧴", "🤵", "👗", "💍", "👠", "📸"], ["💇", "💨", "🧔", "💅", "💁", "🎨", "💄", "🧖", "💁", "👰", "🧴", "💎"], ["🏠", "🏫", "🏢", "🌉", "🏥", "🚇", "🏟️", "🌊", "🌉", "🌳", "🏙️", "🗼"], ["🔌", "☀️", "🔋", "🌬️", "⚡", "🌋", "💧", "💨", "📡", "🌊", "🏭", "☢️"], ["🩹", "🩺", "💊", "🚑", "🧪", "💉", "🧲", "🏥", "🚁", "🤖", "🏥", "🏅"], ["💶", "💳", "🏧", "🏡", "📈", "🔒", "📊", "🪙", "💹", "💼", "🦄", "🏛️"], ["🧺", "🏪", "🧀", "🛒", "🚗", "🛍️", "✨", "🏬", "🏬", "🏬", "🏢", "👑"], ["📦", "🚲", "🚐", "🏗️", "🚛", "🏭", "🛸", "🤖", "✈️", "🚢", "🌐", "⚓"], ["🥕", "🐝", "🍎", "🚜", "🐄", "🌱", "🌾", "🍇", "🧀", "🏡", "🍷", "🏰"], ["⚽", "👕", "🎾", "🏋️", "🚴", "⛷️", "🏊", "🏟️", "🏆", "🏆", "🥇", "🏅"], ["✏️", "🖼️", "📷", "🎬", "🎙️", "🌐", "🤳", "🪧", "🎞️", "📺", "📢", "🌍"], ["🛏️", "🏢", "🏘️", "🏭", "🏔️", "🏖️", "🏛️", "🌆", "🏚️", "🏙️", "🏰", "🏝️"], ["🏡", "🍺", "🛏️", "🛋️", "🧖", "🍸", "🏔️", "🌴", "🛳️", "🏨", "👑", "🏝️"], ["📑", "✍️", "📕", "🔎", "💡", "🚀", "⚖️", "🤝", "🏛️", "🏢", "🎤", "💰"], ["🔩", "🛠️", "🖨️", "🦾", "🏭", "⚙️", "🗜️", "🌀", "🔥", "🏭", "🔋", "🏭"], ["🧸", "🏫", "🎒", "⛺", "📚", "🔧", "🤝", "🧭", "🏕️", "🎓", "🎓", "🏛️"], ["🚌", "🚕", "🚘", "🚍", "🚐", "🚋", "🚇", "⛴️", "🚡", "🚌", "🛸", "🚄"], ["🎮", "🕹️", "🎮", "👾", "📺", "🐉", "🏆", "🎬", "📺", "🎥", "🎪", "🌴"]],
   // cartes uniques (noms spéciaux)
-  SPECIALES: { 2205121: { metier: "Modo Discord", modele: "Ban hammer", emo: "🛡️", atk: 999, def: 999, pv: 999 } },
+  SPECIALES: {
+    2205121: { metier: "Modo Discord", modele: "Ban hammer", emo: "🛡️", atk: 999, def: 999, pv: 999 },
+    // collection perso de Sai' : uniquement dans son pack du jour, hors classement
+    2197760: { metier: "Fondateur TissaWeb", modele: "Le boss", emo: "👑", atk: 777, def: 777, pv: 777, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
+    2199040: { metier: "Sai'", modele: "Mode légende", emo: "😎", atk: 900, def: 600, pv: 800, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
+    2200320: { metier: "Mécano Air France", modele: "Roissy CDG", emo: "✈️", atk: 520, def: 680, pv: 700, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
+    2201600: { metier: "Pilote de Golf 7 GTI", modele: "Golf 7 GTI", emo: "🏎️", atk: 830, def: 410, pv: 640, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
+    2202880: { metier: "Agent Kisio", modele: "Gare de Dijon", emo: "🚆", atk: 450, def: 750, pv: 720, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
+    2204160: { metier: "Le Staffy", modele: "Gardien de la maison", emo: "🐶", atk: 690, def: 690, pv: 690, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 }
+  },
   NM: 6, NK: 12, NE: 8, NS: 160,
   rar: function (m, e) { return e === 6 ? 5 : Math.min(5, Math.floor((m + e) / 2)); },
   total: function () { return TC.SECTEURS.length * TC.NM * TC.NK * TC.NE * TC.NS; },

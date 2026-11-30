@@ -2210,7 +2210,7 @@
   }
   function jeuProfil() {
     var pr = (S.profil && S.profil.prenom) ? S.profil.prenom + " " + ((S.profil.nom || "").charAt(0) || "") : "";
-    return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; majPackBtn(); setTimeout(connexionJour, 1500); return d.etat; });
+    return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; JEU.perso = d.perso || null; majPackBtn(); setTimeout(connexionJour, 1500); return d.etat; });
   }
   function nbBoost() { var e = JEU.etat; return e ? (JEU.admin ? Math.max(10, e.stock) : e.stock) + e.bonus + e.dore : 0; }
   function majPackBtn() {
@@ -2261,7 +2261,7 @@
   function jc(id, opt) {
     var c = TC.carte(id); if (!c) return "";
     opt = opt || {};
-    return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '" style="--h:' + (c.s * 15 + c.k * 3) % 360 + '">' +
+    return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (c.perso ? " jc-perso" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '" style="--h:' + (c.s * 15 + c.k * 3) % 360 + '">' +
       '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-pv"><small>PV</small>' + c.pv + "</span></div>" +
       '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span><span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>" + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
       '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + (c.cosmique ? '<span class="jc-cnum">' + (opt.cosmo ? "N° " + opt.cosmo + " / 10" : "1 sur 10") + "</span>" : "") + "</div>" +
@@ -2280,6 +2280,7 @@
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
+      (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">👑</span><span class="bp-t"><b>PACK SAI\'</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · +1 toutes les 15 min")) +
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") + "</div>" +
       (JEU.admin ? "" : e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ +1 booster gratuit ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Réserve pleine : 10 boosters prêts</p>') +
@@ -2336,6 +2337,7 @@
       api5("vendre", {}).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(d.vendues ? d.vendues + " double" + (d.vendues > 1 ? "s" : "") + " vendu" + (d.vendues > 1 ? "s" : "") + " · +" + fmtN(d.gain) + " pièces 🪙" : "Aucun double à vendre pour l'instant"); renderCollection(); }).catch(function (er) { toast(er.message); va.disabled = false; });
       return;
     }
+    if (e.target.closest("[data-pk-perso]")) { ouvrePack("dore", 1, function () { return api5("pack_perso"); }, "PACK SAI'"); return; }
     var ach = e.target.closest("[data-acheter]");
     if (ach) { ach.disabled = true; api5("acheter", { type: ach.dataset.acheter }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(ach.dataset.acheter === "dore" ? "🌟 Booster doré acheté !" : "🎴 Booster acheté !"); renderCartes(); }).catch(function (er) { toast(er.message); ach.disabled = false; }); return; }
     var v = e.target.closest("[data-jc-voir]"); if (v) { montreJc(+v.dataset.jcVoir, +v.dataset.cosmo || 0); return; }
@@ -2368,7 +2370,7 @@
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || (type === "dore" ? "BOOSTER DORÉ" : "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.hidden = false;
-    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; majPackBtn(); CNT("alt_pack"); return d; });
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = d.perso; majPackBtn(); CNT("alt_pack"); return d; });
     req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
     el.dataset.type = type;
@@ -2454,11 +2456,11 @@
   var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 10 cartes les plus rares du jeu"] };
   function fxCarte(c, el) {
     return new Promise(function (fini) {
-      var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = FX_T[r], parts = "";
+      var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = k.perso ? ["COLLECTION SAI'", "Une carte rien qu'à toi"] : FX_T[r], parts = "";
       for (var i = 0; i < (r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
       var fx = document.createElement("div"); fx.className = "fx fx-r" + r; fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
       fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
-        '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + " · +" + fmtN(k.points) + ' points</small></p><p class="fx-go">Touche pour continuer</p></div>';
+        '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
       if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 50, 60, 50, 300] : r >= 5 ? [50, 60, 200] : [40, 60, 140]); } catch (x) {}
       var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, r >= 6 ? 1600 : 1000);
