@@ -1071,7 +1071,7 @@
   function majPass() {
     var b = $("#pass-btn"); if (!b) return;
     b.hidden = !FL.pay;
-    if (FL.pay) { $("#free").hidden = true; var t = tier(); b.textContent = S.pass && S.pass.admin ? "Admin ✓" : S.pass && S.pass.invite ? "Accès offert ✓" : t === "pro" ? "Offre Pro ✓" : t === "essentiel" ? "Offre Essentiel ✓" : "Voir les offres"; b.classList.toggle("on", !!t); }
+    if (FL.pay) { $("#free").hidden = true; var t = tier(); b.textContent = S.pass && S.pass.admin ? "Admin ✓" : S.pass && S.pass.promo ? "Offert par ton école ✓" : S.pass && S.pass.invite ? "Accès offert ✓" : t === "pro" ? "Offre Pro ✓" : t === "essentiel" ? "Offre Essentiel ✓" : "Voir les offres"; b.classList.toggle("on", !!t); }
     if (galFait) galerie();
     if (cur) majAuto();
     majOutils();
@@ -1810,8 +1810,9 @@
   }
   $$("[data-at2]").forEach(function (b) { b.addEventListener("click", function () {
     $$("[data-at2]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-    var t = b.dataset.at2, p = t === "paiements"; $("#adm-pay").hidden = !p; $("#adm-off").hidden = t !== "offres"; $("#adm-cpt").hidden = t !== "comptes";
-    $("#adm-t").textContent = p ? "Les paiements" : t === "offres" ? "Les offres des patrons" : "Les comptes";
+    var t = b.dataset.at2, p = t === "paiements"; $("#adm-pay").hidden = !p; $("#adm-off").hidden = t !== "offres"; $("#adm-eco").hidden = t !== "ecoles"; $("#adm-cpt").hidden = t !== "comptes";
+    $("#adm-t").textContent = p ? "Les paiements" : t === "offres" ? "Les offres des patrons" : t === "ecoles" ? "Les écoles" : "Les comptes";
+    if (t === "ecoles") ecoCharge();
     if (p) payCharge();
     if (t === "offres") offCharge();
   }); });
@@ -1983,6 +1984,42 @@
     try { await api4("admin_offre", { cjeton: S.compte.cj, id: b.dataset.ao, statut: b.dataset.st }); offresDep = {}; offCharge(); } catch (er) { toast(er.message); b.disabled = false; }
   });
 
+  // admin : écoles (demandes d'essai, packs, liens prof)
+  var PKN = { essai: "Essai 30 j", classe: "Pack Classe", ecole: "Pack École", reseau: "Pack Réseau" };
+  async function ecoCharge() {
+    var box = $("#adm-eco"); box.innerHTML = '<p class="obj-t">Chargement…</p>';
+    try {
+      var d = await api4("admin_ecoles", { cjeton: S.compte.cj });
+      var dem = (d.demandes || []).filter(function (x) { return x.statut === "nouvelle"; });
+      var pr = (d.promos || []).filter(function (x) { return x.prof_code || x.pack; });
+      var lib = (d.promos || []).filter(function (x) { return !x.prof_code && !x.pack; });
+      box.innerHTML = '<p class="chk-g">Demandes d\'essai (' + dem.length + ")</p>" + (dem.length ? dem.map(function (x) {
+        return '<div class="ao"><b>' + esc(x.ecole) + (x.ville ? " · " + esc(x.ville) : "") + "</b><span>" + esc(x.contact) + " · " + esc(x.email) + (x.tel ? " · " + esc(x.tel) : "") + "</span><span>" + esc([x.formation, x.nb_eleves ? x.nb_eleves + " élèves" : "", PKN[x.pack] || x.pack].filter(Boolean).join(" · ")) + "</span>" + (x.message ? "<span>« " + esc(x.message) + " »</span>" : "") +
+          '<div class="ao-a"><button type="button" data-eco-go="' + esc(x.id) + '" data-nom="' + esc(((x.formation || "Classe") + " · " + x.ecole).slice(0, 60)) + '" data-ecole="' + esc(x.ecole) + '" data-mail="' + esc(x.email) + '">🚀 Créer la classe + essai 30 j</button></div></div>';
+      }).join("") : '<p class="obj-t">Aucune nouvelle demande. La page : tissaweb.fr/alternance/ecoles.html</p>') +
+        '<p class="chk-g">Classes avec un pack</p>' + (pr.length ? pr.map(function (x) {
+          var lien = "https://tissaweb.fr/alternance/prof.html#" + x.prof_code;
+          return '<div class="ao"><b>' + esc(x.nom) + "</b><span>" + (x.actif ? "✅ " + esc(PKN[x.pack] || x.pack) + " jusqu'au " + esc(new Date(x.pack_fin).toLocaleDateString("fr-FR")) : "⛔ Pas de pack actif") + " · " + x.membres + " élève" + (x.membres > 1 ? "s" : "") + "</span>" +
+            "<span>Code élèves : <b>" + esc(x.code) + "</b>" + (x.prof_email ? " · prof : " + esc(x.prof_email) : "") + "</span>" + (x.prof_code ? '<span>Lien prof : <a href="' + esc(lien) + '" target="_blank" rel="noopener">' + esc(lien) + "</a></span>" : "") +
+            '<div class="ao-a">' + ["essai", "classe", "ecole"].map(function (k) { return '<button type="button" data-eco-pk="' + k + '" data-code="' + esc(x.code) + '">' + (k === "essai" ? "Essai 30 j" : PKN[k] + " 1 an") + "</button>"; }).join("") + '<button type="button" data-eco-pk="aucun" data-code="' + esc(x.code) + '">Couper</button>' + (x.prof_code ? '<button type="button" data-eco-copy="' + esc(x.code) + "|" + esc(lien) + "|" + esc(x.nom) + '">📋 Copier le mail à envoyer</button>' : "") + "</div></div>";
+        }).join("") : '<p class="obj-t">Aucune classe avec un pack.</p>') +
+        (lib.length ? '<p class="chk-g">Promos créées par des élèves (sans pack)</p>' + lib.slice(0, 30).map(function (x) { return '<div class="ao"><span><b>' + esc(x.nom) + "</b> · code " + esc(x.code) + " · " + x.membres + ' élève(s)</span><div class="ao-a"><button type="button" data-eco-pk="essai" data-code="' + esc(x.code) + '">Offrir l\'essai 30 j</button></div></div>'; }).join("") : "");
+    } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + "</div>"; }
+  }
+  function mailProf(code, lien, nom) {
+    return "Bonjour,\n\nVotre accès TissAlternance pour « " + nom + " » est prêt.\n\n1. Code à donner à vos élèves : " + code + "\nDans l'appli (https://tissaweb.fr/alternance/) : onglet Suivi → « Ma promo » → Rejoindre. L'offre Pro est activée automatiquement pour eux.\n\n2. Votre tableau de bord (lien personnel, à ne pas partager) :\n" + lien + "\nVous y voyez qui a trouvé, qui est en entretien et qui a besoin d'un coup de pouce, avec un export Excel.\n\nLa présentation en vidéo : https://tissaweb.fr/alternance/presentation.html\n\nBonne journée,";
+  }
+  $("#adm-eco").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-eco-go],[data-eco-no],[data-eco-pk],[data-eco-copy]"); if (!b) return;
+    if (b.dataset.ecoCopy) { var c = b.dataset.ecoCopy.split("|"); try { await navigator.clipboard.writeText(mailProf(c[0], c[1], c[2])); toast("Mail copié : colle-le dans un mail au prof"); } catch (x) { toast("Copie impossible"); } return; }
+    b.disabled = true;
+    try {
+      if (b.dataset.ecoGo) { var r = await api4("admin_pack", { cjeton: S.compte.cj, nom: b.dataset.nom, ecole: b.dataset.ecole, pack: "essai", demande: b.dataset.ecoGo, prof_email: b.dataset.mail }); try { await navigator.clipboard.writeText(mailProf(r.promo.code, r.lien_prof, r.promo.nom)); toast("Classe créée ✓ Mail pour le prof copié"); } catch (x) { toast("Classe créée ✓ Code " + r.promo.code); } }
+      else { await api4("admin_pack", { cjeton: S.compte.cj, promo: b.dataset.code, pack: b.dataset.ecoPk, jours: 365 }); toast(b.dataset.ecoPk === "aucun" ? "Pack coupé" : "Pack activé ✓"); }
+      ecoCharge();
+    } catch (er) { toast(er.message); b.disabled = false; }
+  });
+
   /* --- fenêtres simples --- */
   function ouvre(id) { $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
   function ferme(id) { $("#" + id).hidden = true; document.body.style.overflow = ""; }
@@ -2091,11 +2128,12 @@
     }
     b.innerHTML = '<p class="obj-t">Chargement…</p>';
     try {
-      var d = await api4("promo", { membre: S.promo.membre });
+      var d = await api4("promo", { membre: S.promo.membre }); passPromo(d);
       var m = d.membres.slice().sort(function (a, c) { return (c.stats.ok - a.stats.ok) || (c.stats.cand - a.stats.cand); });
       var trouve = m.filter(function (x) { return x.stats.ok; }).length;
       PISTES = d.pistes || [];
       b.innerHTML = '<div class="pr-code"><small>Code de la promo</small><b>' + esc(S.promo.code) + '</b><button type="button" class="btn btn-accent" data-prshare style="margin-top:8px">Inviter ma classe</button></div>' +
+        (d.promo && d.promo.pack ? '<p class="tip">🏫 Ton école offre l\'<b>offre Pro</b> à toute la promo' + (d.promo.pack_fin ? " jusqu'au " + esc(new Date(d.promo.pack_fin).toLocaleDateString("fr-FR")) : "") + ".</p>" : "") +
         '<p class="obj-t"><b>' + m.length + "</b> dans la promo · <b>" + trouve + "</b> " + (trouve > 1 ? "ont" : "a") + " trouvé · <b>" + m.reduce(function (t, x) { return t + (x.stats.cand || 0); }, 0) + "</b> candidatures en tout</p>" +
         '<p class="chk-g">Classement</p>' + m.map(function (x, i) {
           return '<div class="pr-m' + (x.moi ? " moi" : "") + '"><span class="pr-r">' + (x.stats.ok ? "🏆" : "#" + (i + 1)) + "</span><b>" + esc(x.prenom) + (x.moi ? " (toi)" : "") + " " + (NIV[x.stats.niv || 0] || NIV[0])[2] + "</b><small>📨 " + (x.stats.cand || 0) + " · 🎤 " + (x.stats.ent || 0) + "</small></div>";
@@ -2107,6 +2145,15 @@
         '<button type="button" class="linklike" data-prquit>Quitter la promo</button>';
     } catch (e) { b.innerHTML = '<div class="empty">' + esc(e.message) + "</div>"; if (e.status === 404) { S.promo = null; save(); majPromo(); } }
   }
+  function passPromo(d) {
+    if (d && d.pass && d.pass.v) {
+      if (S.pass && !S.pass.promo && tier() === "pro") return;
+      var neuf = !(S.pass && S.pass.promo);
+      S.pass = { tier: "pro", email: "", v: d.pass.v, promo: true, fin: d.pass.fin }; store(); majPass();
+      if (neuf) toast("🏫 Ton école t'offre l'offre Pro !");
+    } else if (d && S.pass && S.pass.promo) { delete S.pass; store(); majPass(); }
+  }
+  if (S.promo) setTimeout(function () { api4("promo", { membre: S.promo.membre }).then(passPromo).catch(function () {}); }, 2500);
   $("#s-promo").addEventListener("click", function () { renderPromo(); ouvre("promo"); });
   $("#promo-b").addEventListener("submit", async function (e) {
     e.preventDefault(); var f = e.target, t = f.dataset.pr, btn = f.querySelector("button"); btn.disabled = true;
@@ -2128,6 +2175,7 @@
     if (e.target.closest("[data-prquit]")) {
       if (!confirm("Quitter la promo « " + S.promo.nom + " » ?")) return;
       api4("promo_quitter", { membre: S.promo.membre }).catch(function () {});
+      if (S.pass && S.pass.promo) { delete S.pass; majPass(); }
       S.promo = null; save(); majPromo(); renderPromo();
     }
   });

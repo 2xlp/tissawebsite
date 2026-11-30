@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Tableau de bord de la classe · TissAlternance</title>
+<meta name="theme-color" content="#0F1020">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .pf{max-width:1000px;margin:0 auto;padding:22px 18px 60px}
+  .pf-top{display:flex;align-items:center;gap:10px;font:700 17px var(--display);color:var(--ink);text-decoration:none}
+  .pf-top img{width:48px;height:auto}
+  .pf h1{font:800 clamp(26px,5vw,38px)/1.1 var(--display);margin:16px 0 4px}
+  .pf .sub{color:var(--muted);margin:0 0 16px}
+  .pf-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
+  @media(max-width:640px){.pf-k{grid-template-columns:repeat(2,1fr)}}
+  .pf-k div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;box-shadow:var(--shadow)}
+  .pf-k b{display:block;font:800 30px/1 var(--display)}
+  .pf-k span{font-size:13px;color:var(--muted)}
+  .pf-k .k-ok b{color:var(--accent)} .pf-k .k-al b{color:var(--warn)}
+  .pf-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+  .pf-bar input{flex:1;min-width:180px}
+  .pf table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14.5px}
+  .pf th,.pf td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  .pf th{font:700 12.5px var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface);cursor:pointer;white-space:nowrap}
+  .pf td.n{text-align:center}
+  .pf .st{display:inline-block;padding:3px 9px;border-radius:99px;font:700 12px var(--body);white-space:nowrap}
+  .st-ok{background:#DDF5EE;color:#0B7A62} .st-ent{background:#ECE8FF;color:#5B47FB} .st-act{background:#EEF2F1;color:#46504D} .st-al{background:#FCEFD9;color:#9A5B00} .st-0{background:#FBE3E3;color:#A3262A}
+  .pf-code{background:var(--accent-soft);border-radius:14px;padding:12px 14px;margin:0 0 16px;font-size:14.5px}
+  .pf-code b{font:800 20px var(--display);letter-spacing:.1em}
+  .pf h2{font:800 22px var(--display);margin:26px 0 10px}
+  .pf-p{display:grid;gap:8px}
+  .pf-p div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+  .pf-p small{color:var(--muted)}
+  .pf .empty{margin-top:10px}
+  .pf-w{overflow-x:auto}
+</style>
+</head>
+<body>
+<main class="pf">
+  <a class="pf-top" href="./"><img src="/img/tissa.webp" alt="" width="48" height="32">TissAlternance · espace équipe pédagogique</a>
+  <div id="pf"><p class="sub" style="margin-top:20px">Chargement…</p></div>
+</main>
+<script src="prof.js" defer></script>
+</body>
+</html>
