@@ -2062,8 +2062,11 @@
   });
 
   /* --- fenêtres simples --- */
-  function ouvre(id) { $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
-  function ferme(id) { $("#" + id).hidden = true; document.body.style.overflow = ""; }
+  var TC_Y = 0;
+  function ouvre(id) { if (id === "cartes" && !document.documentElement.classList.contains("tc-on")) { TC_Y = scrollY; document.documentElement.classList.add("tc-on"); }
+    $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
+  function ferme(id) { $("#" + id).hidden = true; document.body.style.overflow = "";
+    if (id === "cartes" && document.documentElement.classList.contains("tc-on")) { document.documentElement.classList.remove("tc-on"); scrollTo(0, TC_Y); } }
   $$("[data-x-close]").forEach(function (b) { b.addEventListener("click", function () { ferme(b.dataset.xClose); }); });
 
   /* --- Tissa qui grandit --- */

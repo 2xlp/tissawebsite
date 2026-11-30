@@ -1531,3 +1531,9 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .pal-i{display:grid;grid-template-columns:24px 1fr;gap:4px 10px;align-items:center} .pal-i span{grid-row:1/3;font-size:18px} .pal-i small{font-size:12.5px;color:#c7d2fe} .pal-i small b{color:#ffd23f}
 .pal-i i{height:6px;border-radius:99px;background:linear-gradient(90deg,#f5b400 var(--p),rgba(255,255,255,.1) var(--p))}
 .df-e{background:rgba(245,180,0,.25)!important}
+
+/* page cartes : rien derrière ne bouge */
+html.tc-on,html.tc-on body{overflow:hidden;height:100%;overscroll-behavior:none}
+html.tc-on body>header.top,html.tc-on body>.hero,html.tc-on body>.eco-band,html.tc-on body>#app,html.tc-on body>footer.foot{display:none!important}
+html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet-in,.packo{overscroll-behavior:contain}
