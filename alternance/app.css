@@ -880,3 +880,16 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .cvl-u input{flex:1;min-width:0;font-size:14px}
 .cvl-a{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .cvl small{color:var(--muted);font-size:12.5px}
+
+/* démarches */
+.chk-g{font:700 13px var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:6px 0 -4px}
+.chk-i{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.chk-i input{width:22px;height:22px;min-height:0;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+.chk-i b{display:block;font-size:15px}
+.chk-i small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.4}
+.chk-i small a{color:var(--accent)}
+.chk-i.chk-ok b{text-decoration:line-through;color:var(--muted)}
+.chk-p{height:10px;border-radius:99px;background:#E6ECEA;overflow:hidden}
+.chk-p i{display:block;height:100%;background:var(--grad,var(--accent))}
+/* notes perso */
+.note-c{width:100%;margin-top:8px;min-height:44px;font-size:14px;resize:vertical}

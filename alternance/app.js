@@ -344,6 +344,7 @@
     if (modeR() === "fav") { renderFav(); return; }
     var items = R.items.filter(function (x) {
       if (S.masques[keyOf(x)]) return false;
+      if (S.cachePost && S.suivi[keyOf(x)]) return false;
       if (R.data && R.data.source === "lba" && (S.source === "offre" || S.source === "recrute") && x.type !== S.source) return false;
       if (R.taille === "petit") return !x.groupe;
       if (R.taille === "groupe") return x.groupe;
@@ -358,6 +359,9 @@
       (R.nom ? '<div class="empty"><b>Aucune entreprise trouvée</b>Vérifie l\'orthographe ou tape seulement une partie du nom.</div>' :
       '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » ou « Partout en France » pour élargir." : S.zone === "dep" ? "Essaie « Partout en France » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>"));
   }
+  $("#f-postule").setAttribute("aria-pressed", String(!!S.cachePost));
+  $("#f-postule").addEventListener("click", function () { S.cachePost = !S.cachePost; save(); this.setAttribute("aria-pressed", String(S.cachePost)); renderList(); });
+
   /* ---------- écoles / CFA ---------- */
   function renderEcoles(items) {
     $("#r-list").innerHTML = items.length ? '<p class="tip">🎓 Vérifie qu\'une école délivre un <b>diplôme reconnu</b> (titre RNCP) avant de t\'inscrire : cherche son nom sur <a href="https://www.francecompetences.fr/recherche_certificationprofessionnelle/" target="_blank" rel="noopener">France compétences ↗</a>.</p>' + items.map(function (x) {
@@ -779,6 +783,30 @@
       "", p.prenom + " " + p.nom,
     ].join("\n");
   }
+  function texteAppel(p, x) {
+    var n = nomCourt(x.nom), ct = unCt(p);
+    return [
+      "📞 AU TÉLÉPHONE",
+      "",
+      "« Bonjour, je m'appelle " + p.prenom + " " + p.nom + ". Je vous appelle car je recherche " + ct + " comme " + p.metier + (p.debut ? " à partir de " + p.debut : "") + ".",
+      (p.formation ? "Je suis en " + p.formation + ecoleTxt(p) + ". " : "") + "Est-ce que je pourrais parler à la personne qui s'occupe du recrutement, ou au responsable ? »",
+      "",
+      "Si on te passe la bonne personne :",
+      "« " + n + " m'intéresse beaucoup" + (x.activite ? " pour son activité (" + low1(x.activite) + ")" : "") + ". Est-ce que vous prenez " + (K(p) === "alternance" ? "des alternants" : "du monde") + " en ce moment, ou prévoyez-vous d'en prendre ? Je peux vous envoyer mon CV aujourd'hui : à quelle adresse ? »",
+      "",
+      "Si on te dit « pas pour l'instant » :",
+      "« Je comprends. Est-ce que je peux quand même vous laisser mon CV, au cas où une place se libère ? »",
+      "",
+      "✅ Note le nom de la personne et l'adresse mail, puis envoie ta candidature dans l'heure en rappelant votre appel.",
+      "",
+      "🚶 EN VISITE (avec 2-3 CV imprimés)",
+      "",
+      "Passe en dehors des heures de rush (souvent entre 10 h et 11 h 30 ou entre 14 h et 16 h).",
+      "« Bonjour, je suis " + p.prenom + ", je recherche " + ct + " comme " + p.metier + ". Est-ce que je pourrais laisser mon CV au responsable, ou le rencontrer quelques minutes ? »",
+      "",
+      "Souris, tiens-toi droit, et demande le prénom du responsable et le meilleur moment pour le rappeler.",
+    ].join("\n");
+  }
   function texteRelance(p, x, s, auto) {
     var n = nomCourt(x.nom);
     return [ouverture(x), "",
@@ -808,6 +836,7 @@
       (x.siren ? '<a href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + encodeURIComponent(x.siren) + '" target="_blank" rel="noopener">Fiche officielle ↗</a>' : "") +
       (x.apply && x.apply.url ? '<a href="' + esc(x.apply.url) + '" target="_blank" rel="noopener">' + (x.type === "offre" ? "Voir l'offre ↗" : "Sa page La bonne alternance ↗") + "</a>" : "") +
       (x.apply && x.apply.phone ? '<a href="tel:' + esc(x.apply.phone.replace(/[^\d+]/g, "")) + '">Appeler ' + esc(x.apply.phone) + "</a>" : "");
+    if (navigator.share) $("#sh-links").insertAdjacentHTML("beforeend", '<a href="#" data-partage>Partager à un ami ↗</a>');
     chargeContact(x);
     $("#sh-done").textContent = s ? "Enregistrer" : "J'ai envoyé ma candidature moi-même";
     $("#sheet").hidden = false; document.body.style.overflow = "hidden";
@@ -860,6 +889,10 @@
       CT[id] = d; aff(d);
     } catch (e) { if (cur === x) box.innerHTML = ""; }
   }
+  $("#sh-links").addEventListener("click", function (e) {
+    var a = e.target.closest("[data-partage]"); if (!a || !cur) return; e.preventDefault();
+    navigator.share({ title: nomCourt(cur.nom), text: nomCourt(cur.nom) + (cur.adresse ? " – " + cur.adresse : "") + "\nTrouvée avec TissAlternance, l'appli pour trouver une alternance :", url: "https://tissaweb.fr/alternance/" }).catch(function () {});
+  });
   $("#sh-contact").addEventListener("click", function (e) {
     var b = e.target.closest("[data-ctm]"); if (!b) return;
     $("#sh-to").value = b.dataset.ctm; $("#sh-to").dispatchEvent(new Event("input", { bubbles: true }));
@@ -875,7 +908,10 @@
     curDoc = doc;
     $$("[data-doc]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.doc === doc)); });
     var p = S.profil, x = cur, id = keyOf(x), s = S.suivi[id] || {};
-    $("#sh-kind").textContent = doc === "relance" ? "Relance" : doc === "lettre" ? "Lettre de motivation" : "Candidature par mail";
+    $("#sh-kind").textContent = doc === "relance" ? "Relance" : doc === "lettre" ? "Lettre de motivation" : doc === "appel" ? "Appel ou visite" : "Candidature par mail";
+    $$(".sheet-actions, #sh-done, #sh-pj").forEach(function (el) { el.hidden = doc === "appel"; });
+    if (doc === "appel") { $("#sh-auto").hidden = true; $("#sh-objet").closest("label").hidden = true; $("#sh-texte").value = texteAppel(p, x); $("#sh-gen").innerHTML = "Ton script pour appeler <b>" + esc(nomCourt(x.nom)) + "</b> ou passer le voir. Garde-le sous les yeux."; return; }
+    $("#sh-objet").closest("label").hidden = false;
     $("#sh-objet").value = objet(p, doc, x);
     var saved = s.textes && s.textes[doc];
     if (saved) { $("#sh-texte").value = saved; $("#sh-gen").innerHTML = "Ton texte enregistré."; majMail(); return; }
@@ -1089,7 +1125,7 @@
   function majAuto() {
     var m = modeAuto(), box = $("#sh-auto"), lba = cur && cur.apply && cur.apply.recipient_id && FL.postuler;
     var besoinGmail = !lba && FL.gmail && !gmailOk() && !FL.envoi;
-    box.hidden = !m && !((FL.envoi || FL.gmail) && cur && !lba);
+    box.hidden = curDoc === "appel" || (!m && !((FL.envoi || FL.gmail) && cur && !lba));
     $("#sh-auto-go").hidden = !m;
     $("#sh-gmail").hidden = !besoinGmail;
     $("#sh-auto-rel").hidden = m !== "mail";
@@ -1456,6 +1492,7 @@
     return '<p class="who">' + info + (aRelancer(s) ? ' · <b style="color:var(--warn)">à relancer</b>' : "") + "</p>" +
       '<div class="card-act">' + (aRelancer(s) ? '<button class="btn btn-accent" data-relance="' + esc(id) + '">Relancer</button>' : '<button class="btn btn-ghost" data-voir="' + esc(id) + '">Voir</button>') +
       '<select class="status" style="flex:1" aria-label="Statut de la candidature" data-statut="' + esc(id) + '">' + opts + "</select></div>" +
+      '<textarea class="note-c" rows="1" data-note="' + esc(id) + '" placeholder="📝 Mes notes (nom du contact, ce qu\'on m\'a dit…)" aria-label="Mes notes">' + esc(s.note || "") + "</textarea>" +
       (s.statut === "entretien" ? '<div class="ent-cal"><label>📅 Date de l\'entretien <input type="datetime-local" data-entdate="' + esc(id) + '" value="' + esc(s.entLe || "") + '"></label>' + (s.entLe ? '<button type="button" class="btn btn-ghost" data-ics="' + esc(id) + '">Ajouter à mon agenda</button>' : "") + "</div>" : "");
   }
   /* ---------- objectif de la semaine ---------- */
@@ -1519,6 +1556,10 @@
     toast("Ouvre le fichier pour l'ajouter à ton agenda (rappel la veille et 2 h avant)");
   }
   $("#s-list").addEventListener("click", function (e) { var b = e.target.closest("[data-ics]"); if (b) ics(b.dataset.ics); });
+  $("#s-list").addEventListener("input", function (e) {
+    var n = e.target.closest("[data-note]"); if (!n || !S.suivi[n.dataset.note]) return;
+    S.suivi[n.dataset.note].note = n.value.slice(0, 1000); save();
+  });
   $("#s-list").addEventListener("change", function (e) {
     var dt = e.target.closest("[data-entdate]"); if (dt) { S.suivi[dt.dataset.entdate].entLe = dt.value; save(); renderSuivi(); return; }
     var sel = e.target.closest("[data-statut]"); if (!sel) return;
@@ -1862,6 +1903,51 @@
       '</p><div class="sal-bars">' + [1, 2, 3].map(function (a) { var v = GRILLE[t][a - 1]; return '<span class="' + (a === an ? "on" : "") + '"><i style="height:' + v + '%"></i><em>' + a + "e année<br><b>" + eur(SMIC * v / 100) + "</b></em></span>"; }).join("") + "</div>" +
       '<p class="sal-note">C\'est le <b>minimum légal</b> en contrat d\'apprentissage (Smic du ' + SMIC_LE + "). L'entreprise peut payer plus, et ta convention collective peut prévoir mieux. Ton salaire d'apprenti n'est pas imposable jusqu'au Smic annuel. Le net dépend des cotisations.</p>";
   }
+  /* ---------- mes démarches ---------- */
+  var CHK = [
+    ["Trouver mon entreprise", [
+      ["cv", "Avoir un CV à jour", "Onglet CV : un modèle propre et une photo souriante."],
+      ["cand", "Envoyer au moins 20 candidatures", "Plus tu en envoies, plus tu as de réponses. Relance après 7 jours."],
+      ["appel", "Appeler ou passer voir 5 entreprises", "Ouvre une entreprise → « 📞 Appel / visite » pour ton script."],
+      ["entretien", "Préparer mes entretiens", "Entretien blanc avec Tissa + kit entretien dans l'onglet Suivi."],
+    ]],
+    ["Signer mon contrat", [
+      ["ecole", "Confirmer mon inscription à l'école / CFA", "Demande-lui le calendrier de l'alternance (rythme école / entreprise) pour le donner à l'entreprise."],
+      ["cerfa", "Signer le contrat d'apprentissage (CERFA)", "L'entreprise et l'école s'en occupent souvent : demande où ça en est et relis ton salaire et tes dates."],
+      ["tuteur", "Connaître mon maître d'apprentissage", "Note son nom, son téléphone et ton planning des premières semaines."],
+    ]],
+    ["Les aides à demander", [
+      ["mobili", "Aide au loyer Mobili-Jeune (Action Logement)", "Pour les alternants de moins de 30 ans dans une entreprise privée non agricole, sous conditions de salaire : <a href=\"https://www.service-public.gouv.fr/particuliers/vosdroits/F33173\" target=\"_blank\" rel=\"noopener\">tester mon droit ↗</a>"],
+      ["apl", "APL de la CAF si je loue un logement", "Cumulable avec Mobili-Jeune : <a href=\"https://www.caf.fr/\" target=\"_blank\" rel=\"noopener\">faire la demande ↗</a>"],
+      ["visale", "Garantie Visale pour la caution", "Gratuite, elle remplace un garant pour louer : <a href=\"https://www.visale.fr/\" target=\"_blank\" rel=\"noopener\">visale.fr ↗</a>"],
+      ["permis", "Chercher une aide pour le permis", "L'aide nationale de 500 € pour les apprentis n'existe plus depuis 2026, mais ta région, ta ville ou ton CFA en ont parfois une : <a href=\"https://www.info.gouv.fr/actualite/1jeune-1permis-le-service-pour-tout-savoir-sur-les-aides-au-permis-de-conduire\" target=\"_blank\" rel=\"noopener\">1jeune1permis ↗</a>"],
+      ["carte", "Ma carte d'étudiant des métiers", "Ton CFA te la donne : réductions comme les étudiants (cinéma, transports, resto…)."],
+    ]],
+    ["Le premier jour", [
+      ["medic", "Visite médicale", "L'entreprise doit l'organiser : demande quand elle est prévue."],
+      ["banque", "Donner mon RIB et ma carte Vitale", "Pour être payé à la fin du mois."],
+      ["trajet", "Tester mon trajet avant le jour J", "Pour ne pas être en retard le premier matin."],
+    ]],
+  ];
+  function renderChk() {
+    S.chk = S.chk || {};
+    var tous = [].concat.apply([], CHK.map(function (g) { return g[1]; })), fait = tous.filter(function (i) { return S.chk[i[0]]; }).length;
+    $("#chk-b").innerHTML = '<div class="chk-p" role="progressbar" aria-valuemin="0" aria-valuemax="' + tous.length + '" aria-valuenow="' + fait + '"><i style="width:' + Math.round(fait / tous.length * 100) + '%"></i></div><p class="obj-t"><b>' + fait + " / " + tous.length + "</b> étapes faites</p>" +
+      CHK.map(function (g) {
+        return '<p class="chk-g">' + esc(g[0]) + "</p>" + g[1].map(function (i) {
+          return '<label class="chk-i' + (S.chk[i[0]] ? " chk-ok" : "") + '"><input type="checkbox" data-chk="' + i[0] + '"' + (S.chk[i[0]] ? " checked" : "") + "><span><b>" + esc(i[1]) + "</b><small>" + i[2] + "</small></span></label>";
+        }).join("");
+      }).join("");
+    $("#s-check-s").textContent = fait ? fait + " / " + tous.length + " étapes faites" : "Contrat, école, aides au logement… rien oublier";
+  }
+  $("#s-check").addEventListener("click", function () { renderChk(); $("#chk").hidden = false; document.body.style.overflow = "hidden"; });
+  $$("[data-chk-close]").forEach(function (b) { b.addEventListener("click", function () { $("#chk").hidden = true; document.body.style.overflow = ""; }); });
+  $("#chk-b").addEventListener("change", function (e) {
+    var c = e.target.closest("[data-chk]"); if (!c) return;
+    S.chk = S.chk || {}; if (c.checked) S.chk[c.dataset.chk] = 1; else delete S.chk[c.dataset.chk]; save();
+    renderChk();
+  });
+  renderChk();
   function ouvreSalaire() {
     var pr = S.profil || {};
     if (pr.age && !$("#sal-age").dataset.init) { $("#sal-age").value = Math.min(30, Math.max(15, +pr.age || 20)); }

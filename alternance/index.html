@@ -416,6 +416,7 @@
         <button class="chip" data-taille="tout" aria-pressed="true">Toutes</button>
         <button class="chip" data-taille="petit" aria-pressed="false">PME (moins de 50)</button>
         <button class="chip" data-taille="groupe" aria-pressed="false">Grands groupes</button>
+        <button class="chip" id="f-postule" aria-pressed="false">🙈 Cacher où j'ai postulé</button>
       </div>
     </div>
     <p class="tip" id="tip-src"><b>Astuce :</b> les PME répondent plus souvent aux candidatures spontanées. Les grands groupes passent plutôt par leur site carrières.</p>
@@ -444,6 +445,7 @@
     <div class="obj" id="s-obj"></div>
     <div class="s-tools">
       <button type="button" class="tool" id="s-notif"><i aria-hidden="true">🔔</i><span><b id="s-notif-t">Me prévenir sur mon téléphone</b><small id="s-notif-s">Relances, objectif de la semaine, entretiens</small></span></button>
+      <button type="button" class="tool" id="s-check"><i aria-hidden="true">✅</i><span><b>Mes démarches</b><small id="s-check-s">Contrat, école, aides au logement… rien oublier</small></span></button>
       <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes, et l'offre Pro t'est offerte</small></span></button>
       <button type="button" class="tool" id="s-sal"><i aria-hidden="true">💶</i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
       <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true">🕷️</i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>
@@ -471,6 +473,7 @@
         <button class="chip" data-doc="mail" aria-pressed="true">Mail</button>
         <button class="chip" data-doc="lettre" aria-pressed="false">Lettre de motivation</button>
         <button class="chip" data-doc="relance" aria-pressed="false" hidden>Relance</button>
+        <button class="chip" data-doc="appel" aria-pressed="false">📞 Appel / visite</button>
       </div>
       <p class="gen" id="sh-gen"></p>
       <label>Objet <button type="button" class="linklike opt" id="sh-copy-objet">copier l'objet</button><input id="sh-objet"></label>
@@ -726,6 +729,13 @@
     <p class="av-pro" hidden>🎁 Pour te remercier, ton avis (positif ou négatif) débloque l'offre <b>Pro</b> : réservé aux <b>20 premiers avis</b>, plus que <b id="av-rest">…</b> places. Compte créé depuis au moins 24 h.</p>
     <p class="av-err" id="av-err" hidden></p>
   </form>
+</div>
+<div class="sheet" id="chk" role="dialog" aria-modal="true" aria-labelledby="chk-t" hidden>
+  <div class="sheet-bg" data-chk-close></div>
+  <div class="sheet-in">
+    <div class="sheet-head"><div><p class="sheet-k">Pas à pas</p><h3 id="chk-t">✅ Mes démarches</h3></div><button type="button" class="x" data-chk-close aria-label="Fermer">✕</button></div>
+    <div class="sheet-body" id="chk-b"></div>
+  </div>
 </div>
 <div class="sheet sal" id="sal" role="dialog" aria-modal="true" aria-labelledby="sal-t" hidden>
   <div class="sheet-bg" data-sal-close></div>
