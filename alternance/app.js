@@ -2376,7 +2376,10 @@
         Promise.all([req, new Promise(function (ok) { setTimeout(ok, 750); })]).then(function (r) { montreTirage(r[0], el); });
         return;
       }
-      var c = ev.target.closest(".po-c"); if (c) { retourneC(c, el); return; }
+      var c = ev.target.closest(".po-c");
+      if (c && c.classList.contains("on")) { var z = c.classList.contains("po-zoom"); $$(".po-zoom", el).forEach(function (x) { x.classList.remove("po-zoom"); }); if (!z) c.classList.add("po-zoom"); return; }
+      if (c) { retourneC(c, el); return; }
+      if (!ev.target.closest("button")) $$(".po-zoom", el).forEach(function (x) { x.classList.remove("po-zoom"); });
       if (ev.target.closest("#po-all")) {
         var l = $$(".po-c:not(.on)", el), i = 0; $("#po-a").innerHTML = "";
         (function suite() { if (i >= l.length) return; var x = l[i++]; Promise.resolve(retourneC(x, el)).then(function () { setTimeout(suite, 230); }); })();
@@ -2622,6 +2625,11 @@
           '<button type="button" class="bq-b" data-item="' + x.item + '" data-type="' + x.type + '"' + (x.achete || e.pieces < x.prix ? " disabled" : "") + ">" + (x.achete ? "Acheté ✓" : fmtN(x.prix) + " 🪙") + "</button></div>";
       };
       box.innerHTML = '<div class="bq-h"><div><span class="bq-k">BOUTIQUE DU JOUR</span><b>Les offres changent à minuit</b><small id="bq-t">Nouvelle boutique dans ' + dureeTxt(d.reste_ms) + '</small></div><div class="bq-solde">🪙<b>' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
+        '<div class="bq-or"><div class="bq-or-h"><b>💎 Recharger des pièces</b><small>Paiement sécurisé par carte bancaire (Stripe)</small></div>' +
+          '<div class="bq-or-l">' + [["petit", 200, "1,99 €", ""], ["moyen", 600, "4,49 €", "+20 %"], ["grand", 1500, "8,99 €", "+50 %"]].map(function (o) { return '<button type="button" class="bq-or-i" data-payer="' + o[0] + '">' + (o[3] ? "<i>" + o[3] + "</i>" : "") + "<span>🪙</span><b>" + fmtN(o[1]) + "</b><small>pièces</small><em>" + o[2] + "</em></button>"; }).join("") + "</div>" +
+          '<label class="bq-ck"><input type="checkbox" id="ok-age"> J\'ai 18 ans ou plus, ou l\'accord d\'un parent pour ce paiement.</label>' +
+          '<label class="bq-ck"><input type="checkbox" id="ok-retract"> Je veux mes pièces tout de suite et je renonce à mon droit de rétractation de 14 jours (contenu numérique).</label>' +
+          "<small>30 € maximum par mois. Les pièces n'ont aucune valeur en argent réel et ne sont ni remboursables ni échangeables contre de l'argent. Les taux de chaque rareté sont affichés dans l'onglet Boosters.</small></div>" +
         '<h4 class="bq-s">✨ Cartes du jour</h4><div class="bq-cartes">' + d.items.filter(function (x) { return x.type === "carte"; }).map(carteIt).join("") + "</div>" +
         '<h4 class="bq-s">🎴 Boosters du jour</h4><div class="bq-packs">' + d.items.filter(function (x) { return x.type !== "carte"; }).map(packIt).join("") + "</div>" +
         '<h4 class="bq-s">🏪 Toujours en rayon</h4><div class="bq-packs">' +
@@ -2632,6 +2640,14 @@
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boutique indisponible</b>' + esc(er.message) + "</div>"; });
   }
   $("#cartes-b").addEventListener("click", function (e) {
+    var pb = e.target.closest("[data-payer]");
+    if (pb) {
+      var a1 = $("#ok-age"), a2 = $("#ok-retract");
+      if (!a1.checked || !a2.checked) { toast("Coche les deux cases avant de payer"); return; }
+      pb.disabled = true;
+      api5("payer", { offre: pb.dataset.payer, ok_age: true, ok_retract: true }).then(function (d) { CNT("alt_jeu_payer"); location.href = d.url; }).catch(function (er) { toast(er.message); pb.disabled = false; });
+      return;
+    }
     var b = e.target.closest("[data-item]"); if (!b) return;
     var it = +b.dataset.item, ty = b.dataset.type;
     if (ty === "mega" || ty === "dore") {
@@ -2675,6 +2691,17 @@
     var bt = f.querySelector("button"); bt.disabled = true;
     api5("miser", { id: f.dataset.enc, montant: +f.m.value }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("Mise posée ✓ Tu mènes l'enchère"); renderEncheres(); }).catch(function (er) { toast(er.message); bt.disabled = false; });
   });
+  (function () {
+    var q = new URLSearchParams(location.search), sid = q.get("jeu_paye");
+    if (!sid && !q.get("jeu_annule")) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (!sid) { toast("Paiement annulé, rien n'a été débité"); return; }
+    var essai = 0;
+    (function credit() {
+      api5("crediter", { session_id: sid }).then(function (d) { JEU.etat = d.etat; majPackBtn(); CARTE_T = "boutique"; renderCartes(); ouvre("cartes"); toast("💎 +" + fmtN(d.pieces) + " pièces ajoutées, merci !"); })
+        .catch(function (er) { if (++essai < 4 && /pas encore/.test(er.message)) setTimeout(credit, 4000); else toast(er.message); });
+    })();
+  })();
   if (S.jeuTok) jeuProfil().catch(function () {}); else majPackBtn();
 
   /* --- tournée CV --- */
