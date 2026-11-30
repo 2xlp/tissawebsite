@@ -893,3 +893,47 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .chk-p i{display:block;height:100%;background:var(--grad,var(--accent))}
 /* notes perso */
 .note-c{width:100%;margin-top:8px;min-height:44px;font-size:14px;resize:vertical}
+
+/* Tissa qui grandit */
+.tissa-lv{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0B1B33,#1d1752);color:#fff;border-radius:18px;padding:14px 16px;margin:0 0 14px;box-shadow:var(--shadow)}
+.tissa-lv:empty{display:none}
+.tl-av{position:relative;flex:none;width:84px;height:64px}
+.tl-av img{width:84px;height:auto}
+.tl-av i{position:absolute;right:-6px;top:-10px;font-size:28px;font-style:normal;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.tl-t{flex:1;min-width:0}
+.tl-t b{display:block;font:700 16px var(--display)}
+.tl-t small{color:#A9B8D6;font-size:12.5px}
+.tl-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin:6px 0}
+.tl-bar i{display:block;height:100%;background:linear-gradient(90deg,#2BC6A0,#9B8CFF)}
+.tl-bd{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tl-bd span{font-size:16px;line-height:1;opacity:.25}
+.tl-bd span.on{opacity:1}
+/* tournée */
+.tr-i{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tr-i input{width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;accent-color:var(--accent)}
+.tr-i b{display:block;font-size:15px}
+.tr-i small{color:var(--muted);font-size:13px}
+.tr-n{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font:700 14px var(--body)}
+.tr-i.fait{opacity:.6}
+.tr-i .btn{min-height:36px;padding:6px 10px;font-size:13px;margin-top:6px}
+.tr-leg{font-size:12.5px;color:var(--muted);margin:-4px 0 -4px 42px}
+/* promo */
+.pr-code{text-align:center;background:var(--accent-soft);border-radius:14px;padding:12px}
+.pr-code b{display:block;font:800 30px/1.1 var(--display);letter-spacing:.12em}
+.pr-m{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pr-m.moi{border-color:var(--accent)}
+.pr-r{flex:none;width:26px;font:800 15px var(--display);color:var(--muted)}
+.pr-m b{flex:1;min-width:0}
+.pr-m small{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.pr-p{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;gap:10px;align-items:center}
+.pr-p div{flex:1;min-width:0}
+.pr-p small{display:block;color:var(--muted);font-size:12.5px}
+.pr-p .btn{min-height:36px;padding:6px 10px;font-size:13px}
+.pr-f{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.pr-f h4{margin:0;font:700 16px var(--display)}
+/* toile */
+.toile-img{width:100%;max-width:340px;margin:0 auto;display:block;border-radius:18px;box-shadow:var(--shadow)}
+/* admin offres */
+.ao{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;display:grid;gap:6px;font-size:14px}
+.ao-a{display:flex;gap:8px;flex-wrap:wrap}
+.ao-a button{font:600 13px var(--body);padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recruter un alternant gratuitement · TissAlternance</title>
+<meta name="description" content="Publiez gratuitement votre offre d'alternance sur TissAlternance : elle est vue par les élèves de votre région qui cherchent une entreprise.">
+<meta name="theme-color" content="#0F1020">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .pa{max-width:620px;margin:0 auto;padding:28px 18px 60px}
+  .pa h1{font:800 clamp(30px,7vw,42px)/1.08 var(--display);margin:8px 0 10px}
+  .pa .lead{color:var(--ink-2);font-size:17px;margin:0 0 18px}
+  .pa-pts{display:grid;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+  .pa-pts li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+  .pa form{display:grid;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+  .pa label{display:grid;gap:4px;font:600 14px var(--body)}
+  .pa label .opt{font-weight:400;color:var(--muted)}
+  .pa-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:520px){.pa-2{grid-template-columns:1fr}}
+  .pa-ok{text-align:center;background:var(--accent-soft);border-radius:18px;padding:26px 18px}
+  .pa-ok b{display:block;font:800 24px var(--display);margin-bottom:6px}
+  .pa small.n{color:var(--muted);font-size:12.5px}
+  .pa-top{display:flex;align-items:center;gap:10px;font:700 18px var(--display);text-decoration:none;color:var(--ink)}
+  .pa-top img{width:56px;height:auto}
+</style>
+</head>
+<body>
+<main class="pa">
+  <a class="pa-top" href="./"><img src="/img/tissa.webp" alt="" width="56" height="37">TissAlternance</a>
+  <h1>Recrutez votre alternant, gratuitement</h1>
+  <p class="lead">Publiez votre offre en 2 minutes : elle apparaît en tête des recherches des élèves de votre département qui cherchent une entreprise.</p>
+  <ul class="pa-pts">
+    <li>💸 <b>Gratuit</b>, sans compte et sans engagement</li>
+    <li>📍 Vue par les élèves <b>près de chez vous</b>, avec le badge « Offre publiée sur TissAlternance »</li>
+    <li>📩 Les candidatures (CV + lettre) arrivent <b>directement dans votre boîte mail</b></li>
+    <li>✅ Chaque offre est relue par notre équipe avant publication, en ligne 90 jours</li>
+  </ul>
+  <form id="pa-f" novalidate>
+    <label>Nom de l'entreprise<input name="entreprise" required maxlength="120" autocomplete="organization"></label>
+    <div class="pa-2">
+      <label>Ville<input name="ville" required maxlength="60" placeholder="ex. Dijon ou 21000" autocomplete="address-level2"></label>
+      <label>SIRET <span class="opt">facultatif</span><input name="siret" inputmode="numeric" maxlength="17" placeholder="14 chiffres"></label>
+    </div>
+    <div class="pa-2">
+      <label>Poste<input name="metier" required maxlength="100" placeholder="ex. vendeur, assistante RH…"></label>
+      <label>Contrat<select name="contrat"><option value="alternance">Alternance</option><option value="stage">Stage</option><option value="cdd">CDD</option><option value="cdi">CDI</option></select></label>
+    </div>
+    <label>Début <span class="opt">facultatif</span><input name="debut" maxlength="40" placeholder="ex. septembre 2027, dès que possible"></label>
+    <label>Description <span class="opt">missions, rythme, profil recherché</span><textarea name="description" rows="5" maxlength="2000"></textarea></label>
+    <div class="pa-2">
+      <label>E-mail pour recevoir les candidatures<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+      <label>Téléphone <span class="opt">facultatif</span><input name="tel" type="tel" maxlength="20" autocomplete="tel"></label>
+    </div>
+    <label>Site internet <span class="opt">facultatif</span><input name="site" type="url" maxlength="200" placeholder="https://"></label>
+    <button class="btn btn-accent btn-wide" type="submit">Publier mon offre gratuitement</button>
+    <small class="n">L'e-mail et le téléphone indiqués sont affichés aux élèves pour qu'ils puissent vous envoyer leur candidature. Voir notre <a href="/confidentialite.html#offres-patrons">politique de confidentialité</a>.</small>
+  </form>
+  <div class="pa-ok" id="pa-ok" hidden><b>Merci, c'est envoyé ! 🎉</b>Votre offre sera en ligne après vérification (en général sous 24 h). Les candidatures arriveront directement dans votre boîte mail.<br><br><a href="./">Découvrir TissAlternance</a></div>
+  <p class="n" style="margin-top:22px;color:var(--muted);font-size:13px">Besoin d'un site internet pour votre commerce ? <a href="/">TissaWeb</a> crée des sites vitrines pour les commerces et artisans.</p>
+</main>
+<script src="patron.js" defer></script>
+</body>
+</html>

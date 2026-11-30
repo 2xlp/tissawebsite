@@ -442,9 +442,12 @@
       <p>Chaque candidature envoyée arrive ici. On te dit quand relancer.</p>
     </div>
     <div class="stats" id="s-stats"></div>
+    <div class="tissa-lv" id="s-tissa"></div>
     <div class="obj" id="s-obj"></div>
     <div class="s-tools">
       <button type="button" class="tool" id="s-notif"><i aria-hidden="true">🔔</i><span><b id="s-notif-t">Me prévenir sur mon téléphone</b><small id="s-notif-s">Relances, objectif de la semaine, entretiens</small></span></button>
+      <button type="button" class="tool tool-hot" id="s-toile"><i aria-hidden="true">🕸️</i><span><b>Ma toile</b><small>L'image de ta recherche, à poster en story</small></span></button>
+      <button type="button" class="tool" id="s-promo"><i aria-hidden="true">🎓</i><span><b id="s-promo-t">Ma promo</b><small id="s-promo-s">Cherchez ensemble avec ta classe et partagez vos pistes</small></span></button>
       <button type="button" class="tool" id="s-check"><i aria-hidden="true">✅</i><span><b>Mes démarches</b><small id="s-check-s">Contrat, école, aides au logement… rien oublier</small></span></button>
       <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes, et l'offre Pro t'est offerte</small></span></button>
       <button type="button" class="tool" id="s-sal"><i aria-hidden="true">💶</i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
@@ -620,8 +623,9 @@
   <div class="sheet-in adm-in">
     <div class="sheet-head"><div><p class="sheet-k">Espace admin</p><h3 id="adm-t">Les comptes</h3><p class="sheet-sub" id="adm-stats">Chargement…</p></div><button class="x" data-close-adm aria-label="Fermer">×</button></div>
     <div class="sheet-body">
-      <div class="adm-tabs" role="tablist"><button type="button" data-at2="comptes" aria-pressed="true">Comptes</button><button type="button" data-at2="paiements" aria-pressed="false">Paiements</button></div>
+      <div class="adm-tabs" role="tablist"><button type="button" data-at2="comptes" aria-pressed="true">Comptes</button><button type="button" data-at2="paiements" aria-pressed="false">Paiements</button><button type="button" data-at2="offres" aria-pressed="false">Offres patrons</button></div>
       <div id="adm-pay" class="adm-list" hidden></div>
+      <div id="adm-off" class="adm-list" hidden></div>
       <div id="adm-cpt">
       <input id="adm-q" type="search" placeholder="Chercher un nom, une adresse, une ville…" autocomplete="off">
       <div class="adm-f" role="group" aria-label="Filtrer"><button type="button" data-af="tous" aria-pressed="true">Tous</button><button type="button" data-af="gratuit" aria-pressed="false">Gratuit</button><button type="button" data-af="offert" aria-pressed="false">Offert</button><button type="button" data-af="paye" aria-pressed="false">Payé</button></div>
@@ -730,6 +734,27 @@
     <p class="av-err" id="av-err" hidden></p>
   </form>
 </div>
+<div class="sheet" id="tour" role="dialog" aria-modal="true" aria-labelledby="tour-t" hidden>
+  <div class="sheet-bg" data-x-close="tour"></div>
+  <div class="sheet-in">
+    <div class="sheet-head"><div><p class="sheet-k">En vrai, c'est mieux</p><h3 id="tour-t">🚶 Ma tournée CV</h3></div><button type="button" class="x" data-x-close="tour" aria-label="Fermer">✕</button></div>
+    <div class="sheet-body" id="tour-b"></div>
+  </div>
+</div>
+<div class="sheet" id="promo" role="dialog" aria-modal="true" aria-labelledby="promo-t" hidden>
+  <div class="sheet-bg" data-x-close="promo"></div>
+  <div class="sheet-in">
+    <div class="sheet-head"><div><p class="sheet-k">Ensemble</p><h3 id="promo-t">🎓 Ma promo</h3></div><button type="button" class="x" data-x-close="promo" aria-label="Fermer">✕</button></div>
+    <div class="sheet-body" id="promo-b"></div>
+  </div>
+</div>
+<div class="sheet" id="toile" role="dialog" aria-modal="true" aria-labelledby="toile-t" hidden>
+  <div class="sheet-bg" data-x-close="toile"></div>
+  <div class="sheet-in">
+    <div class="sheet-head"><div><p class="sheet-k">Fait par Tissa</p><h3 id="toile-t">🕸️ Ma toile</h3></div><button type="button" class="x" data-x-close="toile" aria-label="Fermer">✕</button></div>
+    <div class="sheet-body" id="toile-b"></div>
+  </div>
+</div>
 <div class="sheet" id="chk" role="dialog" aria-modal="true" aria-labelledby="chk-t" hidden>
   <div class="sheet-bg" data-chk-close></div>
   <div class="sheet-in">
@@ -776,6 +801,7 @@
 <footer class="foot">
   <div class="wrap">
     <p><b>Comment ça marche :</b> les entreprises viennent de services publics : La bonne alternance (offres et entreprises qui recrutent des alternants) et l'annuaire des entreprises de l'État (données Sirene de l'Insee). Ton profil, ton CV, tes textes et ton suivi restent sur ton appareil, et sont sauvegardés dans ton compte si tu en crées un ; ils ne sont jamais revendus ni partagés (détails dans la page Confidentialité).</p>
+    <p class="foot-l"><b>Vous recrutez ?</b> <a href="patron.html">Publiez une offre d'alternance gratuite</a>, vue par les élèves de votre région.</p>
     <p class="foot-l">TissAlternance, une appli créée en Bourgogne (Dijon) par <a href="/">TissaWeb</a>, utilisable partout en France · <a href="/mentions-legales.html">Mentions légales</a> · <a href="/confidentialite.html#alternance">Confidentialité</a> · <button class="linklike" id="reset">Effacer mes données</button></p>
   </div>
 </footer>
