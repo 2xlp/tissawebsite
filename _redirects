@@ -7,3 +7,7 @@ http://tissaweb.fr/*       https://tissaweb.fr/:splat  301!
 /tissalternance   /alternance/   301
 /tissalternance/  /alternance/   301
 /tools/*  /404.html  404
+
+# Espace admin TissAlternance renommé (les bloqueurs de pub filtraient « admin »)
+/alternance/admin.html  /alternance/equipe.html  301
+/alternance/admin       /alternance/equipe.html  301

@@ -23,8 +23,8 @@
         if (adm) {
           try { localStorage.setItem("tw-admin", JSON.stringify({ email: d.email, cj: d.cjeton })); } catch (e) {}
           document.getElementById("g-t").textContent = "Connecté ✓";
-          document.getElementById("g-s").textContent = d.email + " · ouverture de l'espace admin…";
-          location.replace("/alternance/admin.html");
+          document.getElementById("g-s").textContent = d.email + " · ouverture de l'espace équipe…";
+          location.replace("/alternance/equipe.html");
           return;
         }
         try { sessionStorage.setItem("tw-alt-login", JSON.stringify(d)); } catch (e) {}
