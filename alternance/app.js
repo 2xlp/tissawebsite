@@ -2212,7 +2212,7 @@
     var pr = (S.profil && S.profil.prenom) ? S.profil.prenom + " " + ((S.profil.nom || "").charAt(0) || "") : "";
     return api5("profil", { pseudo: pr.trim() }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; JEU.perso = d.perso || null; majPackBtn(); setTimeout(connexionJour, 1500); return d.etat; });
   }
-  function nbBoost() { var e = JEU.etat; return e ? (JEU.admin ? Math.max(10, e.stock) : e.stock) + e.bonus + e.dore : 0; }
+  function nbBoost() { var e = JEU.etat; return e ? (JEU.admin ? Math.max(10, e.stock) : e.stock) + e.bonus + e.dore + (e.leg || 0) + (e.myth || 0) : 0; }
   function majPackBtn() {
     var e = JEU.etat, n = nbBoost(), el = $("#s-cartes-s");
     if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "+1 booster " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "1 booster gratuit toutes les 15 min · 2 millions de cartes à collectionner";
@@ -2291,7 +2291,13 @@
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">👑</span><span class="bp-t"><b>PACK SAI\'</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · +1 toutes les 15 min")) +
-      (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") + "</div>" +
+      (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") +
+      (e.leg ? booster("leg", e.leg, "BOOSTER LÉGENDAIRE", "1 Légendaire garantie") : "") + (e.myth ? booster("myth", e.myth, "BOOSTER MYTHIQUE", "1 Mythique garantie") : "") + "</div>" +
+      (e.paliers ? '<div class="pal"><b>🎁 Paliers de boosters</b>' +
+        '<div class="pal-i"><span>🎴</span><small>Booster légendaire dans <b>' + e.paliers.norm + "</b> booster" + (e.paliers.norm > 1 ? "s" : "") + ' normaux</small><i style="--p:' + (50 - e.paliers.norm) * 2 + '%"></i></div>' +
+        '<div class="pal-i"><span>🌟</span><small>Booster légendaire dans <b>' + e.paliers.dore + "</b> booster" + (e.paliers.dore > 1 ? "s" : "") + ' dorés</small><i style="--p:' + (10 - e.paliers.dore) * 10 + '%"></i></div>' +
+        '<div class="pal-i"><span>💗</span><small>Booster mythique dans <b>' + e.paliers.leg + "</b> booster" + (e.paliers.leg > 1 ? "s" : "") + ' légendaires</small><i style="--p:' + (30 - e.paliers.leg) * 100 / 30 + '%"></i></div></div>' : "") +
+      '<div class="qt df" id="df"></div>' +
       (JEU.admin ? "" : e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ +1 booster gratuit ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Réserve pleine : 10 boosters prêts</p>') +
       (JEU.admin || e.pity == null ? "" : '<div class="pity"><div><b>🏆 Légendaire garantie</b><small>dans ' + e.pity + " booster" + (e.pity > 1 ? "s" : "") + " au plus</small></div><div class=\"pity-bar\"><i style=\"width:" + Math.max(2, (200 - e.pity) / 2) + '%"></i></div></div>') +
       '<div class="qt" id="qt"></div>' +
@@ -2299,6 +2305,7 @@
       '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
       '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. Qui les trouvera ?<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
     var qb = $("#qt"); if (qb) renderQuetes(qb);
+    var db = $("#df"); if (db) renderDefis(db);
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ +1 booster gratuit " + dans(JEU.etat.recharge); }, 20000);
   }
   function renderCollection(plus) {
@@ -2377,9 +2384,10 @@
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
     el.className = "packo"; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
-      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || (type === "dore" ? "BOOSTER DORÉ" : "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
+      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.hidden = false;
-    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = d.perso; majPackBtn(); CNT("alt_pack"); return d; });
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = d.perso; majPackBtn();
+      if (d.gains && (d.gains.leg || d.gains.myth)) setTimeout(function () { toast(d.gains.myth ? "💗 Palier atteint : booster MYTHIQUE gagné !" : "🏆 Palier atteint : booster LÉGENDAIRE gagné !"); }, 1500); CNT("alt_pack"); return d; });
     req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
     el.dataset.type = type;
@@ -2400,7 +2408,7 @@
       }
       if (ev.target.closest("#po-next")) { packSuivant(el); return; }
       if (ev.target.closest("#po-skip")) { passeFin(el); return; }
-      if (ev.target.closest("#po-encore")) { var t = JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
+      if (ev.target.closest("#po-encore")) { var t = JEU.etat.myth ? "myth" : JEU.etat.leg ? "leg" : JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
       if (ev.target.closest("#po-fin")) { el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
     };
   }
@@ -2747,6 +2755,21 @@
     }).catch(function (er) { toast(er.message); b.disabled = false; });
   });
   try { quetesBase(); } catch (e) {}
+  function renderDefis(box) {
+    api5("defis").then(function (d) {
+      var l = d.defis.slice().sort(function (a, b) { return (a.fait - b.fait) || ((b.progres >= b.obj) - (a.progres >= a.obj)) || (b.progres / b.obj - a.progres / a.obj); });
+      box.innerHTML = '<div class="qt-h"><b>🏆 Défis</b><small>Chacun : 1 booster légendaire</small></div>' + l.slice(0, 6).map(function (x) {
+        var fini = x.progres >= x.obj;
+        return '<div class="qt-i' + (x.fait ? " qt-ok" : "") + '"><span class="qt-e df-e">🏆</span><div class="qt-t"><b>' + esc(x.titre) + '</b><div class="qt-bar"><i style="width:' + (x.progres / x.obj * 100) + '%"></i></div><small>' + fmtN(x.progres) + " / " + fmtN(x.obj) + " · booster légendaire</small></div>" +
+          (x.fait ? '<span class="qt-fait">✓</span>' : '<button type="button" class="qt-b" data-defi="' + x.id + '"' + (fini ? "" : " disabled") + ">" + (fini ? "Récupérer" : "🔒") + "</button>") + "</div>";
+      }).join("") + (l.length > 6 ? '<p class="obj-t" style="text-align:center">+ ' + (l.length - 6) + " autres défis à débloquer</p>" : "");
+    }).catch(function () { box.innerHTML = ""; });
+  }
+  $("#cartes-b").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-defi]"); if (!b) return;
+    b.disabled = true;
+    api5("defi", { id: b.dataset.defi }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("🏆 Booster légendaire gagné !"); renderCartes(); }).catch(function (er) { toast(er.message); b.disabled = false; });
+  });
   function connexionJour() {
     var j = jourLoc(); if (S.jeuCo === j) return; 
     api5("connexion").then(function (d) {

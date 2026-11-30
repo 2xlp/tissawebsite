@@ -1522,3 +1522,12 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .tc-retour{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:800 20px var(--body);cursor:pointer}
 #cartes .sheet-body{max-width:760px;margin:0 auto;width:100%}
 #cartes .tc-tabs{top:64px}
+/* boosters légendaire / mythique, paliers, défis */
+.bst-leg{--b1:#fff3c4;--b2:#f5b400;--b3:#7a3e00;color:#2a1a00;box-shadow:0 0 30px rgba(245,180,0,.6)}
+.bst-myth{--b1:#ffd1ec;--b2:#ff2d95;--b3:#4a0230;box-shadow:0 0 34px rgba(255,45,149,.7)}
+.bst-leg b,.bst-leg small,.bst-myth b,.bst-myth small{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pal{display:grid;gap:8px;margin:12px 0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 14px}
+.pal>b{font:800 15px var(--display);color:#fff}
+.pal-i{display:grid;grid-template-columns:24px 1fr;gap:4px 10px;align-items:center} .pal-i span{grid-row:1/3;font-size:18px} .pal-i small{font-size:12.5px;color:#c7d2fe} .pal-i small b{color:#ffd23f}
+.pal-i i{height:6px;border-radius:99px;background:linear-gradient(90deg,#f5b400 var(--p),rgba(255,255,255,.1) var(--p))}
+.df-e{background:rgba(245,180,0,.25)!important}
