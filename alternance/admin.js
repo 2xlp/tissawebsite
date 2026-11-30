@@ -18,10 +18,28 @@
   function copie(t, m) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast(m || "Copié ✓"); }, function () { prompt("Copie :", t); }); }
 
   /* ---------- connexion : on reprend le compte de l'appli ---------- */
-  try { var S = JSON.parse(localStorage.getItem("tw-alt") || "null"); if (S && S.compte && S.compte.cj) { CJ = S.compte.cj; MOI = S.compte.email || ""; } } catch (e) {}
-  function refuse(m) { main.innerHTML = '<div class="ad-card ad-empty"><b style="font:800 20px var(--display);color:var(--ink)">Espace réservé aux admins</b><p>' + esc(m) + '</p><a class="btn btn-accent" href="./#suivi">Ouvrir l\'appli pour me connecter</a><p class="ad-sub" style="margin-top:12px">Connecte-toi dans l\'appli avec « Continuer avec Google » (adresse admin), puis reviens sur cette page.</p></div>'; }
-  if (!CJ) { refuse("Tu n'es pas connecté sur cet appareil."); return; }
-  document.getElementById("ad-who").textContent = MOI;
+  // 1) connexion propre à la page admin (Google), 2) sinon le compte de l'appli sur ce navigateur
+  try { var AD = JSON.parse(localStorage.getItem("tw-admin") || "null"); if (AD && AD.cj) { CJ = AD.cj; MOI = AD.email || ""; } } catch (e) {}
+  if (!CJ) try { var S = JSON.parse(localStorage.getItem("tw-alt") || "null"); if (S && S.compte && S.compte.cj) { CJ = S.compte.cj; MOI = S.compte.email || ""; } } catch (e) {}
+  function refuse(m) {
+    main.innerHTML = '<div class="ad-card ad-empty"><b style="font:800 20px var(--display);color:var(--ink)">Espace réservé aux admins</b><p>' + esc(m) + "</p>" +
+      '<button type="button" class="btn btn-accent" id="ad-google">Se connecter avec Google</button>' +
+      '<p class="ad-sub" style="margin-top:12px">Utilise l\'adresse Gmail qui a été mise en admin.</p></div>';
+    document.getElementById("ad-google").onclick = connexionGoogle;
+  }
+  function connexionGoogle() {
+    var b = document.getElementById("ad-google"); if (b) { b.disabled = true; b.textContent = "Ouverture de Google…"; }
+    fetch(F + "tw-alternance?action=info", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.gclient) throw new Error("Connexion Google indisponible");
+      var st = "L" + Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+      try { sessionStorage.setItem("tw-alt-gstate", st); sessionStorage.setItem("tw-alt-retour", "admin"); } catch (e) {}
+      location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: d.gclient, redirect_uri: "https://tissaweb.fr/alternance/google.html", response_type: "code", scope: "openid email profile", state: st, prompt: "select_account" }).toString();
+    }).catch(function (e) { toast(e.message); if (b) { b.disabled = false; b.textContent = "Se connecter avec Google"; } });
+  }
+  function deconnexion() { try { localStorage.removeItem("tw-admin"); } catch (e) {} CJ = ""; MOI = ""; tabs.hidden = true; document.getElementById("ad-who").textContent = ""; refuse("Tu es déconnecté de l'espace admin."); }
+  if (!CJ) { refuse("Tu n'es pas encore connecté sur ce navigateur."); return; }
+  document.getElementById("ad-who").innerHTML = esc(MOI) + ' · <button type="button" class="linklike" id="ad-out" style="color:#A9B8D6">Se déconnecter</button>';
+  document.getElementById("ad-out").onclick = deconnexion;
 
   /* ---------- onglets ---------- */
   tabs.addEventListener("click", function (e) { var b = e.target.closest("[data-t]"); if (!b) return; ouvre(b.dataset.t); });
@@ -31,7 +49,7 @@
     main.innerHTML = '<p class="ad-sub">Chargement…</p>';
     ({ bord: bord, comptes: comptes, paiements: paiements, ecoles: ecoles, offres: offres, journal: journal })[t]();
   }
-  function erreur(e) { if (e.status === 401 || e.status === 403) { tabs.hidden = true; refuse(e.message); } else main.innerHTML = '<div class="ad-card ad-empty"><b>Erreur</b><p>' + esc(e.message) + "</p></div>"; }
+  function erreur(e) { if (e.status === 401 || e.status === 403) { tabs.hidden = true; try { localStorage.removeItem("tw-admin"); } catch (x) {} refuse(e.message + (MOI ? " (connecté en tant que " + MOI + ")" : "")); } else main.innerHTML = '<div class="ad-card ad-empty"><b>Erreur</b><p>' + esc(e.message) + "</p></div>"; }
 
   /* ---------- tableau de bord ---------- */
   function k(v, l, s, hl) { return '<div' + (hl ? ' class="ad-hl"' : "") + "><b>" + v + "</b><span>" + esc(l) + "</span>" + (s ? "<small>" + esc(s) + "</small>" : "") + "</div>"; }

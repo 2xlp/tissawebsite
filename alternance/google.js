@@ -19,6 +19,14 @@
     fetch(API + "?action=glogin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: q.get("code"), parrain: (function () { try { return localStorage.getItem("tw-alt-ref") || ""; } catch (e) { return ""; } })() }) })
       .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); })
       .then(function (d) {
+        var adm = false; try { adm = sessionStorage.getItem("tw-alt-retour") === "admin"; sessionStorage.removeItem("tw-alt-retour"); } catch (e) {}
+        if (adm) {
+          try { localStorage.setItem("tw-admin", JSON.stringify({ email: d.email, cj: d.cjeton })); } catch (e) {}
+          document.getElementById("g-t").textContent = "Connecté ✓";
+          document.getElementById("g-s").textContent = d.email + " · ouverture de l'espace admin…";
+          location.replace("/alternance/admin.html");
+          return;
+        }
         try { sessionStorage.setItem("tw-alt-login", JSON.stringify(d)); } catch (e) {}
         document.getElementById("g-t").textContent = "Connecté ✓";
         document.getElementById("g-s").textContent = d.email + " · retour à l'appli…";
