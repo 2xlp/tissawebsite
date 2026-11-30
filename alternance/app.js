@@ -2213,7 +2213,27 @@
     var e = JEU.etat, n = nbBoost(), el = $("#s-cartes-s");
     if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "Recharge " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "10 boosters toutes les 2 h · 2 millions de cartes à collectionner";
     var bt = $("#s-cartes"); if (bt) bt.classList.toggle("tool-dot", !!n);
+    var bg = $("#badge-cartes"); if (bg) { bg.hidden = !n; bg.textContent = n > 99 ? "99+" : n; }
   }
+  function ouvreCartes() { CARTE_T = "boosters"; renderCartes(); ouvre("cartes"); CNT("alt_cartes_ouv"); }
+  $("#t-cartes").addEventListener("click", ouvreCartes);
+  /* annonce une seule fois */
+  setTimeout(function () {
+    if (S.vuCartes || !$("#compte").hidden || ($("#reveal") && !$("#reveal").hidden)) return;
+    var ouverte = $$(".sheet").some(function (x) { return !x.hidden; }); if (ouverte) return;
+    S.vuCartes = 1; store();
+    var el = document.createElement("div"); el.className = "annonce"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "an-t");
+    el.innerHTML = '<div class="an-in"><button type="button" class="x" data-an-x aria-label="Fermer">✕</button><span class="an-new">NOUVEAU</span>' +
+      '<div class="an-bst"><div class="bst bst-stock"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="90" height="59"><b>×10</b></div></div>' +
+      '<h3 id="an-t">Les Tissa Cards sont là ! 🎴</h3><p>Plus de <b>2 millions de cartes</b> à collectionner : tous les métiers jusqu\'au <b>PDG</b>, de la Clio à la <b>Rolls-Royce</b>, en Holo, Or, Diamant ou Cosmique.</p>' +
+      '<ul><li>🎁 <b>10 boosters gratuits toutes les 2 h</b></li><li>📨 Chaque candidature envoyée = 1 booster en plus</li><li>🏆 Un classement pour devenir n°1</li></ul>' +
+      '<button type="button" class="btn btn-accent btn-wide" data-an-go>Ouvrir mes 10 boosters gratuits</button><button type="button" class="linklike" data-an-x>Plus tard (bouton « Cartes » en bas)</button></div>';
+    document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add("on"); });
+    el.addEventListener("click", function (e) {
+      if (e.target.closest("[data-an-go]")) { el.remove(); ouvreCartes(); return; }
+      if (e.target.closest("[data-an-x]") || e.target === el) el.remove();
+    });
+  }, 3500);
   function fmtN(n) { return Number(n || 0).toLocaleString("fr-FR"); }
   function dans(iso) {
     if (!iso) return "bientôt"; var ms = Date.parse(iso) - Date.now(); if (ms <= 0) return "maintenant";
