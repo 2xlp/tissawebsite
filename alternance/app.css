@@ -1484,3 +1484,6 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .po-cards:not(.po-multi){justify-content:center}
 .po-cards:not(.po-multi) .po-c{width:min(25%,160px);margin-left:-6%}
 .po-cards:not(.po-multi) .po-c:first-child{margin-left:0}
+.po-best{grid-template-columns:repeat(auto-fit,minmax(104px,140px));justify-content:center;gap:10px}
+.po-best .jc-h b{font-size:10px} .po-best .jc-art .jc-emo,.po-best .jc-refl{font-size:30px} .po-best .jc-mod{font-size:8.5px}
+.po-best{grid-template-columns:repeat(3,minmax(0,120px))}

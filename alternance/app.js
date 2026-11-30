@@ -2438,12 +2438,13 @@
     var T = el._tir, tout = T.tout, nbR = [0, 0, 0, 0, 0, 0, 0];
     tout.forEach(function (x) { nbR[x.cosmo ? 6 : x.r]++; });
     var neuves = tout.filter(function (x) { return x.neuf; }), pts = neuves.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0);
-    var best = tout.filter(function (x) { return x.cosmo || x.r >= 2; }).sort(function (a, b) { return (b.cosmo ? 6 : b.r) - (a.cosmo ? 6 : a.r); });
+    var tri = tout.slice().sort(function (a, b) { return (b.cosmo ? 6 : b.r) - (a.cosmo ? 6 : a.r) || (b.neuf ? 1 : 0) - (a.neuf ? 1 : 0); });
+    var best = tri.filter(function (x) { return x.cosmo || x.r >= 3; }); if (!best.length) best = tri.slice(0, 3);
     var noms = JR.concat(["Cosmique"]);
     $("#po-k").textContent = "Récap · " + T.packs.length + " boosters · " + tout.length + " cartes";
     $("#po-res").innerHTML = '<div class="po-recap"><div class="po-rh"><div><b>' + neuves.length + "</b><small>nouvelles cartes</small></div><div><b>+" + fmtN(pts) + "</b><small>points</small></div></div>" +
       '<div class="po-rr">' + nbR.map(function (v, i) { return v ? '<span class="tc-pill ' + (i === 6 ? "jrp6" : "jrp" + i) + '"><b>' + v + "</b> " + noms[i] + "</span>" : ""; }).join("") + "</div>" +
-      (best.length ? '<p class="po-rt">✨ Tes meilleures cartes</p><div class="po-rg">' + best.slice(0, 15).map(function (x, i) { return '<div class="po-rc" style="--i:' + i + '">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div>"; }).join("") + "</div>" + (best.length > 15 ? '<p class="po-rt">+ ' + (best.length - 15) + " autres</p>" : "") : '<p class="po-rt">Que des communes et des rares cette fois… la prochaine sera la bonne !</p>') + "</div>";
+      '<p class="po-rt">🏆 Tes meilleures cartes tirées</p><div class="po-rg po-best">' + best.slice(0, 12).map(function (x, i) { return '<div class="po-rc" style="--i:' + i + '">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div>"; }).join("") + "</div>" + (best.length > 12 ? '<p class="po-rt">+ ' + (best.length - 12) + " autres dans ta collection</p>" : "") + "</div>";
     var n = nbBoost();
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
   }
