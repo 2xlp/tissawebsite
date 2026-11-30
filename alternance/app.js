@@ -1664,6 +1664,8 @@
     S.compte = { email: d.email, cj: d.cjeton || S.compte.cj, google: !!d.google };
     if (d.parrainage) S.parr = d.parrainage;
     try { localStorage.removeItem("tw-alt-ref"); } catch (e) {}
+    // Tissa Cards : le joueur du compte passe avant celui de l'appareil (mêmes cartes partout)
+    if (d.data && d.data.jeuTok && d.data.jeuTok !== S.jeuTok) { S.jeuTok = d.data.jeuTok; store(); if (typeof JEU !== "undefined" && JEU) { JEU.etat = null; JEU.cosmo = {}; jeuProfil().catch(function () {}); } }
     var serveur = d.maj ? Date.parse(d.maj) : 0;
     var pleine = d.data && (d.data.profil || Object.keys(d.data.suivi || {}).length || d.data.cvMode);
     if (pleine && (localVide() || serveur > (S.maj || 0) + 1000) && !sessionStorage.getItem("tw-alt-rl")) {
@@ -2143,8 +2145,10 @@
   function renderCartes() {
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
-    $("#cartes-b").innerHTML = '<div class="adm-f tc-tabs">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else renderMesEntreprises();
+    var sc = $(".tc-tabs") ? $(".tc-tabs").scrollLeft : 0;
+    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else renderMesEntreprises();
+    var tb = $(".tc-tabs"); if (tb) { tb.scrollLeft = sc; var on = tb.querySelector('[aria-pressed="true"]'); if (on && (on.offsetLeft < tb.scrollLeft || on.offsetLeft + on.offsetWidth > tb.scrollLeft + tb.clientWidth)) tb.scrollLeft = on.offsetLeft - 16; }
   }
   function renderMesEntreprises() {
     var l = cartes(), t = tissaCartes(), n = [0, 0, 0, 0, 0];
@@ -2211,7 +2215,7 @@
   function nbBoost() { var e = JEU.etat; return e ? (JEU.admin ? Math.max(10, e.stock) : e.stock) + e.bonus + e.dore : 0; }
   function majPackBtn() {
     var e = JEU.etat, n = nbBoost(), el = $("#s-cartes-s");
-    if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "Recharge " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "10 boosters toutes les 2 h · 2 millions de cartes à collectionner";
+    if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "+1 booster " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "1 booster gratuit toutes les 15 min · 2 millions de cartes à collectionner";
     var bt = $("#s-cartes"); if (bt) bt.classList.toggle("tool-dot", !!n);
     var ml = e ? e.non_lus || 0 : 0, tot = n + ml;
     var bg = $("#badge-cartes"); if (bg) { bg.hidden = !tot; bg.textContent = ml ? "💬" + (ml > 9 ? "9+" : ml) : (n > 99 ? "99+" : n); }
@@ -2227,7 +2231,7 @@
     el.innerHTML = '<div class="an-in"><button type="button" class="x" data-an-x aria-label="Fermer">✕</button><span class="an-new">NOUVEAU</span>' +
       '<div class="an-bst"><div class="bst bst-stock"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="90" height="59"><b>×10</b></div></div>' +
       '<h3 id="an-t">Les Tissa Cards sont là ! 🎴</h3><p>Plus de <b>2 millions de cartes</b> à collectionner : tous les métiers jusqu\'au <b>PDG</b>, de la Clio à la <b>Rolls-Royce</b>, en Holo, Or, Diamant ou Cosmique.</p>' +
-      '<ul><li>🎁 <b>10 boosters gratuits toutes les 2 h</b></li><li>📨 Chaque candidature envoyée = 1 booster en plus</li><li>🏆 Un classement pour devenir n°1</li></ul>' +
+      '<ul><li>🎁 <b>1 booster gratuit toutes les 15 min</b></li><li>📨 Chaque candidature envoyée = 1 booster en plus</li><li>🏆 Un classement pour devenir n°1</li></ul>' +
       '<button type="button" class="btn btn-accent btn-wide" data-an-go>Ouvrir mes 10 boosters gratuits</button><button type="button" class="linklike" data-an-x>Plus tard (bouton « Cartes » en bas)</button></div>';
     document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add("on"); });
     el.addEventListener("click", function (e) {
@@ -2276,16 +2280,14 @@
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
-      '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · recharge toutes les 2 h")) +
+      '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · +1 toutes les 15 min")) +
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") + "</div>" +
-      (JEU.admin ? "" : e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ 10 nouveaux boosters ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Tes 10 boosters gratuits sont prêts</p>') +
-      '<div class="shop"><div class="shop-h"><b>🪙 Boutique</b><span>Tu as <b>' + fmtN(e.pieces) + "</b> pièces</span></div>" +
-        '<div class="shop-l"><button type="button" class="shop-i" data-acheter="normal"' + (e.pieces >= 30 ? "" : " disabled") + '><span class="shop-b bst-bonus"></span><b>Booster</b><small>30 🪙</small></button>' +
-        '<button type="button" class="shop-i" data-acheter="dore"' + (e.pieces >= 250 ? "" : " disabled") + '><span class="shop-b bst-dore"></span><b>Booster doré</b><small>250 🪙</small></button></div>' +
-        "<small>Gagne des pièces en vendant tes doubles (onglet Collection) : Commune 1 · Rare 3 · Très rare 10 · Épique 40 · Légendaire 200 · Mythique 1 000.</small></div>" +
+      (JEU.admin ? "" : e.stock < 10 ? '<p class="bst-timer" id="bst-timer">⏳ +1 booster gratuit ' + esc(dans(e.recharge)) + "</p>" : '<p class="bst-timer">✨ Réserve pleine : 10 boosters prêts</p>') +
+      (JEU.admin || e.pity == null ? "" : '<div class="pity"><div><b>🏆 Légendaire garantie</b><small>dans ' + e.pity + " booster" + (e.pity > 1 ? "s" : "") + " au plus</small></div><div class=\"pity-bar\"><i style=\"width:" + Math.max(2, (200 - e.pity) / 2) + '%"></i></div></div>') +
+      '<button type="button" class="bst-shop" data-ct="boutique"><span>🛒</span><b>Boutique du jour</b><small>Nouveaux articles chaque jour · tu as ' + fmtN(e.pieces) + " 🪙</small><i>›</i></button>" +
       '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
       '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. Qui les trouvera ?<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
-    clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ 10 nouveaux boosters " + dans(JEU.etat.recharge); }, 20000);
+    clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ +1 booster gratuit " + dans(JEU.etat.recharge); }, 20000);
   }
   function renderCollection(plus) {
     var box = $("#cartes-c");
@@ -2344,22 +2346,27 @@
     var x = JEU.col.filter(function (y) { return +y.carte === +id; })[0], k = TC.carte(id), dbl = x && x.n > 1 && !k.cosmique ? x.n - 1 : 0;
     el.innerHTML = '<div class="rv-in"><p class="rv-k">' + esc(k.edition) + '</p><h3>' + esc(k.rarete) + '</h3><div class="rv-one">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><div class="rv-a">' +
       (dbl ? '<button type="button" class="btn btn-ghost vend-1" data-vend="' + id + '">♻️ Vendre ' + (dbl > 1 ? "les " + dbl + " doubles" : "le double") + " · +" + fmtN(dbl * VALEUR[k.r]) + " 🪙</button>" : "") +
-      '<button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div></div>';
+      (x ? '<button type="button" class="btn btn-ghost vend-1" data-ench-mettre>🔨 Mettre aux enchères</button>' : "") +
+      '<button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div>' +
+      (x ? '<form class="enc-new" id="enc-new" hidden><label>Prix de départ<input type="number" name="p" min="1" value="' + Math.max(1, VALEUR[k.r] * (k.cosmique ? 50 : 2)) + '" inputmode="numeric"></label><label>Durée<select name="h"><option value="1">1 heure</option><option value="6">6 heures</option><option value="24" selected>24 heures</option></select></label><button class="btn btn-accent">Lancer l\'enchère</button></form>' : "") + "</div>";
     el.hidden = false;
+    var me = el.querySelector("[data-ench-mettre]"), fe = el.querySelector("#enc-new");
+    if (me) me.onclick = function (ev) { ev.stopPropagation(); fe.hidden = false; me.hidden = true; };
+    if (fe) { fe.onclick = function (ev) { ev.stopPropagation(); }; fe.onsubmit = function (ev) { ev.preventDefault(); var bt = fe.querySelector("button"); bt.disabled = true; api5("mettre", { carte: id, prix: +fe.p.value, heures: +fe.h.value }).then(function () { toast("🔨 Enchère lancée !"); el.hidden = true; ENC.vue = "miennes"; CARTE_T = "encheres"; renderCartes(); }).catch(function (er) { toast(er.message); bt.disabled = false; }); }; }
     var v = el.querySelector("[data-vend]");
     if (v) v.onclick = function (ev) { ev.stopPropagation(); v.disabled = true; api5("vendre", { carte: id }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("+" + fmtN(d.gain) + " pièces 🪙"); el.hidden = true; if (CARTE_T === "collection") renderCollection(); }).catch(function (er) { toast(er.message); v.disabled = false; }); };
   }
   /* --- ouverture --- */
-  function ouvrePack(type, nb) {
-    var e = JEU.etat; if (!e || (!e[type] && !(JEU.admin && type === "stock"))) return;
-    nb = Math.max(1, Math.min(10, nb || 1, JEU.admin && type === "stock" ? 10 : e[type]));
+  function ouvrePack(type, nb, reqFn, titre) {
+    var e = JEU.etat; if (!reqFn && (!e || (!e[type] && !(JEU.admin && type === "stock")))) return;
+    nb = reqFn ? 1 : Math.max(1, Math.min(10, nb || 1, JEU.admin && type === "stock" ? 10 : e[type]));
     var el = $("#packo");
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
     el.className = "packo"; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
-      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + (type === "dore" ? "BOOSTER DORÉ" : "BOOSTER") + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><div id="po-res"></div><div class="rv-a" id="po-a"></div></div>';
+      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || (type === "dore" ? "BOOSTER DORÉ" : "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.hidden = false;
-    var req = api5("ouvrir", { type: type, nb: nb }).then(function (d) { JEU.etat = d.etat; JEU.admin = !!d.admin; majPackBtn(); CNT("alt_pack"); return d; });
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; majPackBtn(); CNT("alt_pack"); return d; });
     req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
     el.onclick = function (ev) {
@@ -2381,13 +2388,13 @@
   function montreTirage(d, el) {
     var cartes = [].concat.apply([], d.packs).sort(function (a, b) { return a.r - b.r; }), multi = cartes.length > 5;
     if (multi) cartes.reverse();
-    $("#po-pack").hidden = true;
+    $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
     var neuves = cartes.filter(function (x) { return x.neuf; }).length, pts = cartes.filter(function (x) { return x.neuf; }).reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0);
     cartes.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-k").textContent = multi ? cartes.length + " cartes · touche « Tout retourner »" : "Touche chaque carte pour la retourner";
-    $("#po-res").innerHTML = '<div class="po-cards' + (multi ? " po-multi" : "") + '">' + cartes.map(function (x) {
+    $("#po-res").innerHTML = '<div class="po-cards' + (multi ? " po-multi" : "") + '">' + cartes.map(function (x, i) {
       var cz = !!x.cosmo;
-      return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" data-r="' + (cz ? 6 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
+      return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
     }).join("") + "</div>";
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>';
     el.dataset.reste = cartes.length; el.dataset.resume = neuves + " nouvelle" + (neuves > 1 ? "s" : "") + " carte" + (neuves > 1 ? "s" : "") + " · +" + fmtN(pts) + " points";
@@ -2544,6 +2551,76 @@
       if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Confirmer le signalement ?"; return; }
       api5("signaler", { code: MSG.code }).then(function () { toast("Merci, c'est signalé. Le joueur est bloqué."); MSG.n = -1; renderFil(); }).catch(function (er) { toast(er.message); }); return;
     }
+  });
+  /* --- boutique du jour --- */
+  function dureeTxt(ms) { var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000); return h ? h + " h " + String(m).padStart(2, "0") : m + " min"; }
+  function renderBoutique() {
+    var box = $("#cartes-c"); box.innerHTML = '<p class="obj-t">Ouverture de la boutique…</p>';
+    api5("boutique").then(function (d) {
+      JEU.etat = d.etat; majPackBtn(); var e = d.etat;
+      var fin = Date.now() + d.reste_ms;
+      var carteIt = function (x) {
+        return '<div class="bq-i bq-carte' + (x.achete ? " bq-pris" : "") + '"><div class="bq-c">' + jc(x.carte) + '</div><div class="bq-t"><b>' + esc(TC.carte(x.carte).rarete) + "</b><small>" + esc(x.sous) + "</small></div>" +
+          '<button type="button" class="bq-b" data-item="' + x.item + '"' + (x.achete || e.pieces < x.prix ? " disabled" : "") + ">" + (x.achete ? "Acheté ✓" : fmtN(x.prix) + " 🪙") + "</button></div>";
+      };
+      var packIt = function (x) {
+        var sec = x.secteur != null ? TC.SECTEURS[x.secteur] : null, cls = x.type === "dore" ? "bst-dore" : x.type === "mega" ? "bst-bonus" : "bst-stock";
+        return '<div class="bq-i bq-pack' + (x.achete ? " bq-pris" : "") + '"><span class="bq-sachet ' + cls + '">' + (sec ? sec[1] : x.type === "mega" ? "×3" : "★") + '</span><div class="bq-t"><b>' + esc(x.titre) + (sec ? " · " + esc(sec[0]) : "") + "</b><small>" + esc(x.sous) + "</small></div>" +
+          '<button type="button" class="bq-b" data-item="' + x.item + '" data-type="' + x.type + '"' + (x.achete || e.pieces < x.prix ? " disabled" : "") + ">" + (x.achete ? "Acheté ✓" : fmtN(x.prix) + " 🪙") + "</button></div>";
+      };
+      box.innerHTML = '<div class="bq-h"><div><span class="bq-k">BOUTIQUE DU JOUR</span><b>Les offres changent à minuit</b><small id="bq-t">Nouvelle boutique dans ' + dureeTxt(d.reste_ms) + '</small></div><div class="bq-solde">🪙<b>' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
+        '<h4 class="bq-s">✨ Cartes du jour</h4><div class="bq-cartes">' + d.items.filter(function (x) { return x.type === "carte"; }).map(carteIt).join("") + "</div>" +
+        '<h4 class="bq-s">🎴 Boosters du jour</h4><div class="bq-packs">' + d.items.filter(function (x) { return x.type !== "carte"; }).map(packIt).join("") + "</div>" +
+        '<h4 class="bq-s">🏪 Toujours en rayon</h4><div class="bq-packs">' +
+          '<div class="bq-i bq-pack"><span class="bq-sachet bst-bonus">🎴</span><div class="bq-t"><b>Booster</b><small>5 cartes, ajouté à tes boosters</small></div><button type="button" class="bq-b" data-acheter="normal"' + (e.pieces >= 30 ? "" : " disabled") + ">30 🪙</button></div>" +
+          '<div class="bq-i bq-pack"><span class="bq-sachet bst-dore">★</span><div class="bq-t"><b>Booster doré</b><small>1 Épique minimum</small></div><button type="button" class="bq-b" data-acheter="dore"' + (e.pieces >= 250 ? "" : " disabled") + ">250 🪙</button></div></div>" +
+        '<p class="obj-t bq-astuce">💡 Gagne des pièces en vendant tes doubles (Collection) ou en mettant tes cartes aux enchères. Doubles : Commune 1 · Rare 3 · Très rare 10 · Épique 40 · Légendaire 200 · Mythique 1 000.</p>';
+      clearInterval(JEU.tb); JEU.tb = setInterval(function () { var t = $("#bq-t"); if (!t) { clearInterval(JEU.tb); return; } var r = fin - Date.now(); if (r <= 0) { clearInterval(JEU.tb); renderBoutique(); return; } t.textContent = "Nouvelle boutique dans " + dureeTxt(r); }, 30000);
+    }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boutique indisponible</b>' + esc(er.message) + "</div>"; });
+  }
+  $("#cartes-b").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-item]"); if (!b) return;
+    var it = +b.dataset.item, ty = b.dataset.type;
+    if (ty === "mega" || ty === "dore") {
+      b.disabled = true;
+      api5("acheter_item", { item: it }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(ty === "mega" ? "🎴 3 boosters ajoutés !" : "🌟 Booster doré ajouté !"); renderBoutique(); }).catch(function (er) { toast(er.message); b.disabled = false; });
+      return;
+    }
+    ouvrePack(ty === "secteur" ? "bonus" : "dore", 1, function () { return api5("acheter_item", { item: it }); }, ty === "secteur" ? "BOOSTER SECTEUR" : "CARTE DU JOUR");
+  });
+
+  /* --- enchères --- */
+  var ENC = { vue: "toutes", t: null };
+  function resteTxt(iso) { var ms = Date.parse(iso) - Date.now(); if (ms <= 0) return "terminée"; var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), sec = Math.floor((ms % 60000) / 1000); return h ? h + " h " + String(m).padStart(2, "0") : m ? m + " min " + String(sec).padStart(2, "0") : sec + " s"; }
+  var EST = { ouverte: "En cours", vendue: "Vendue", invendue: "Pas de mise : carte rendue", annulee: "Retirée" };
+  function renderEncheres() {
+    var box = $("#cartes-c");
+    box.innerHTML = '<div class="enc-tabs"><button type="button" data-encv="toutes" aria-pressed="' + (ENC.vue === "toutes") + '">🔨 Toutes les enchères</button><button type="button" data-encv="miennes" aria-pressed="' + (ENC.vue === "miennes") + '">👤 Mes enchères</button></div>' +
+      '<p class="obj-t">Pour vendre une carte : ouvre-la dans ta <b>Collection</b> puis « Mettre aux enchères ». Tes pièces misées sont bloquées et rendues si quelqu\'un mise plus. Une mise dans les 2 dernières minutes rallonge de 2 min.</p><div id="enc-l"><p class="obj-t">Chargement…</p></div>';
+    api5("encheres", { vue: ENC.vue }).then(function (d) {
+      JEU.etat = d.etat; Object.assign(JEU.cosmo, d.cosmo || {}); majPackBtn();
+      var l = $("#enc-l"); if (!l) return;
+      l.innerHTML = '<p class="enc-solde">Tu as <b>' + fmtN(d.etat.pieces) + " 🪙</b></p>" + (d.encheres.length ? d.encheres.map(function (x) {
+        var k = TC.carte(x.carte), ouv = x.statut === "ouverte" && Date.parse(x.fin) > Date.now();
+        var act = !ouv ? '<span class="enc-st">' + esc(x.statut === "vendue" ? (x.a_moi ? "Vendue " + fmtN(x.prix) + " 🪙 ✓" : x.je_mene ? "Gagnée ✓ Carte dans ta collection" : "Vendue") : EST[x.statut] || x.statut) + "</span>"
+          : x.a_moi ? (x.nb_mises ? '<span class="enc-st">Ta carte · ' + x.nb_mises + " mise" + (x.nb_mises > 1 ? "s" : "") + "</span>" : '<button type="button" class="btn btn-ghost" data-enc-ret="' + x.id + '">Retirer</button>')
+          : x.je_mene ? '<span class="enc-st enc-top">👑 Tu mènes</span>'
+          : '<form class="enc-f" data-enc="' + x.id + '"><input type="number" name="m" min="' + x.mini + '" value="' + x.mini + '" inputmode="numeric" aria-label="Ta mise"><button class="btn btn-accent">Miser</button></form>';
+        return '<div class="enc-i' + (x.je_mene && ouv ? " enc-mene" : "") + '"><div class="enc-c">' + jc(x.carte, { cosmo: JEU.cosmo[x.carte] }) + '</div><div class="enc-d"><b>' + esc(k.metier) + " · " + esc(k.rarete) + "</b><small>" + esc(k.modele) + " · " + esc(k.edition) + "</small>" +
+          '<div class="enc-p"><span><small>' + (x.nb_mises ? "Mise actuelle" : "Prix de départ") + "</small><b>" + fmtN(x.prix) + ' 🪙</b></span><span><small>Fin</small><b class="enc-t" data-fin="' + esc(x.fin) + '">' + (ouv ? resteTxt(x.fin) : "—") + "</b></span></div>" +
+          "<small>Vendeur : " + esc(x.vendeur) + (x.meilleur ? " · Meilleure mise : " + esc(x.meilleur) : "") + "</small>" + act + "</div></div>";
+      }).join("") : '<div class="empty"><b>' + (ENC.vue === "miennes" ? "Aucune enchère pour toi" : "Aucune enchère en cours") + "</b>Mets une carte aux enchères depuis ta Collection.</div>");
+      clearInterval(ENC.t); ENC.t = setInterval(function () { var ts = $$(".enc-t[data-fin]"); if (!ts.length || $("#cartes").hidden || CARTE_T !== "encheres") { clearInterval(ENC.t); return; } ts.forEach(function (t) { t.textContent = resteTxt(t.dataset.fin); }); }, 1000);
+    }).catch(function (er) { var l = $("#enc-l"); if (l) l.innerHTML = '<div class="empty"><b>Enchères indisponibles</b>' + esc(er.message) + "</div>"; });
+  }
+  $("#cartes-b").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-encv]"); if (b) { ENC.vue = b.dataset.encv; renderEncheres(); return; }
+    if ((b = e.target.closest("[data-enc-ret]"))) { b.disabled = true; api5("retirer", { id: b.dataset.encRet }).then(function () { toast("Carte retirée et rendue ✓"); renderEncheres(); }).catch(function (er) { toast(er.message); b.disabled = false; }); }
+  });
+  $("#cartes-b").addEventListener("submit", function (e) {
+    var f = e.target.closest("[data-enc]"); if (!f) return; e.preventDefault();
+    var bt = f.querySelector("button"); bt.disabled = true;
+    api5("miser", { id: f.dataset.enc, montant: +f.m.value }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast("Mise posée ✓ Tu mènes l'enchère"); renderEncheres(); }).catch(function (er) { toast(er.message); bt.disabled = false; });
   });
   if (S.jeuTok) jeuProfil().catch(function () {}); else majPackBtn();
 
