@@ -2063,9 +2063,10 @@
 
   /* --- fenêtres simples --- */
   var TC_Y = 0;
-  function ouvre(id) { if (id === "cartes" && !document.documentElement.classList.contains("tc-on")) { TC_Y = scrollY; document.documentElement.classList.add("tc-on"); }
+  function ouvre(id) { if (id === "cartes") setTimeout(function () { SON.fond(true); }, 0);
+    if (id === "cartes" && !document.documentElement.classList.contains("tc-on")) { TC_Y = scrollY; document.documentElement.classList.add("tc-on"); }
     $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
-  function ferme(id) { $("#" + id).hidden = true; document.body.style.overflow = "";
+  function ferme(id) { $("#" + id).hidden = true; document.body.style.overflow = ""; if (id === "cartes") SON.fond(false);
     if (id === "cartes" && document.documentElement.classList.contains("tc-on")) { document.documentElement.classList.remove("tc-on"); scrollTo(0, TC_Y); } }
   $$("[data-x-close]").forEach(function (b) { b.addEventListener("click", function () { ferme(b.dataset.xClose); }); });
 
@@ -2259,9 +2260,14 @@
     }
     zone.addEventListener("touchend", fin, { passive: true }); zone.addEventListener("touchcancel", fin, { passive: true });
   })();
+  // musique : démarre au premier toucher si le navigateur l'a bloquée, se coupe quand l'appli passe en arrière-plan
+  document.addEventListener("pointerdown", function () { if (!$("#cartes").hidden) SON.fond(true); }, { passive: true });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) SON.fond(false); else if (!$("#cartes").hidden) SON.fond(true); });
+  function majSonBtn() { var b = $("#tc-son"); if (b) b.textContent = SON.on() ? "🔊" : "🔇"; }
+  $("#tc-son").addEventListener("click", function () { SON.bascule(); majSonBtn(); });
   function ouvreCartes(sansHisto, onglet) {
     if (onglet) CARTE_T = onglet; else if (!sansHisto) CARTE_T = "boosters";
-    renderCartes(); ouvre("cartes"); CNT("alt_cartes_ouv");
+    renderCartes(); ouvre("cartes"); majSonBtn(); CNT("alt_cartes_ouv");
     if (!sansHisto && location.hash !== "#cartes") history.pushState({ pg: PAGE, cartes: 1 }, "", location.pathname + location.search + "#cartes");
   }
   function fermeCartes() { if (location.hash === "#cartes" && history.state && history.state.cartes) history.back(); else { ferme("cartes"); if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search + (PH[PAGE] || "")); } }
@@ -2436,14 +2442,14 @@
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
-    el.hidden = false; SON.fond(true);
+    el.hidden = false; SON.fond(true); SON.apparait();
     var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = d.perso; majPackBtn();
       if (d.gains && (d.gains.leg || d.gains.myth)) setTimeout(function () { toast(d.gains.myth ? "💗 Palier atteint : booster MYTHIQUE gagné !" : "🏆 Palier atteint : booster LÉGENDAIRE gagné !"); }, 1500); CNT("alt_pack"); return d; });
-    req.catch(function (er) { toast(er.message); SON.fond(false); el.hidden = true; document.body.style.overflow = ""; });
+    req.catch(function (er) { toast(er.message); if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
     el.dataset.type = type;
     el.onclick = function (ev) {
-      if (ev.target.closest("#po-son")) { ev.target.closest("#po-son").textContent = SON.bascule() ? "🔊" : "🔇"; return; }
+      if (ev.target.closest("#po-son")) { ev.target.closest("#po-son").textContent = SON.bascule() ? "🔊" : "🔇"; majSonBtn(); return; }
       if (ev.target.closest("#po-pack") && !ouvert) {
         ouvert = true; $("#po-pack").classList.add("dechire"); SON.dechire();
         Promise.all([req, new Promise(function (ok) { setTimeout(ok, 750); })]).then(function (r) { montreTirage(r[0], el); });
@@ -2461,7 +2467,7 @@
       if (ev.target.closest("#po-next")) { packSuivant(el); return; }
       if (ev.target.closest("#po-skip")) { passeFin(el); return; }
       if (ev.target.closest("#po-encore")) { var t = JEU.etat.myth ? "myth" : JEU.etat.leg ? "leg" : JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
-      if (ev.target.closest("#po-fin")) { SON.fond(false); el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
+      if (ev.target.closest("#po-fin")) { if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
     };
   }
   /* tirage : booster par booster (5 cartes), puis récap si plusieurs boosters */
@@ -2556,7 +2562,13 @@
     return {
       on: function () { return !S.sonOff; },
       bascule: function () { S.sonOff = !S.sonOff; store(); if (S.sonOff) { this.fond(false); if (ctx) ctx.suspend(); } else { if (ctx) ctx.resume(); this.fond(true); } return !S.sonOff; },
-      dechire: function () { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.5, { f: 700, f2: 6000, vol: 0.4 }); note(H(60), t + 0.35, 0.5, { type: "triangle", vol: 0.1 }); note(H(67), t + 0.42, 0.5, { type: "triangle", vol: 0.1 }); },
+      dechire: function () {
+        if (!ac()) return; var t = ctx.currentTime;
+        for (var i = 0; i < 5; i++) bruit(t + i * 0.06, 0.12, { f: 1500 + i * 700, vol: 0.32 });
+        bruit(t + 0.05, 0.55, { f: 700, f2: 6500, vol: 0.35 }); boum(t + 0.32, 0.6); note(H(48), t + 0.32, 0.4, { type: "triangle", vol: 0.12 });
+        [72, 76, 79, 84, 88].forEach(function (m, k) { note(H(m), t + 0.38 + k * 0.05, 0.7, { type: "triangle", vol: 0.07 }); }); cymb(t + 0.35, 1.2, 0.1);
+      },
+      apparait: function () { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.6, { f: 300, f2: 3000, vol: 0.2 }); note(H(55), t, 0.6, { type: "sine", slide: H(67), vol: 0.1 }); [79, 83, 86].forEach(function (m, k) { cloche(m, t + 0.35 + k * 0.08, 0.05); }); },
       carte: function (r) {
         if (!ac()) return; var t = ctx.currentTime;
         if (r <= 1) { bruit(t, 0.08, { f: 3000, vol: 0.12 }); note(H(r ? 79 : 76), t, 0.15, { type: "triangle", vol: 0.09 }); }
