@@ -2348,7 +2348,11 @@
         return;
       }
       var c = ev.target.closest(".po-c"); if (c) { retourneC(c, el); return; }
-      if (ev.target.closest("#po-all")) { $$(".po-c:not(.on)", el).forEach(function (x, i) { setTimeout(function () { retourneC(x, el); }, i * (nb > 1 ? 70 : 260)); }); return; }
+      if (ev.target.closest("#po-all")) {
+        var l = $$(".po-c:not(.on)", el), i = 0; $("#po-a").innerHTML = "";
+        (function suite() { if (i >= l.length) return; var x = l[i++]; Promise.resolve(retourneC(x, el)).then(function () { setTimeout(suite, nb > 1 ? 70 : 260); }); })();
+        return;
+      }
       if (ev.target.closest("#po-encore")) { var t = JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
       if (ev.target.closest("#po-fin")) { el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
     };
@@ -2362,15 +2366,39 @@
     $("#po-k").textContent = multi ? cartes.length + " cartes · touche « Tout retourner »" : "Touche chaque carte pour la retourner";
     $("#po-res").innerHTML = '<div class="po-cards' + (multi ? " po-multi" : "") + '">' + cartes.map(function (x) {
       var cz = !!x.cosmo;
-      return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" data-r="' + (cz ? 6 : x.r) + '"><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
+      return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" data-r="' + (cz ? 6 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
     }).join("") + "</div>";
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>';
     el.dataset.reste = cartes.length; el.dataset.resume = neuves + " nouvelle" + (neuves > 1 ? "s" : "") + " carte" + (neuves > 1 ? "s" : "") + " · +" + fmtN(pts) + " points";
   }
+  /* grosse animation : Légendaire, Mythique, Cosmique */
+  var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 10 cartes les plus rares du jeu"] };
+  function fxCarte(c, el) {
+    return new Promise(function (fini) {
+      var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = FX_T[r], parts = "";
+      for (var i = 0; i < (r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
+      var fx = document.createElement("div"); fx.className = "fx fx-r" + r; fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
+      fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
+        '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + " · +" + fmtN(k.points) + ' points</small></p><p class="fx-go">Touche pour continuer</p></div>';
+      el.appendChild(fx);
+      if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 50, 60, 50, 300] : r >= 5 ? [50, 60, 200] : [40, 60, 140]); } catch (x) {}
+      var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, r >= 6 ? 1600 : 1000);
+      fx.addEventListener("click", function (e) { e.stopPropagation(); if (!pret) return; fx.classList.add("fx-out"); setTimeout(function () { fx.remove(); fini(); }, 260); });
+    });
+  }
   function retourneC(c, el) {
-    if (c.classList.contains("on")) return;
-    c.classList.add("on"); var r = +c.dataset.r;
-    if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(r >= 6 ? "po-cosmo" : r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (r >= 6) toast("🌌 COSMIQUE ! Une des 10 cartes les plus rares du jeu !"); if (navigator.vibrate) try { navigator.vibrate(r >= 4 ? [40, 60, 140] : 50); } catch (x) {} }
+    if (c.classList.contains("on") || c.classList.contains("po-charge")) return;
+    var r = +c.dataset.r;
+    if (r >= 4) {
+      c.classList.add("po-charge");
+      return new Promise(function (ok) { setTimeout(function () { c.classList.remove("po-charge"); ok(); }, r >= 6 ? 1100 : 750); }).then(function () { retourneC2(c, el, r); return fxCarte(c, el); });
+    }
+    retourneC2(c, el, r);
+    return r === 3 ? new Promise(function (ok) { setTimeout(ok, 380); }) : null;
+  }
+  function retourneC2(c, el, r) {
+    c.classList.add("on"); if (r === 3) c.classList.add("po-ep");
+    if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(r >= 6 ? "po-cosmo" : r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (r === 3 && navigator.vibrate) try { navigator.vibrate(50); } catch (x) {} }
     var reste = +el.dataset.reste - 1; el.dataset.reste = reste;
     if (!reste) {
       var n = nbBoost();
