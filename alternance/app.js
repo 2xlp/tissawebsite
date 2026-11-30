@@ -2311,7 +2311,7 @@
       var ligne = function (x, i) { var m = x.meilleure ? TC.carte(x.meilleure) : null; return '<div class="cl-l' + (x.moi ? " moi" : "") + '"><span class="cl-r">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + '</span><div class="cl-n"><b>' + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><small>" + fmtN(x.uniques) + " cartes" + (m ? " · meilleure : " + esc(m.metier) + " " + esc(m.rarete.toLowerCase()) : "") + '</small></div><b class="cl-p">' + fmtN(x.points) + "</b></div>"; };
       var co = d.cosmiques || { trouvees: 0, max: 10, liste: [] };
       box.innerHTML = '<div class="cosmo-box"><b>🌌 Cosmiques trouvées : ' + co.trouvees + " / " + co.max + "</b><small>Seulement 10 dans tout le jeu. Une fois toutes trouvées, il faudra les échanger.</small>" +
-        (co.liste.length ? '<div class="cosmo-l">' + co.liste.map(function (x) { var c = TC.carte(x.carte); return '<button type="button" class="cosmo-i" data-jc-voir="' + x.carte + '" data-cosmo="' + x.num + '"><b>N° ' + x.num + "</b> " + esc(c ? c.metier + " · " + c.secteur : "") + "<small>" + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</small></button>"; }).join("") + "</div>" : "") + "</div>" +
+        (co.liste.length ? '<div class="cosmo-l">' + co.liste.map(function (x) { var c = TC.carte(x.carte); return '<button type="button" class="cosmo-i" data-jc-voir="' + x.carte + '" data-cosmo="' + x.num + '"><b>N° ' + x.num + "</b> " + esc(c ? c.metier + " · " + c.secteur : "") + "<small>" + (x.pseudo === "—" ? "Pas encore attribuée" : esc(x.pseudo) + (x.moi ? " (toi)" : "")) + "</small></button>"; }).join("") + "</div>" : "") + "</div>" +
         '<p class="obj-t">Classement par points : Commune 1 · Rare 4 · Très rare 15 · Épique 60 · Légendaire 300 · Mythique 2 000 · Cosmique 10 000 (chaque carte compte une fois).</p>' +
         '<div class="cl">' + d.top.map(ligne).join("") + (moiDedans ? "" : '<div class="cl-sep">…</div>' + ligne({ pseudo: e.pseudo, points: e.points, uniques: e.uniques, meilleure: e.meilleure, moi: true }, e.rang - 1)) + "</div>" +
         '<form class="pr-f" id="cl-ps" style="margin-top:14px"><h4>Ton pseudo dans le classement</h4><input name="p" maxlength="20" value="' + esc(e.pseudo) + '" required><button class="btn btn-ghost">Changer</button></form>';
@@ -2369,6 +2369,7 @@
     var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; majPackBtn(); CNT("alt_pack"); return d; });
     req.catch(function (er) { toast(er.message); el.hidden = true; document.body.style.overflow = ""; });
     var ouvert = false;
+    el.dataset.type = type;
     el.onclick = function (ev) {
       if (ev.target.closest("#po-pack") && !ouvert) {
         ouvert = true; $("#po-pack").classList.add("dechire");
@@ -2378,26 +2379,70 @@
       var c = ev.target.closest(".po-c"); if (c) { retourneC(c, el); return; }
       if (ev.target.closest("#po-all")) {
         var l = $$(".po-c:not(.on)", el), i = 0; $("#po-a").innerHTML = "";
-        (function suite() { if (i >= l.length) return; var x = l[i++]; Promise.resolve(retourneC(x, el)).then(function () { setTimeout(suite, nb > 1 ? 70 : 260); }); })();
+        (function suite() { if (i >= l.length) return; var x = l[i++]; Promise.resolve(retourneC(x, el)).then(function () { setTimeout(suite, 230); }); })();
         return;
       }
+      if (ev.target.closest("#po-next")) { packSuivant(el); return; }
+      if (ev.target.closest("#po-skip")) { passeFin(el); return; }
       if (ev.target.closest("#po-encore")) { var t = JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
       if (ev.target.closest("#po-fin")) { el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
     };
   }
+  /* tirage : booster par booster (5 cartes), puis récap si plusieurs boosters */
   function montreTirage(d, el) {
-    var cartes = [].concat.apply([], d.packs).sort(function (a, b) { return a.r - b.r; }), multi = cartes.length > 5;
-    if (multi) cartes.reverse();
+    var packs = d.packs.map(function (p) { return p.slice().sort(function (a, b) { return (a.cosmo ? 6 : a.r) - (b.cosmo ? 6 : b.r); }); });
+    var tout = [].concat.apply([], packs);
+    tout.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
-    var neuves = cartes.filter(function (x) { return x.neuf; }).length, pts = cartes.filter(function (x) { return x.neuf; }).reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0);
-    cartes.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
-    $("#po-k").textContent = multi ? cartes.length + " cartes · touche « Tout retourner »" : "Touche chaque carte pour la retourner";
-    $("#po-res").innerHTML = '<div class="po-cards' + (multi ? " po-multi" : "") + '">' + cartes.map(function (x, i) {
-      var cz = !!x.cosmo;
-      return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
-    }).join("") + "</div>";
-    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>';
-    el.dataset.reste = cartes.length; el.dataset.resume = neuves + " nouvelle" + (neuves > 1 ? "s" : "") + " carte" + (neuves > 1 ? "s" : "") + " · +" + fmtN(pts) + " points";
+    el._tir = { packs: packs, i: 0, tout: tout };
+    montrePack(el);
+  }
+  function montrePack(el) {
+    var T = el._tir, cartes = T.packs[T.i], n = T.packs.length, multi = n > 1;
+    $("#po-k").textContent = multi ? "Booster " + (T.i + 1) + " / " + n : "Touche chaque carte pour la retourner";
+    $("#po-res").innerHTML = (multi ? '<div class="po-dots">' + T.packs.map(function (p, i) { var best = Math.max.apply(null, p.map(function (x) { return x.cosmo ? 6 : x.r; })); return '<i class="' + (i < T.i ? "fait po-dr" + best : i === T.i ? "cours" : "") + '"></i>'; }).join("") + "</div>" : "") +
+      '<div class="po-cards">' + cartes.map(function (x, i) {
+        var cz = !!x.cosmo;
+        return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
+      }).join("") + "</div>";
+    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>' + (multi && T.i < n - 1 ? '<button type="button" class="linklike po-skip" id="po-skip">⏭ Passer à la fin</button>' : "");
+    el.dataset.reste = cartes.length;
+  }
+  function packSuivant(el) {
+    var T = el._tir, res = $("#po-cards") || el.querySelector(".po-cards");
+    $("#po-a").innerHTML = "";
+    if (res) res.classList.add("po-part");
+    setTimeout(function () {
+      T.i++;
+      $("#po-res").innerHTML = '<div class="po-mini bst bst-' + esc(el.dataset.type || "stock") + '"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="80" height="52"><b>' + (T.i + 1) + " / " + T.packs.length + "</b></div>";
+      $("#po-k").textContent = "Booster " + (T.i + 1) + " / " + T.packs.length;
+      setTimeout(function () { el.classList.remove("po-ouvert"); void el.offsetWidth; el.classList.add("po-ouvert"); montrePack(el); }, 620);
+    }, 320);
+  }
+  function passeFin(el) {
+    var T = el._tir; $("#po-a").innerHTML = "";
+    var gros = [].concat.apply([], T.packs.slice(T.i)).filter(function (x) { return x.cosmo || x.r >= 4; });
+    $$(".po-c:not(.on)", el).forEach(function (c) { c.classList.add("on"); });
+    var k = 0;
+    (function suite() {
+      if (k >= gros.length) { recap(el); return; }
+      var x = gros[k++], c = document.createElement("div"); c.dataset.r = x.cosmo ? 6 : x.r; c.dataset.id = x.id; if (x.cosmo) c.dataset.cosmo = x.cosmo;
+      el.classList.remove("po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(x.cosmo ? "po-cosmo" : x.r >= 5 ? "po-myth" : "po-leg");
+      fxCarte(c, el).then(suite);
+    })();
+  }
+  function recap(el) {
+    var T = el._tir, tout = T.tout, nbR = [0, 0, 0, 0, 0, 0, 0];
+    tout.forEach(function (x) { nbR[x.cosmo ? 6 : x.r]++; });
+    var neuves = tout.filter(function (x) { return x.neuf; }), pts = neuves.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0);
+    var best = tout.filter(function (x) { return x.cosmo || x.r >= 2; }).sort(function (a, b) { return (b.cosmo ? 6 : b.r) - (a.cosmo ? 6 : a.r); });
+    var noms = JR.concat(["Cosmique"]);
+    $("#po-k").textContent = "Récap · " + T.packs.length + " boosters · " + tout.length + " cartes";
+    $("#po-res").innerHTML = '<div class="po-recap"><div class="po-rh"><div><b>' + neuves.length + "</b><small>nouvelles cartes</small></div><div><b>+" + fmtN(pts) + "</b><small>points</small></div></div>" +
+      '<div class="po-rr">' + nbR.map(function (v, i) { return v ? '<span class="tc-pill ' + (i === 6 ? "jrp6" : "jrp" + i) + '"><b>' + v + "</b> " + noms[i] + "</span>" : ""; }).join("") + "</div>" +
+      (best.length ? '<p class="po-rt">✨ Tes meilleures cartes</p><div class="po-rg">' + best.slice(0, 15).map(function (x, i) { return '<div class="po-rc" style="--i:' + i + '">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div>"; }).join("") + "</div>" + (best.length > 15 ? '<p class="po-rt">+ ' + (best.length - 15) + " autres</p>" : "") : '<p class="po-rt">Que des communes et des rares cette fois… la prochaine sera la bonne !</p>') + "</div>";
+    var n = nbBoost();
+    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
   }
   /* grosse animation : Légendaire, Mythique, Cosmique */
   var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 10 cartes les plus rares du jeu"] };
@@ -2428,8 +2473,16 @@
     c.classList.add("on"); if (r === 3) c.classList.add("po-ep");
     if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(r >= 6 ? "po-cosmo" : r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (r === 3 && navigator.vibrate) try { navigator.vibrate(50); } catch (x) {} }
     var reste = +el.dataset.reste - 1; el.dataset.reste = reste;
+    var T = el._tir;
+    if (!reste && T && T.packs.length > 1) {
+      if (T.i < T.packs.length - 1) $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-next">Booster suivant (' + (T.i + 2) + " / " + T.packs.length + ') →</button><button type="button" class="linklike po-skip" id="po-skip">⏭ Passer à la fin</button>';
+      else setTimeout(function () { recap(el); }, 700);
+      return;
+    }
     if (!reste) {
       var n = nbBoost();
+      var nv = T ? T.tout.filter(function (x) { return x.neuf; }) : [];
+      el.dataset.resume = nv.length + " nouvelle" + (nv.length > 1 ? "s" : "") + " carte" + (nv.length > 1 ? "s" : "") + " · +" + fmtN(nv.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0)) + " points";
       $("#po-k").textContent = el.dataset.resume;
       $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">Ajouter à ma collection</button>' + (n ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
     }

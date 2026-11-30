@@ -25,7 +25,7 @@ var TC = {
     ["Industrie", "⚙️", ["Boulon", "Machine-outil", "Imprimante 3D", "Robot soudeur", "Chaîne de montage", "Moteur", "Presse hydraulique", "Turbine", "Haut fourneau", "Usine 4.0", "Gigafactory", "Méga-usine"], ["Opérateur", "Technicien de maintenance", "Automaticien", "Chef d'atelier", "Directeur d'usine", "PDG de l'industrie"]],
     ["Éducation & social", "🎓", ["Crèche", "École", "Collège", "Centre aéré", "Bibliothèque", "Lycée pro", "Association", "Mission locale", "Colonie", "Université", "Grande école", "Académie"], ["Animateur", "Éducateur", "Formateur", "Directeur de structure", "Directeur d'académie", "PDG de l'éducation"]],
     ["Transport de voyageurs", "🚌", ["Bus", "Taxi", "VTC", "Car", "Navette", "Tram", "Métro automatique", "Ferry", "Téléphérique", "Bus électrique", "Taxi volant", "Hyperloop"], ["Agent d'accueil", "Conducteur", "Chef d'équipe", "Responsable d'exploitation", "Directeur de réseau", "PDG des transports"]],
-    ["Jeux vidéo & médias", "🎮", ["Manette", "Arcade", "Console", "Jeu indé", "Émission TV", "MMO", "Esport", "Studio", "Série", "Film", "Festival", "Blockbuster"], ["Testeur", "Game designer", "Développeur jeu", "Producteur", "Directeur de studio", "PDG du divertissement"]]
+    ["Jeux vidéo & médias", "🎮", ["Manette", "Arcade", "Console", "Jeu indé", "Émission TV", "MMO", "Esport", "Studio", "Série", "Film", "Festival", "GTA 6"], ["Testeur", "Game designer", "Développeur jeu", "Producteur", "Directeur de studio", "PDG du divertissement"]]
   ],
   EDITIONS: ["Standard", "Brillante", "Holo", "Or", "Arc-en-ciel", "Diamant", "Cosmique", "Signée Tissa"],
   RARETES: ["Commune", "Rare", "Très rare", "Épique", "Légendaire", "Mythique"],
