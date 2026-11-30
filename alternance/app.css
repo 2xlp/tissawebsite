@@ -937,3 +937,11 @@ body.pg-app .app{padding-top:18px;min-height:calc(100vh - 160px)}
 .ao{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;display:grid;gap:6px;font-size:14px}
 .ao-a{display:flex;gap:8px;flex-wrap:wrap}
 .ao-a button{font:600 13px var(--body);padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+/* bandeau écoles */
+.pill-eco{text-decoration:none}
+@media(max-width:430px){.pill-eco{display:none}}
+.eco-band{background:linear-gradient(90deg,#0B1B33,#1d1752);color:#fff;padding:14px 0;margin:0 0 6px}
+.eco-in{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.eco-in p{flex:1;min-width:240px;margin:0;font-size:15px;color:#D5DDF0}
+.eco-in p b{color:#fff}
+.eco-i{font-size:30px;line-height:1}

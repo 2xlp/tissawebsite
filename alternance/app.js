@@ -2118,11 +2118,24 @@
   function promoSync() { if (!S.promo) return; clearTimeout(promoSync.t); promoSync.t = setTimeout(function () { api4("promo_sync", { membre: S.promo.membre, stats: mesStats() }).catch(function (e) { if (e.status === 404) { S.promo = null; store(); majPromo(); } }); }, 8000); }
   function majPromo() { $("#s-promo-t").textContent = S.promo ? "Ma promo : " + S.promo.nom : "Ma promo"; $("#s-promo-s").textContent = S.promo ? "Code " + S.promo.code + " · voir le classement et les pistes" : "Cherchez ensemble avec ta classe et partagez vos pistes"; }
   var PISTES = [];
+  var INVP = null;
+  (function () {
+    var q = new URLSearchParams(location.search), c = (q.get("promo") || "").toUpperCase(), inv = q.get("inv") || "";
+    if (!/^[A-Z0-9]{5,8}$/.test(c)) return;
+    q.delete("promo"); q.delete("inv"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    if (S.promo && S.promo.code === c) return;
+    INVP = { code: c, inv: /^[A-Za-z0-9]{16,40}$/.test(inv) ? inv : "" };
+    setTimeout(function () {
+      if (S.promo) toast("Tu es déjà dans la promo « " + S.promo.nom + " » : quitte-la d'abord pour rejoindre celle de ton école");
+      renderPromo(); ouvre("promo");
+    }, 900);
+  })();
   async function renderPromo() {
     var b = $("#promo-b"), pr = (S.profil && S.profil.prenom) || "";
     if (!S.promo) {
       b.innerHTML = '<p class="obj-t">Toute ta classe sur TissAlternance : vous voyez qui a trouvé, combien chacun a envoyé, et vous vous partagez les entreprises qui recrutent. Seuls ton prénom et tes compteurs sont partagés.</p>' +
-        '<form class="pr-f" data-pr="rejoindre"><h4>Rejoindre ma promo</h4><input name="code" placeholder="Code (ex. K7P2QX)" maxlength="8" required autocomplete="off" style="text-transform:uppercase"><input name="prenom" placeholder="Ton prénom" value="' + esc(pr) + '" required maxlength="30"><button class="btn btn-accent">Rejoindre</button></form>' +
+        (INVP ? '<p class="tip">🏫 <b>Ton école t\'invite dans sa classe.</b> Rejoins-la : l\'offre Pro t\'est offerte.</p>' : "") +
+        '<form class="pr-f" data-pr="rejoindre"><h4>Rejoindre ma promo</h4><input name="code" placeholder="Code (ex. K7P2QX)" maxlength="8" required autocomplete="off" style="text-transform:uppercase" value="' + esc(INVP ? INVP.code : "") + '"><input name="prenom" placeholder="Ton prénom" value="' + esc(pr) + '" required maxlength="30"><button class="btn btn-accent">Rejoindre</button></form>' +
         '<form class="pr-f" data-pr="creer"><h4>Créer la promo de ma classe</h4><input name="nom" placeholder="Nom (ex. BTS MCO 2026 Pigier Dijon)" required maxlength="60"><input name="ecole" placeholder="École (facultatif)" maxlength="80"><input name="prenom" placeholder="Ton prénom" value="' + esc(pr) + '" required maxlength="30"><button class="btn btn-ghost">Créer et avoir un code</button></form>';
       return;
     }
@@ -2158,7 +2171,9 @@
   $("#promo-b").addEventListener("submit", async function (e) {
     e.preventDefault(); var f = e.target, t = f.dataset.pr, btn = f.querySelector("button"); btn.disabled = true;
     try {
-      var d = await api4(t === "creer" ? "promo_creer" : "promo_rejoindre", { code: f.code && f.code.value, nom: f.nom && f.nom.value, ecole: f.ecole && f.ecole.value, prenom: f.prenom.value, stats: mesStats() });
+      var cv = f.code && f.code.value.trim().toUpperCase(), inv = INVP && INVP.code === cv ? INVP.inv : "";
+      var d = await api4(t === "creer" ? "promo_creer" : "promo_rejoindre", { code: f.code && f.code.value, nom: f.nom && f.nom.value, ecole: f.ecole && f.ecole.value, prenom: f.prenom.value, stats: mesStats(), inv: inv });
+      INVP = null;
       S.promo = { code: d.code, membre: d.membre, nom: d.nom }; save(); majPromo(); renderTissa(); renderPromo();
       toast(t === "creer" ? "Promo créée ! Partage le code à ta classe" : "Bienvenue dans " + d.nom + " 🎓");
     } catch (er) { toast(er.message); btn.disabled = false; }

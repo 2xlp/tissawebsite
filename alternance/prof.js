@@ -1,10 +1,22 @@
-/* TissAlternance : tableau de bord d'une classe pour l'équipe pédagogique (lien secret prof.html#CODE) */
+/* TissAlternance : espace école (lien secret prof.html#CODE) — inviter les élèves, suivre la classe */
 (function () {
   "use strict";
-  var API = "https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-plus?action=prof";
-  var code = (location.hash || "").slice(1), box = document.getElementById("pf"), D = null, tri = "statut", q = "";
+  var BASE = "https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-plus?action=";
+  var code = (location.hash || "").slice(1).split("?")[0], box = document.getElementById("pf"), D = null, tri = "statut", q = "", APERCU = [], qrP = null;
+  var bienvenue = false;
+  try { bienvenue = sessionStorage.getItem("tw-ecole-new") === code; sessionStorage.removeItem("tw-ecole-new"); } catch (e) {}
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jours(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); }
+  function dateFr(iso) { return iso ? new Date(iso).toLocaleDateString("fr-FR") : ""; }
+  function api(action, body) {
+    return fetch(BASE + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: code }, body || {})) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
+  }
+  function toast(m) {
+    var t = document.getElementById("pf-toast");
+    if (!t) { t = document.createElement("div"); t.id = "pf-toast"; t.className = "pf-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = m; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("on"); }, 4200);
+  }
   function statut(m) {
     var s = m.stats || {}, j = jours(m.maj);
     if (s.ok) return [0, "st-ok", "✅ A trouvé"];
@@ -13,13 +25,62 @@
     if (j >= 14) return [3, "st-al", "💤 Inactif depuis " + j + " j"];
     return [2, "st-act", "📨 Cherche activement"];
   }
-  function charge() {
-    if (!/^[A-Za-z0-9]{12,20}$/.test(code)) { box.innerHTML = '<div class="empty"><b>Lien incomplet</b>Vérifiez que vous avez copié le lien en entier.</div>'; return; }
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code }) })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur"); return d; }); })
-      .then(function (d) { D = d; rendu(); })
-      .catch(function (e) { box.innerHTML = '<div class="empty"><b>Tableau de bord indisponible</b>' + esc(e.message) + '</div>'; });
+  var lienClasse = function () { return "https://tissaweb.fr/alternance/?promo=" + D.promo.code + "#suivi"; };
+  function qrLib() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    return qrP || (qrP = new Promise(function (ok, ko) { var sc = document.createElement("script"); sc.src = "vendor/qrcode.js"; sc.onload = function () { ok(window.qrcode); }; sc.onerror = function () { qrP = null; ko(new Error("QR code indisponible")); }; document.head.appendChild(sc); }));
   }
+  function charge() {
+    if (!/^[A-Za-z0-9]{12,20}$/.test(code)) { box.innerHTML = '<div class="empty"><b>Lien incomplet</b>Vérifiez que vous avez copié le lien en entier, ou <a href="ecoles.html#essai">créez votre espace école</a>.</div>'; return; }
+    api("prof").then(function (d) { D = d; try { localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
+  }
+
+  /* --- lecture d'une liste collée (Excel, CSV, ou une adresse par ligne) --- */
+  var RE_MAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  function cap(w) { return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ""; }
+  function lireListe(txt) {
+    var out = [], vus = {};
+    String(txt || "").split(/\r?\n/).forEach(function (l) {
+      var m = l.match(RE_MAIL); if (!m) return;
+      var email = m[0].toLowerCase(); if (vus[email]) return; vus[email] = 1;
+      var reste = l.replace(m[0], " ").replace(/[;,\t|"<>()]+/g, " ").replace(/\s+/g, " ").trim();
+      var mots = reste ? reste.split(" ").filter(function (w) { return !/^(nom|prénom|prenom|email|e-mail|mail)$/i.test(w); }) : [];
+      var prenom = "", nom = "";
+      if (mots.length >= 2) {
+        var majs = mots.filter(function (w) { return w.length > 1 && w === w.toUpperCase() && /[A-Z]/.test(w); });
+        if (majs.length && majs.length < mots.length) { nom = majs.join(" "); prenom = mots.filter(function (w) { return majs.indexOf(w) < 0; }).join(" "); }
+        else { prenom = mots[0]; nom = mots.slice(1).join(" "); }
+      } else if (mots.length === 1) prenom = mots[0];
+      else { var loc = email.split("@")[0].split(/[._-]/); if (loc.length >= 2 && /^[a-z]{2,}$/i.test(loc[0])) { prenom = cap(loc[0]); nom = cap(loc[1]); } }
+      out.push({ prenom: prenom.slice(0, 40), nom: nom.slice(0, 60), email: email });
+    });
+    return out;
+  }
+
+  function blocInviter() {
+    var iv = D.invitations || [], ins = iv.filter(function (x) { return x.statut === "inscrit"; }).length;
+    var att = iv.filter(function (x) { return x.statut === "invite"; }).length;
+    return '<section class="pf-sec" id="inviter"><h2>📩 Inviter mes élèves</h2>' +
+      (D.promo.actif ? '<p class="sub">Collez la liste de vos élèves (depuis Excel, Pronote, un mail…) : <b>une ligne par élève</b> avec son adresse mail, et son prénom si vous l\'avez. Chacun reçoit une invitation à son nom, et l\'offre Pro est activée dès qu\'il rejoint la classe.</p>' +
+        '<textarea id="pf-liste" rows="6" placeholder="Léa Martin ; lea.martin@exemple.fr&#10;DUPONT Hugo	hugo.dupont@exemple.fr&#10;sarah.ben@exemple.fr"></textarea>' +
+        '<div class="pf-bar"><label class="btn btn-ghost pf-file">📄 Importer un fichier (.csv, .txt)<input type="file" id="pf-file" accept=".csv,.txt,text/csv,text/plain" hidden></label><span class="sub" id="pf-n" style="margin:0"></span></div>' +
+        '<div id="pf-apercu"></div>' : '<p class="pf-warn">Votre essai ou votre pack est terminé : les invitations sont en pause. Écrivez-nous à <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a> pour le prolonger.</p>') +
+      '<div class="pf-share"><div class="pf-qr" id="pf-qr"></div><div><b>Ou partagez le lien de la classe</b><p class="sub" style="margin:4px 0 8px">À projeter en cours, à mettre sur l\'ENT ou à envoyer sur le groupe de la classe. Les élèves arrivent directement dans la classe.</p>' +
+        '<div class="pf-bar" style="margin:0"><input readonly id="pf-lien" value="' + esc(lienClasse()) + '" aria-label="Lien de la classe"><button class="btn btn-accent" type="button" data-copie>Copier le lien</button><button class="btn btn-ghost" type="button" data-qrdl>Télécharger le QR code</button></div>' +
+        '<p class="sub" style="margin:8px 0 0">Code de la classe : <b class="pf-c">' + esc(D.promo.code) + '</b> (dans l\'appli : onglet Suivi → « Ma promo »)</p></div></div>' +
+      (iv.length ? '<h3 class="pf-h3">Invitations · <b>' + ins + "</b> inscrit" + (ins > 1 ? "s" : "") + " sur " + iv.length + '</h3>' +
+        '<div class="pf-bar"><button class="btn btn-ghost" type="button" data-relance' + (att ? "" : " disabled") + '>🔁 Relancer ceux qui ne sont pas encore inscrits (' + att + ')</button></div>' +
+        '<div class="pf-w"><table class="pf-iv"><thead><tr><th>Élève</th><th>Adresse</th><th>Situation</th><th></th></tr></thead><tbody>' +
+        iv.map(function (x) {
+          var st = x.statut === "inscrit" ? '<span class="st st-ok">✅ Inscrit le ' + esc(dateFr(x.inscrit_le)) + "</span>"
+            : x.statut === "stop" ? '<span class="st st-0">⛔ Ne souhaite plus de mails</span>'
+            : x.statut === "erreur" ? '<span class="st st-0">❌ Adresse en erreur</span>'
+            : '<span class="st st-act">✉️ Invité' + (x.dernier_envoi ? " le " + esc(dateFr(x.dernier_envoi)) : "") + (x.envois > 1 ? " · " + (x.envois - 1) + " rappel" + (x.envois > 2 ? "s" : "") : "") + "</span>";
+          return "<tr><td><b>" + esc([x.prenom, x.nom].filter(Boolean).join(" ") || "—") + "</b></td><td><small>" + esc(x.email) + "</small></td><td>" + st + '</td><td class="n"><button class="linklike" type="button" data-retire="' + esc(x.id) + '" aria-label="Retirer">Retirer</button></td></tr>';
+        }).join("") + "</tbody></table></div>" : "") +
+      "</section>";
+  }
+
   function rendu() {
     var p = D.promo, m = D.membres.slice(), n = m.length;
     var ok = m.filter(function (x) { return x.stats && x.stats.ok; }).length, ent = m.filter(function (x) { return x.stats && x.stats.ent && !x.stats.ok; }).length;
@@ -31,27 +92,83 @@
       if (tri === "maj") return new Date(b.maj) - new Date(a.maj);
       return statut(b)[0] - statut(a)[0] || a.prenom.localeCompare(b.prenom);
     });
-    var fin = p.pack_fin ? new Date(p.pack_fin).toLocaleDateString("fr-FR") : "";
-    box.innerHTML = '<h1>' + esc(p.nom) + "</h1>" +
-      '<p class="sub">' + esc([p.ecole, p.actif ? (p.pack === "essai" ? "Essai gratuit jusqu'au " + fin : (p.pack === "ecole" ? "Pack École" : p.pack === "classe" ? "Pack Classe" : "Pack Réseau") + " jusqu'au " + fin) : "Pack expiré : l'offre Pro n'est plus active pour les élèves"].filter(Boolean).join(" · ")) + "</p>" +
-      '<div class="pf-code">Code à donner aux élèves : <b>' + esc(p.code) + '</b><br>Dans l\'appli (tissaweb.fr/alternance) → onglet Suivi → « Ma promo » → Rejoindre. L\'offre Pro est activée automatiquement pour eux.</div>' +
+    var fin = dateFr(p.pack_fin), reste = p.pack_fin ? Math.max(0, Math.ceil((new Date(p.pack_fin) - Date.now()) / 864e5)) : 0;
+    var nomPack = p.pack === "essai" ? "Essai gratuit" : p.pack === "ecole" ? "Pack École" : p.pack === "classe" ? "Pack Classe" : "Pack Réseau";
+    var garde = document.activeElement && document.activeElement.id === "pf-liste" ? (document.getElementById("pf-liste") || {}).value : null;
+    box.innerHTML = (bienvenue ? '<div class="pf-hello"><b>🎉 Votre espace école est prêt !</b>On vous a aussi envoyé ce lien par mail : gardez-le, c\'est votre accès (pas de mot de passe). Première étape : invitez vos élèves juste en dessous.</div>' : "") +
+      "<h1>" + esc(p.nom) + "</h1>" +
+      '<p class="sub">' + esc([p.ecole, p.actif ? nomPack + " · " + (p.pack === "essai" ? "encore " + reste + " jour" + (reste > 1 ? "s" : "") + " (jusqu'au " + fin + ")" : "jusqu'au " + fin) : "Pack terminé : l'offre Pro n'est plus active pour les élèves"].filter(Boolean).join(" · ")) + "</p>" +
+      (p.actif && p.pack === "essai" ? '<div class="pf-pack">🚀 <span>Ça vous plaît ? Gardez l\'espace après l\'essai : <b>Pack Classe 99 € / an</b> ou <b>Pack École 299 € / an</b> (toutes vos classes), tarif de lancement.</span><a class="btn btn-accent" href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '&body=' + encodeURIComponent("Bonjour,\n\nNous souhaitons continuer avec TissAlternance après l'essai.\nÉtablissement : " + (p.ecole || "") + "\nClasse : " + p.nom + " (code " + p.code + ")\nPack souhaité : \n\nMerci !") + '">Choisir mon pack</a></div>' : "") +
       '<div class="pf-k"><div><b>' + n + '</b><span>élèves inscrits</span></div><div class="k-ok"><b>' + ok + '</b><span>ont trouvé</span></div><div><b>' + ent + '</b><span>en entretien</span></div><div class="k-al"><b>' + al + '</b><span>à relancer</span></div></div>' +
       '<p class="sub">' + cand + " candidatures envoyées par la classe · mis à jour en direct</p>" +
+      blocInviter() +
+      '<h2>📊 Suivi de la classe</h2>' +
       '<div class="pf-bar"><input type="search" id="pf-q" placeholder="Chercher un élève…" value="' + esc(q) + '"><button class="btn btn-ghost" id="pf-csv" type="button">📊 Exporter (Excel)</button></div>' +
       (n ? '<div class="pf-w"><table><thead><tr><th data-t="prenom">Élève</th><th data-t="statut">Situation</th><th data-t="cand" class="n">Candidatures</th><th class="n">Réponses</th><th class="n">Entretiens</th><th data-t="maj">Dernière activité</th></tr></thead><tbody>' +
-        lm.map(function (x) { var s = x.stats || {}, st = statut(x); return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(new Date(x.maj).toLocaleDateString("fr-FR")) + "</td></tr>"; }).join("") +
-        "</tbody></table></div>" : '<div class="empty"><b>Aucun élève pour l\'instant</b>Donnez le code ' + esc(p.code) + ' à la classe.</div>') +
-      '<h2>Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
-      '<p class="sub" style="margin-top:24px">Seuls le prénom et les compteurs des élèves sont visibles ici, jamais leurs messages ni leurs coordonnées. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
+        lm.map(function (x) { var s = x.stats || {}, st = statut(x); return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>"; }).join("") +
+        "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus, ou donnez le code ' + esc(p.code) + ".</div>") +
+      '<h2>🤝 Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
+      '<p class="sub" style="margin-top:26px">Une autre classe ? <a href="ecoles.html#essai">Créez un nouvel espace</a> avec la même adresse mail. · Seuls le prénom et les compteurs des élèves sont visibles ici, jamais leurs messages ni leurs coordonnées. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
+    if (garde != null) { var ta = document.getElementById("pf-liste"); if (ta) { ta.value = garde; apercu(); ta.focus(); } }
+    qrLib().then(function (Q) { var x = Q(0, "M"); x.addData(lienClasse()); x.make(); var b = document.getElementById("pf-qr"); if (b) b.innerHTML = x.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }).catch(function () {});
   }
+  function apercu() {
+    var ta = document.getElementById("pf-liste"), b = document.getElementById("pf-apercu"), nn = document.getElementById("pf-n"); if (!ta || !b) return;
+    APERCU = lireListe(ta.value);
+    var deja = {}; (D.invitations || []).forEach(function (x) { deja[x.email] = 1; });
+    var neufs = APERCU.filter(function (x) { return !deja[x.email]; });
+    nn.textContent = APERCU.length ? APERCU.length + " adresse" + (APERCU.length > 1 ? "s" : "") + " trouvée" + (APERCU.length > 1 ? "s" : "") + (APERCU.length - neufs.length ? " · " + (APERCU.length - neufs.length) + " déjà invitée" + (APERCU.length - neufs.length > 1 ? "s" : "") : "") : "";
+    APERCU = neufs;
+    b.innerHTML = neufs.length ? '<div class="pf-ap">' + neufs.slice(0, 8).map(function (x) { return "<span><b>" + esc(x.prenom || "?") + "</b> " + esc(x.email) + "</span>"; }).join("") + (neufs.length > 8 ? "<span>… et " + (neufs.length - 8) + " autres</span>" : "") + "</div>" +
+      '<label class="pf-ok"><input type="checkbox" id="pf-acc"><span>Ces élèves ont été informés que leur adresse est transmise à TissAlternance pour recevoir cette invitation (<a href="/confidentialite.html#ecoles-invitations" target="_blank" rel="noopener">confidentialité</a>).</span></label>' +
+      '<button class="btn btn-accent btn-wide" type="button" data-envoi>📩 Envoyer ' + neufs.length + " invitation" + (neufs.length > 1 ? "s" : "") + "</button>" : "";
+  }
+  box.addEventListener("input", function (e) {
+    if (e.target.id === "pf-q") { q = e.target.value.trim().toLowerCase(); var pos = e.target.selectionStart; rendu(); var i = document.getElementById("pf-q"); i.focus(); i.setSelectionRange(pos, pos); return; }
+    if (e.target.id === "pf-liste") apercu();
+  });
+  box.addEventListener("change", function (e) {
+    if (e.target.id !== "pf-file" || !e.target.files[0]) return;
+    var f = e.target.files[0]; if (f.size > 2e6) { toast("Fichier trop lourd (2 Mo max)"); return; }
+    var r = new FileReader(); r.onload = function () { var ta = document.getElementById("pf-liste"); ta.value = (ta.value ? ta.value + "\n" : "") + r.result; apercu(); }; r.readAsText(f);
+  });
   box.addEventListener("click", function (e) {
-    var th = e.target.closest("[data-t]"); if (th) { tri = th.dataset.t; rendu(); return; }
+    var th = e.target.closest("th[data-t]"); if (th) { tri = th.dataset.t; rendu(); return; }
     if (e.target.closest("#pf-csv")) {
-      var l = [["Élève", "Métier visé", "Situation", "Candidatures", "Réponses", "Entretiens", "Dernière activité"]].concat(D.membres.map(function (x) { var s = x.stats || {}; return [x.prenom, s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0, new Date(x.maj).toLocaleDateString("fr-FR")]; }));
+      var l = [["Élève", "Métier visé", "Situation", "Candidatures", "Réponses", "Entretiens", "Dernière activité"]].concat(D.membres.map(function (x) { var s = x.stats || {}; return [x.prenom, s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0, dateFr(x.maj)]; }));
       var csv = "﻿" + l.map(function (r) { return r.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";"); }).join("\r\n");
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "suivi-" + D.promo.nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
+    if (e.target.closest("[data-copie]")) { var u = lienClasse(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast("Lien copié ✓"); }, function () { var i = document.getElementById("pf-lien"); i.select(); }); return; }
+    if (e.target.closest("[data-qrdl]")) {
+      var svg = document.querySelector("#pf-qr svg"); if (!svg) return;
+      var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([svg.outerHTML], { type: "image/svg+xml" })); a2.download = "qr-classe-" + D.promo.code + ".svg"; document.body.appendChild(a2); a2.click(); a2.remove();
+      return;
+    }
+    var env = e.target.closest("[data-envoi]");
+    if (env) {
+      if (!document.getElementById("pf-acc").checked) { toast("Cochez la case d'information des élèves"); return; }
+      env.disabled = true; env.textContent = "Envoi en cours…";
+      api("prof_inviter", { eleves: APERCU }).then(function (d) {
+        toast("✅ " + d.envoyes + " invitation" + (d.envoyes > 1 ? "s" : "") + " envoyée" + (d.envoyes > 1 ? "s" : "") + (d.erreurs ? " · " + d.erreurs + " en erreur" : ""));
+        document.getElementById("pf-liste").value = ""; APERCU = []; charge();
+      }).catch(function (er) { toast(er.message); env.disabled = false; env.textContent = "📩 Réessayer"; });
+      return;
+    }
+    var rl = e.target.closest("[data-relance]");
+    if (rl) {
+      rl.disabled = true;
+      api("prof_relancer").then(function (d) { toast("🔁 " + d.envoyes + " rappel" + (d.envoyes > 1 ? "s" : "") + " envoyé" + (d.envoyes > 1 ? "s" : "")); charge(); })
+        .catch(function (er) { toast(er.message); rl.disabled = false; });
+      return;
+    }
+    var rt = e.target.closest("[data-retire]");
+    if (rt) {
+      if (!confirm("Retirer cette invitation ? L'adresse sera supprimée.")) return;
+      api("prof_retirer", { id: rt.dataset.retire }).then(charge).catch(function (er) { toast(er.message); });
     }
   });
-  box.addEventListener("input", function (e) { if (e.target.id === "pf-q") { q = e.target.value.trim().toLowerCase(); var pos = e.target.selectionStart; rendu(); var i = document.getElementById("pf-q"); i.focus(); i.setSelectionRange(pos, pos); } });
-  charge(); setInterval(charge, 120000);
+  charge();
+  setInterval(function () { var a = document.activeElement; if (!(a && (a.id === "pf-liste" || a.id === "pf-q")) && !APERCU.length) charge(); }, 120000);
 })();
