@@ -2574,21 +2574,42 @@
     function cloche(m, t, v, dst) { note(H(m), t, 2.4, { vol: v || 0.1, rv: 0.6, dst: dst }); note(H(m) * 3, t, 0.8, { vol: (v || 0.1) * 0.12, rv: 0.6, dst: dst }); }
     function roulement(t, d, v) { for (var x = 0; x < d; x += 0.06) note(95, t + x, 0.25, { slide: 60, vol: (v || 0.3) * (0.25 + 0.75 * x / d), rv: 0.2 }); }
     function toile(t) { bruit(t, 0.18, { f: 3500, f2: 900, vol: 0.45, q: 1.5, rv: 0.2 }); }
-    function baisseFond(s) { if (!fb) return; var t = ctx.currentTime; fb.gain.cancelScheduledValues(t); fb.gain.setTargetAtTime(0.04, t, 0.2); fb.gain.setTargetAtTime(0.55, t + s, 1.2); }
+    function baisseFond(s) { if (fondEl) { fondEl.volume = 0.12; clearTimeout(baisseFond.t); baisseFond.t = setTimeout(function () { if (fondEl) fondEl.volume = 0.45; }, s * 1000); } if (!fb) return; var t = ctx.currentTime; fb.gain.cancelScheduledValues(t); fb.gain.setTargetAtTime(0.04, t, 0.2); fb.gain.setTargetAtTime(0.55, t + s, 1.2); }
+    // musiques Suno (fichiers dans /alternance/sons/), avec les sons synthétisés en secours
+    var FICH = "/alternance/sons/", bufs = {}, encours = null, fondEl = null, sortieF = null;
+    function charge(n) {
+      if (bufs[n] || !ac()) return bufs[n] || Promise.resolve(null);
+      bufs[n] = fetch(FICH + n + ".mp3").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ko) { ctx.decodeAudioData(a, ok, ko); }); }).catch(function () { bufs[n] = null; return null; });
+      return bufs[n];
+    }
+    function fichier(n, vol, secours) {
+      if (!ac()) return;
+      var p = charge(n), t0 = Date.now();
+      p.then(function (b) {
+        if (S.sonOff) return;
+        if (!b || Date.now() - t0 > 900) { if (secours) secours(); return; }
+        if (!sortieF) { sortieF = ctx.createGain(); sortieF.gain.value = 0.9; sortieF.connect(ctx.destination); }
+        if (encours) try { encours.stop(); } catch (e) {}
+        var src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol || 1; src.buffer = b; src.connect(g); g.connect(sortieF); src.start(); encours = src;
+      });
+    }
     return {
       on: function () { return !S.sonOff; },
       bascule: function () { S.sonOff = !S.sonOff; store(); if (S.sonOff) { this.fond(false); if (ctx) ctx.suspend(); } else { if (ctx) ctx.resume(); this.fond(true); } return !S.sonOff; },
       dechire: function () { if (!ac()) return; var t = ctx.currentTime; papier(t, 0.42, 0.42); papier(t + 0.36, 0.2, 0.26); },
+      finPack: function (best) { if (best === 0) fichier("commune", 0.8); else if (best === 1) fichier("rare", 0.8); },
+      precharge: function () { if (!ac()) return; ["commune", "rare", "tresrare", "epique", "legendaire", "mythique", "cosmique"].forEach(function (n, i) { setTimeout(function () { charge(n); }, i * 400); }); },
       apparait: function () { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.5, { f: 400, f2: 2500, vol: 0.12, dec: 1, rv: 0.4 }); },
       carte: function (r) {
         if (!ac()) return; var t = ctx.currentTime;
         bruit(t, 0.06, { type: "highpass", f: 2500, vol: 0.22 });
-        if (r === 2) cloche(84, t + 0.03, 0.06);
-        if (r === 3) [76, 83, 88].forEach(function (m, i) { cloche(m, t + 0.03 + i * 0.07, 0.07); });
+        if (r === 2) fichier("tresrare", 0.8, function () { cloche(84, t + 0.03, 0.06); });
+        if (r === 3) { baisseFond(6); fichier("epique", 0.9, function () { [76, 83, 88].forEach(function (m, i) { cloche(m, t + 0.03 + i * 0.07, 0.07); }); }); }
       },
       charge: function (r) { if (!ac()) return; var t = ctx.currentTime, d = r >= 6 ? 1.1 : 0.75; bruit(t, d, { f: 300, f2: 4000, vol: 0.14, dec: 0.3, rv: 0.4 }); cordes([r >= 5 ? 57 : 60], t, d + 0.2, 0.025); },
-      leg: function () {
-        if (!ac()) return; var t = ctx.currentTime; baisseFond(6);
+      leg: function () { if (!ac()) return; baisseFond(11); var self = this; fichier("legendaire", 1, function () { self.legSynth(); }); },
+      legSynth: function () {
+        if (!ac()) return; var t = ctx.currentTime;
         bruit(t, 0.9, { f: 250, f2: 1800, vol: 0.12, dec: 0.5, rv: 0.3 }); roulement(t + 0.1, 0.8, 0.3);
         toile(t + 0.85); toile(t + 0.95);
         var f = t + 1.1; boum(f, 0.8); cymb(f, 2.5, 0.12);
@@ -2598,8 +2619,9 @@
         boum(f + 1.8, 0.9); cymb(f + 1.8, 3, 0.15); cuivres([60, 64, 67, 72, 76], f + 1.8, 2.6, 0.05); cordes([36, 48, 55, 64, 72], f + 1.8, 3.2, 0.025);
         [84, 88, 91, 96].forEach(function (m, i) { cloche(m, f + 1.85 + i * 0.1, 0.05); });
       },
-      myth: function (cosmique) {
-        if (!ac()) return; var t = ctx.currentTime; baisseFond(8);
+      myth: function (cosmique) { if (!ac()) return; baisseFond(13); var self = this; fichier(cosmique ? "cosmique" : "mythique", 1, function () { self.mythSynth(cosmique); }); },
+      mythSynth: function (cosmique) {
+        if (!ac()) return; var t = ctx.currentTime;
         choeur([57, 64, 69, 72], t, 2.8, 0.045); cordes([45, 57], t, 2.8, 0.02);
         for (var i = 0; i < 22; i++) cloche([69, 72, 76, 81, 84, 88][i % 6] + (i >= 12 ? 2 : 0), t + 0.3 + i * 0.1, 0.045);
         roulement(t + 1.8, 0.8, 0.35);
@@ -2610,21 +2632,13 @@
         [81, 85, 88, 93].forEach(function (m, i) { cloche(m, f + 1.45 + i * 0.13, 0.07); });
         if (cosmique) { for (var k = 0; k < 14; k++) cloche(88 + (k * 7) % 15, f + 2 + k * 0.11, 0.04); note(H(33), f + 1.4, 3.5, { type: "sine", vol: 0.15, sus: 1, rel: 1.2 }); }
       },
-      // ambiance calme : nappes douces + boîte à musique, beaucoup de réverbération, pas de batterie
+      // musique de fond Suno en boucle (élément audio : pas de gros décodage en mémoire)
       fond: function (oui) {
-        if (!oui) { if (boucle) { clearInterval(boucle.id); boucle = null; } return; }
-        if (boucle || !ac()) return;
-        var acc = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 48, 57, 64], [43, 50, 59, 62]], mel = [[72, 76, 79, 83], [69, 72, 76, 79], [69, 72, 76, 77], [67, 71, 74, 79]];
-        var dur = 4.8, prochain = ctx.currentTime + 0.2, n = 0;
-        boucle = { id: setInterval(function () {
-          if (!ctx) return;
-          while (prochain < ctx.currentTime + 1) {
-            var a = acc[n % 4], m = mel[n % 4];
-            a.forEach(function (x, i) { note(H(x), prochain, dur + 1.2, { type: i ? "triangle" : "sine", vol: i ? 0.035 : 0.06, att: 1.6, sus: 1, rel: 1.6, lp: 1100, dst: fb }); });
-            for (var b = 0; b < 4; b++) if (Math.random() < (b % 2 ? 0.45 : 0.8)) cloche(m[Math.floor(Math.random() * 4)] + (Math.random() < 0.25 ? 12 : 0), prochain + b * dur / 4 + Math.random() * 0.15, 0.05, fb);
-            prochain += dur; n++;
-          }
-        }, 400) };
+        if (!oui) { if (fondEl) fondEl.pause(); return; }
+        if (S.sonOff) return;
+        if (!fondEl) { fondEl = new Audio(FICH + "fond.mp3"); fondEl.loop = true; fondEl.preload = "auto"; fondEl.volume = 0.45; }
+        if (fondEl.paused) { var pr = fondEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        this.precharge();
       },
     };
   })();
@@ -2710,6 +2724,7 @@
     if (r >= 3) { el.classList.remove("po-flash", "po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(r >= 6 ? "po-cosmo" : r >= 5 ? "po-myth" : r >= 4 ? "po-leg" : "po-flash"); if (r === 3 && navigator.vibrate) try { navigator.vibrate(50); } catch (x) {} }
     var reste = +el.dataset.reste - 1; el.dataset.reste = reste;
     var T = el._tir;
+    if (!reste && T && T.packs[T.i]) { var best = Math.max.apply(null, T.packs[T.i].map(function (x) { return x.cosmo ? 6 : x.r; })); if (best <= 1) SON.finPack(best); }
     if (!reste && T && T.packs.length > 1) {
       if (T.i < T.packs.length - 1) $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-next">Booster suivant (' + (T.i + 2) + " / " + T.packs.length + ') →</button><button type="button" class="linklike po-skip" id="po-skip">⏭ Passer à la fin</button>';
       else setTimeout(function () { recap(el); }, 700);
