@@ -357,7 +357,7 @@
       return true;
     });
     items = items.map(function (x, i) { return [R.tri === "km" ? -(x.km == null ? 999 : x.km) : match(x).pct, i, x]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).map(function (a) { return a[2]; });
-    if (R.nom && R.ecole) { $("#r-swipe").hidden = true; $("#r-map").hidden = true; list.hidden = false; renderEcoles(items); if (R.data) $("#r-more").hidden = R.data.page >= R.data.pages; return; }
+    if (R.nom && R.ecole) { $("#r-swipe").hidden = true; $("#r-map").hidden = true; $("#tip-src").hidden = true; list.hidden = false; renderEcoles(items); if (R.data) $("#r-more").hidden = R.data.page >= R.data.pages; return; }
     if (modeR() === "carte") { renderCarte(items); return; }
     if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
     list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
