@@ -2356,15 +2356,16 @@
   function renderCollection(plus) {
     var box = $("#cartes-c");
     if (!plus) { JEU.page = 0; JEU.col = []; JEU.fin = false; box.innerHTML = '<p class="obj-t">Chargement de ta collection…</p>'; }
-    api5("collection", { r: JEU.fr, s: JEU.fs, page: JEU.page }).then(function (d) {
+    api5("collection", { r: JEU.fr, s: JEU.fs, tri: JEU.tri || "rarete", page: JEU.page }).then(function (d) {
       JEU.etat = d.etat; JEU.col = JEU.col.concat(d.cartes); JEU.fin = d.cartes.length < 60; Object.assign(JEU.cosmo, d.cosmo || {});
       var e = d.etat, pr = Math.max(0.2, e.uniques / TC.total() * 100);
       box.innerHTML = '<div class="tc-prog"><b>' + fmtN(e.uniques) + '</b><div class="tl-bar"><i style="width:' + pr + '%"></i></div><small>/ ' + fmtN(TC.total()) + "</small></div>" +
         '<div class="tc-sum">' + JR.map(function (r, i) { return '<span class="tc-pill jrp' + i + '"><b>' + fmtN(d.parR[i]) + "</b> " + r + "</span>"; }).join("") + "</div>" +
         '<div class="jc-filt"><select id="jc-fr" aria-label="Rareté"><option value="">Toutes les raretés</option>' + JR.map(function (r, i) { return '<option value="' + i + '"' + (String(JEU.fr) === String(i) ? " selected" : "") + ">" + r + "</option>"; }).reverse().join("") + "</select>" +
-        '<select id="jc-fs" aria-label="Secteur"><option value="">Tous les secteurs</option>' + TC.SECTEURS.map(function (x, i) { return '<option value="' + i + '"' + (String(JEU.fs) === String(i) ? " selected" : "") + ">" + x[1] + " " + esc(x[0]) + "</option>"; }).join("") + "</select></div>" +
+        '<select id="jc-fs" aria-label="Secteur"><option value="">Tous les secteurs</option>' + TC.SECTEURS.map(function (x, i) { return '<option value="' + i + '"' + (String(JEU.fs) === String(i) ? " selected" : "") + ">" + x[1] + " " + esc(x[0]) + "</option>"; }).join("") + "</select>" +
+        '<select id="jc-tri" aria-label="Trier par">' + [["rarete", "Trier : rareté"], ["puissance", "Trier : ⚡ puissance"], ["recent", "Trier : plus récentes"]].map(function (o) { return '<option value="' + o[0] + '"' + ((JEU.tri || "rarete") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
         '<button type="button" class="btn btn-ghost btn-wide vend-all" id="vend-all">♻️ Vendre tous mes doubles contre des pièces 🪙</button>' +
-        (JEU.col.length ? '<div class="jc-grid">' + JEU.col.map(function (x) { return jc(x.carte, { n: x.n, cosmo: JEU.cosmo[x.carte] }); }).join("") + "</div>" + (JEU.fin ? "" : '<button type="button" class="btn btn-ghost btn-wide" id="jc-plus" style="margin-top:12px">Voir plus</button>')
+        (JEU.col.length ? '<div class="jc-grid">' + JEU.col.map(function (x) { var h = jc(x.carte, { n: x.n, cosmo: JEU.cosmo[x.carte] }); if (JEU.tri === "puissance") { var c = TC.carte(x.carte); h = '<div class="jc-pw-w">' + h + '<span class="jc-pw">⚡ ' + (c ? c.atk + c.def + c.pv : x.puissance) + "</span></div>"; } return h; }).join("") + "</div>" + (JEU.fin ? "" : '<button type="button" class="btn btn-ghost btn-wide" id="jc-plus" style="margin-top:12px">Voir plus</button>')
           : '<div class="empty"><b>Aucune carte ici</b>Ouvre des boosters pour remplir ta collection.</div>');
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Collection indisponible</b>' + esc(er.message) + "</div>"; });
   }
@@ -2384,6 +2385,7 @@
   $("#cartes-b").addEventListener("change", function (e) {
     if (e.target.id === "jc-fr") { JEU.fr = e.target.value; renderCollection(); }
     if (e.target.id === "jc-fs") { JEU.fs = e.target.value; renderCollection(); }
+    if (e.target.id === "jc-tri") { JEU.tri = e.target.value; renderCollection(); }
   });
   $("#cartes-b").addEventListener("submit", function (e) {
     if (e.target.id !== "cl-ps") return; e.preventDefault();
