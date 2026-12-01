@@ -1582,3 +1582,5 @@ html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit
 .jc-filt select#jc-tri{flex-basis:100%}
 .jc-pw-w{position:relative} .jc-pw{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);z-index:3;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font:800 11px var(--body);padding:2px 8px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap}
 .jc-grid:has(.jc-pw-w){row-gap:16px}
+/* collection Clem : rose-or */
+.jc-perso[data-jc="2206720"],.jc-perso[data-jc="2208000"],.jc-perso[data-jc="2209280"],.jc-perso[data-jc="2210560"],.jc-perso[data-jc="2196480"],.jc-perso[data-jc="2195200"]{background:linear-gradient(145deg,#1a0812,#4a1030 40%,#ff8fc8 50%,#4a1030 60%,#1a0812)!important;box-shadow:0 0 0 2px #ff8fc8,0 12px 28px -10px rgba(255,143,200,.8)}

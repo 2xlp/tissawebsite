@@ -43,7 +43,14 @@ var TC = {
     2200320: { metier: "Mécano Air France", modele: "Roissy CDG", emo: "✈️", atk: 520, def: 680, pv: 700, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
     2201600: { metier: "Pilote de Golf 7 GTI", modele: "Golf 7 GTI", emo: "🏎️", atk: 830, def: 410, pv: 640, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
     2202880: { metier: "Agent Kisio", modele: "Gare de Dijon", emo: "🚆", atk: 450, def: 750, pv: 720, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
-    2204160: { metier: "Le Staffy", modele: "Gardien de la maison", emo: "🐶", atk: 690, def: 690, pv: 690, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 }
+    2204160: { metier: "Le Staffy", modele: "Gardien de la maison", emo: "🐶", atk: 690, def: 690, pv: 690, perso: true, edition: "Collection Sai'", rarete: "Collection Sai'", points: 0 },
+    // collection « Clem » : pack quotidien de Clémence
+    2206720: { metier: "Admin TissaWeb", modele: "La patronne", emo: "👸", atk: 760, def: 790, pv: 780, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
+    2208000: { metier: "Reine des enchères", modele: "Adjugé, vendu !", emo: "🔨", atk: 880, def: 570, pv: 800, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
+    2209280: { metier: "Top 1 du classement", modele: "Numéro uno", emo: "🏆", atk: 820, def: 700, pv: 760, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
+    2210560: { metier: "Accro aux boosters", modele: "Encore un dernier", emo: "🎴", atk: 640, def: 620, pv: 700, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
+    2196480: { metier: "Chasseuse de Légendaires", modele: "Œil de lynx", emo: "✨", atk: 790, def: 560, pv: 750, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
+    2195200: { metier: "Modératrice du salon", modele: "Mode sérieux", emo: "🛡️", atk: 520, def: 820, pv: 670, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 }
   },
   NM: 6, NK: 12, NE: 8, NS: 160,
   rar: function (m, e) { return e === 6 ? 5 : Math.min(5, Math.floor((m + e) / 2)); },
