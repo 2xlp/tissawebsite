@@ -1584,3 +1584,5 @@ html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit
 .jc-grid:has(.jc-pw-w){row-gap:16px}
 /* collection Clem : rose-or */
 .jc-perso[data-jc="2206720"],.jc-perso[data-jc="2208000"],.jc-perso[data-jc="2209280"],.jc-perso[data-jc="2210560"],.jc-perso[data-jc="2196480"],.jc-perso[data-jc="2195200"]{background:linear-gradient(145deg,#1a0812,#4a1030 40%,#ff8fc8 50%,#4a1030 60%,#1a0812)!important;box-shadow:0 0 0 2px #ff8fc8,0 12px 28px -10px rgba(255,143,200,.8)}
+/* collection Lucas : vert-or */
+.jc-perso[data-jc="2193920"],.jc-perso[data-jc="2192640"]{background:linear-gradient(145deg,#06140c,#0f3d24 40%,#5ef0a0 50%,#0f3d24 60%,#06140c)!important;box-shadow:0 0 0 2px #5ef0a0,0 12px 28px -10px rgba(94,240,160,.8)}

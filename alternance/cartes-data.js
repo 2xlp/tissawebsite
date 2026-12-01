@@ -50,7 +50,10 @@ var TC = {
     2209280: { metier: "Top 1 du classement", modele: "Numéro uno", emo: "🏆", atk: 820, def: 700, pv: 760, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
     2210560: { metier: "Accro aux boosters", modele: "Encore un dernier", emo: "🎴", atk: 640, def: 620, pv: 700, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
     2196480: { metier: "Chasseuse de Légendaires", modele: "Œil de lynx", emo: "✨", atk: 790, def: 560, pv: 750, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
-    2195200: { metier: "Modératrice du salon", modele: "Mode sérieux", emo: "🛡️", atk: 520, def: 820, pv: 670, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 }
+    2195200: { metier: "Modératrice du salon", modele: "Mode sérieux", emo: "🛡️", atk: 520, def: 820, pv: 670, perso: true, edition: "Collection Clem", rarete: "Collection Clem", points: 0 },
+    // collection « Lucas » : pack quotidien de Lucas
+    2193920: { metier: "Mamar le menteur", modele: "Croix de bois, croix de fer", emo: "🤥", atk: 667, def: 667, pv: 667, perso: true, edition: "Collection Lucas", rarete: "Collection Lucas", points: 0 },
+    2192640: { metier: "Tout nu", modele: "Rien sur le dos", emo: "🫣", atk: 999, def: 0, pv: 1000, perso: true, edition: "Collection Lucas", rarete: "Collection Lucas", points: 0 }
   },
   NM: 6, NK: 12, NE: 8, NS: 160,
   rar: function (m, e) { return e === 6 ? 5 : Math.min(5, Math.floor((m + e) / 2)); },
