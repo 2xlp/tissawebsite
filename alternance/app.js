@@ -2407,7 +2407,7 @@
     if (e.target.closest(".ech-pick")) return;
     var c = e.target.closest(".jc[data-jc]"); if (c && !e.target.closest(".packo")) montreJc(+c.dataset.jc, JEU.cosmo[c.dataset.jc]);
   });
-  var VALEUR = [1, 3, 10, 40, 200, 1000];
+  var VALEUR = [1, 2, 5, 20, 100, 500];
   function montreJc(id, cosmo) {
     var el = revEl(); FILE = [];
     var x = JEU.col.filter(function (y) { return +y.carte === +id; })[0], k = TC.carte(id), dbl = x && x.n > 1 && !k.cosmique ? x.n - 1 : 0;
@@ -2415,7 +2415,7 @@
       (dbl ? '<button type="button" class="btn btn-ghost vend-1" data-vend="' + id + '">♻️ Vendre ' + (dbl > 1 ? "les " + dbl + " doubles" : "le double") + " · +" + fmtN(dbl * VALEUR[k.r]) + " 🪙</button>" : "") +
       (x ? '<button type="button" class="btn btn-ghost vend-1" data-ench-mettre>🔨 Mettre aux enchères</button>' : "") +
       '<button type="button" class="btn btn-accent" data-rv-ok>Fermer</button></div>' +
-      (x ? '<form class="enc-new" id="enc-new" hidden><label>Prix de départ<input type="number" name="p" min="1" value="' + Math.max(1, VALEUR[k.r] * (k.cosmique ? 50 : 2)) + '" inputmode="numeric"></label><label>Durée<select name="h"><option value="1">1 heure</option><option value="6">6 heures</option><option value="24" selected>24 heures</option></select></label><button class="btn btn-accent">Lancer l\'enchère</button></form>' : "") + "</div>";
+      (x ? '<form class="enc-new" id="enc-new" hidden><label>Prix de départ<input type="number" name="p" min="1" value="' + Math.max(1, VALEUR[k.r] * (k.cosmique ? 50 : 2)) + '" inputmode="numeric"></label><label>Durée<select name="h"><option value="1">1 heure</option><option value="6">6 heures</option><option value="24" selected>24 heures</option></select></label><small class="enc-taxe">Taxe de 10 % prélevée sur le prix de vente.</small><button class="btn btn-accent">Lancer l\'enchère</button></form>' : "") + "</div>";
     el.hidden = false;
     var me = el.querySelector("[data-ench-mettre]"), fe = el.querySelector("#enc-new");
     if (me) me.onclick = function (ev) { ev.stopPropagation(); fe.hidden = false; me.hidden = true; };
@@ -2928,8 +2928,8 @@
         '<h4 class="bq-s">✨ Cartes du jour</h4><div class="bq-cartes">' + d.items.filter(function (x) { return x.type === "carte"; }).map(carteIt).join("") + "</div>" +
         '<h4 class="bq-s">🎴 Boosters du jour</h4><div class="bq-packs">' + d.items.filter(function (x) { return x.type !== "carte"; }).map(packIt).join("") + "</div>" +
         '<h4 class="bq-s">🏪 Toujours en rayon</h4><div class="bq-packs">' +
-          '<div class="bq-i bq-pack"><span class="bq-sachet bst-bonus">🎴</span><div class="bq-t"><b>Booster</b><small>5 cartes, ajouté à tes boosters</small></div><button type="button" class="bq-b" data-acheter="normal"' + (e.pieces >= 30 ? "" : " disabled") + ">30 🪙</button></div>" +
-          '<div class="bq-i bq-pack"><span class="bq-sachet bst-dore">★</span><div class="bq-t"><b>Booster doré</b><small>1 Épique minimum</small></div><button type="button" class="bq-b" data-acheter="dore"' + (e.pieces >= 250 ? "" : " disabled") + ">250 🪙</button></div></div>" +
+          '<div class="bq-i bq-pack"><span class="bq-sachet bst-bonus">🎴</span><div class="bq-t"><b>Booster</b><small>5 cartes, ajouté à tes boosters</small></div><button type="button" class="bq-b" data-acheter="normal"' + (e.pieces >= 60 ? "" : " disabled") + ">60 🪙</button></div>" +
+          '<div class="bq-i bq-pack"><span class="bq-sachet bst-dore">★</span><div class="bq-t"><b>Booster doré</b><small>1 Épique minimum</small></div><button type="button" class="bq-b" data-acheter="dore"' + (e.pieces >= 500 ? "" : " disabled") + ">500 🪙</button></div></div>" +
         '<p class="obj-t bq-astuce">💡 Gagne des pièces en vendant tes doubles (Collection) ou en mettant tes cartes aux enchères. Doubles : Commune 1 · Rare 3 · Très rare 10 · Épique 40 · Légendaire 200 · Mythique 1 000.</p>';
       clearInterval(JEU.tb); JEU.tb = setInterval(function () { var t = $("#bq-t"); if (!t) { clearInterval(JEU.tb); return; } var r = fin - Date.now(); if (r <= 0) { clearInterval(JEU.tb); renderBoutique(); return; } t.textContent = "Nouvelle boutique dans " + dureeTxt(r); }, 30000);
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boutique indisponible</b>' + esc(er.message) + "</div>"; });
@@ -2960,7 +2960,7 @@
   function renderEncheres() {
     var box = $("#cartes-c");
     box.innerHTML = '<div class="enc-tabs"><button type="button" data-encv="toutes" aria-pressed="' + (ENC.vue === "toutes") + '">🔨 Toutes les enchères</button><button type="button" data-encv="miennes" aria-pressed="' + (ENC.vue === "miennes") + '">👤 Mes enchères</button></div>' +
-      '<p class="obj-t">Pour vendre une carte : ouvre-la dans ta <b>Collection</b> puis « Mettre aux enchères ». Tes pièces misées sont bloquées et rendues si quelqu\'un mise plus. Une mise dans les 2 dernières minutes rallonge de 2 min.</p><div id="enc-l"><p class="obj-t">Chargement…</p></div>';
+      '<p class="obj-t">Pour vendre une carte : ouvre-la dans ta <b>Collection</b> puis « Mettre aux enchères ». Tes pièces misées sont bloquées et rendues si quelqu\'un mise plus. Une mise dans les 2 dernières minutes rallonge de 2 min. Le vendeur paie une <b>taxe de 10 %</b> sur le prix de vente.</p><div id="enc-l"><p class="obj-t">Chargement…</p></div>';
     api5("encheres", { vue: ENC.vue }).then(function (d) {
       JEU.etat = d.etat; Object.assign(JEU.cosmo, d.cosmo || {}); majPackBtn();
       var l = $("#enc-l"); if (!l) return;
