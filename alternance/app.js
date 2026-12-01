@@ -2150,8 +2150,8 @@
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
     var sc = $(".tc-tabs") ? $(".tc-tabs").scrollLeft : 0;
-    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else renderMesEntreprises();
+    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("combat", "⚔️ Combat") + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else if (CARTE_T === "combat") renderCombat(); else renderMesEntreprises();
     var tb = $(".tc-tabs"); if (tb) { tb.scrollLeft = sc; var on = tb.querySelector('[aria-pressed="true"]'); if (on && (on.offsetLeft < tb.scrollLeft || on.offsetLeft + on.offsetWidth > tb.scrollLeft + tb.clientWidth)) tb.scrollLeft = on.offsetLeft - 16; }
   }
   function renderMesEntreprises() {
@@ -2226,7 +2226,7 @@
   }
   // le jeu a sa propre page plein écran, avec son adresse (#cartes) : le bouton retour du téléphone la ferme
   /* glisser à gauche / à droite pour changer d'onglet */
-  var ONGLETS = ["boosters", "boutique", "encheres", "collection", "echanges", "salon", "messages", "classement", "entreprises"];
+  var ONGLETS = ["boosters", "combat", "boutique", "encheres", "collection", "echanges", "salon", "messages", "classement", "entreprises"];
   (function () {
     // le contenu suit le doigt, puis l'onglet suivant arrive du côté opposé
     var x0 = 0, y0 = 0, t0 = 0, etat = 0, dx = 0, c = null, zone = $("#cartes-b"), W = 1;
@@ -2316,7 +2316,7 @@
     opt = opt || {};
     return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (c.perso ? " jc-perso" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '" style="--h:' + (c.s * 15 + c.k * 3) % 360 + '">' +
       '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-pv"><small>PV</small>' + c.pv + "</span></div>" +
-      '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span><span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>" + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
+      '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span>' + (c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy">' : '<span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>") + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
       '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + (c.cosmique ? '<span class="jc-cnum">' + (opt.cosmo ? "N° " + opt.cosmo + " / 10" : "1 sur 10") + "</span>" : "") + "</div>" +
       '<div class="jc-ty">' + esc(c.secteur) + " · " + esc(c.edition) + "</div>" +
       '<div class="jc-st"><span><i>⚔️</i><b>' + c.atk + '</b><small>ATQ</small></span><span><i>🛡️</i><b>' + c.def + "</b><small>DÉF</small></span></div>" +
@@ -2335,6 +2335,7 @@
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button><button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
+      (JEU.perso && JEU.perso.cadeau ? '<button type="button" class="bst-perso bst-cadeau" data-pk-cadeau><span class="bp-c">🎁</span><span class="bp-t"><b>PACK EXCLUSIF · ' + esc(JEU.perso.cadeau.nom.toUpperCase()) + '</b><small>Un seul au monde, rien que pour toi · carte photo garantie</small></span><span class="bp-go">Ouvrir</span></button>' : "") +
       '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · +1 toutes les 15 min")) +
       (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") +
       (e.leg ? booster("leg", e.leg, "BOOSTER LÉGENDAIRE", "1 Légendaire garantie") : "") + (e.myth ? booster("myth", e.myth, "BOOSTER MYTHIQUE", "1 Mythique garantie") : "") + "</div>" +
@@ -2402,6 +2403,7 @@
     }
     var dm = e.target.closest("[data-demo]");
     if (dm) { var r = +dm.dataset.demo; ouvrePack(r === 4 ? "leg" : "myth", 1, function () { return Promise.resolve(demoPack(r)); }, "DÉMO " + (r === 4 ? "LÉGENDAIRE" : r === 5 ? "MYTHIQUE" : "COSMIQUE")); var po = $("#packo"); if (po) po.dataset.demo = "1"; return; }
+    if (e.target.closest("[data-pk-cadeau]")) { ouvrePack("myth", 1, function () { return api5("pack_perso", { cadeau: 1 }); }, "PACK EXCLUSIF"); return; }
     if (e.target.closest("[data-pk-perso]")) { ouvrePack("dore", 1, function () { return api5("pack_perso"); }, "PACK " + String((JEU.perso && JEU.perso.nom) || "Sai'").toUpperCase()); return; }
     var ach = e.target.closest("[data-acheter]");
     if (ach) { ach.disabled = true; api5("acheter", { type: ach.dataset.acheter }).then(function (d) { compteQ("shop"); JEU.etat = d.etat; majPackBtn(); toast(ach.dataset.acheter === "dore" ? "🌟 Booster doré acheté !" : "🎴 Booster acheté !"); renderCartes(); }).catch(function (er) { toast(er.message); ach.disabled = false; }); return; }
@@ -2601,6 +2603,8 @@
       dechire: function () { if (!ac()) return; var t = ctx.currentTime; papier(t, 0.42, 0.42); papier(t + 0.36, 0.2, 0.26); },
       finPack: function (best) { if (best === 0) fichier("commune", 0.8); else if (best === 1) fichier("rare", 0.8); },
       precharge: function () { if (!ac()) return; ["commune", "rare", "tresrare", "epique", "legendaire", "mythique", "cosmique"].forEach(function (n, i) { setTimeout(function () { charge(n); }, i * 400); }); },
+      coup: function (fort) { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.22, { type: "lowpass", f: fort ? 900 : 600, vol: fort ? 0.5 : 0.32, dec: 5, rv: 0.15 }); note(fort ? 90 : 120, t, 0.25, { type: "triangle", slide: 40, vol: fort ? 0.4 : 0.25 }); },
+      victoire: function () { if (!ac()) return; var t = ctx.currentTime; [523, 659, 784, 1047].forEach(function (f, i) { note(f, t + i * 0.12, 0.5, { type: "triangle", vol: 0.18 }); }); },
       apparait: function () { if (!ac()) return; var t = ctx.currentTime; bruit(t, 0.5, { f: 400, f2: 2500, vol: 0.12, dec: 1, rv: 0.4 }); },
       carte: function (r) {
         if (!ac()) return; var t = ctx.currentTime;
@@ -2853,6 +2857,105 @@
     if (f.querySelector(".sal-vide") && f.querySelector(".sal-m")) f.querySelector(".sal-vide").remove();
     if (enBas || l.some(function (m) { return m.moi; })) f.scrollTop = f.scrollHeight;
   }
+
+  /* --- combats façon Pokémon : 3 cartes contre 3, tour par tour --- */
+  var CB = { info: null, c: null, sel: null, choix: false, anim: false };
+  function cbType(id) { var c = TC.carte(id); return TC.TYPES[c.s % 4]; }
+  function cbBarre(x) { var p = Math.max(0, Math.round(x.pv / x.max * 100)); return '<div class="cb-pv"><i style="width:' + p + '%" class="' + (p < 25 ? "bas" : p < 55 ? "moy" : "") + '"></i></div><small class="cb-pvt">' + x.pv + " / " + x.max + " PV</small>"; }
+  function cbBanc(l, act, moi) {
+    return '<div class="cb-banc">' + l.map(function (x, i) { var c = TC.carte(x.id); return '<span class="cb-b' + (i === act ? " on" : "") + (x.pv <= 0 ? " ko" : "") + '"' + (moi ? ' data-cb-vers="' + i + '"' : "") + ">" + (c.img ? "🤝" : c.emo) + "<i>" + Math.max(0, Math.round(x.pv / x.max * 100)) + "%</i></span>"; }).join("") + "</div>";
+  }
+  function renderCombat() {
+    var box = $("#cartes-c");
+    if (CB.c && !CB.c.fini) return cbArene();
+    box.innerHTML = '<p class="obj-t">Chargement de l\'arène…</p>';
+    api5("combat").then(function (d) {
+      CB.info = d;
+      if (d.en_cours) { CB.c = d.en_cours; return cbArene(); }
+      CB.c = null;
+      if (!CB.sel) return api5("collection", { tri: "puissance", page: 0 }).then(function (c) { CB.liste = c.cartes; CB.sel = c.cartes.slice(0, 3).map(function (x) { return Number(x.carte); }); cbLobby(); });
+      cbLobby();
+    }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Arène indisponible</b>' + esc(er.message) + "</div>"; });
+  }
+  function cbLobby() {
+    var d = CB.info || {}, g = d.niveaux || {}, box = $("#cartes-c"); if (CARTE_T !== "combat") return;
+    var sel = CB.sel || [];
+    box.innerHTML = '<div class="cb-lob" data-noswipe>' +
+      '<div class="cb-h"><b>⚔️ Arène Tissa</b><small>Ton équipe de 3 cartes contre celle d\'en face. Le premier qui met K.O. les 3 cartes adverses gagne.</small>' +
+      '<div class="cb-sc"><span>🏆 ' + (d.victoires || 0) + ' victoires</span><span>💀 ' + (d.defaites || 0) + ' défaites</span><span>🪙 ' + (d.gains_restants != null ? d.gains_restants : 6) + ' victoires payées restantes aujourd\'hui</span></div></div>' +
+      '<div class="cb-eq"><div class="cb-eqh"><b>Ton équipe</b><button type="button" class="btn btn-ghost" data-cb-choix>' + (CB.choix ? "✓ Valider" : "✏️ Changer") + "</button></div>" +
+      '<div class="cb-eqc">' + (sel.length ? sel.map(function (id) { return '<div class="cb-mini">' + jc(id) + "</div>"; }).join("") : '<p class="obj-t">Ouvre des boosters pour avoir 3 cartes.</p>') + "</div>" +
+      (CB.choix ? '<p class="obj-t">Touche 3 cartes (tes plus fortes en premier) :</p><div class="cb-pick">' + (CB.liste || []).map(function (x) { var id = Number(x.carte); return '<div class="cb-mini' + (sel.indexOf(id) >= 0 ? " cb-on" : "") + '" data-cb-pick="' + id + '">' + jc(id) + "</div>"; }).join("") + "</div>" : "") + "</div>" +
+      '<div class="cb-adv"><b>Choisis ton adversaire</b>' +
+      '<button type="button" class="cb-n cb-n0" data-cb-go="facile"><span>🐣</span><b>Stagiaire IA</b><small>Cartes communes et rares · +' + (g.facile || 10) + ' 🪙</small></button>' +
+      '<button type="button" class="cb-n cb-n1" data-cb-go="normal"><span>💼</span><b>Manager IA</b><small>Rares à épiques · +' + (g.normal || 25) + ' 🪙</small></button>' +
+      '<button type="button" class="cb-n cb-n2" data-cb-go="dur"><span>👔</span><b>PDG IA</b><small>Épiques et légendaires · +' + (g.dur || 60) + ' 🪙</small></button>' +
+      '<form class="cb-code" id="cb-code"><input name="c" maxlength="6" placeholder="Code d\'un joueur" autocomplete="off"><button class="btn btn-accent">Défier · +' + (g.joueur || 40) + ' 🪙</button></form><small class="obj-t">Contre un joueur, tu affrontes ses 3 cartes les plus puissantes (jouées par l\'IA).</small></div>' +
+      '<div class="cb-regles"><b>Les types</b><span>🔥 Feu bat 🌿 Plante · 🌿 Plante bat ⚡ Foudre · ⚡ Foudre bat 💧 Eau · 💧 Eau bat 🔥 Feu</span><small>Le type dépend du secteur de la carte. Bon type : dégâts ×1,5 · mauvais : ×0,7. ⚔️ Attaque · 💥 Spécial (×1,8, 2 fois par carte) · 🛡️ Garde (–60 % de dégâts reçus, +8 % PV).</small></div></div>';
+  }
+  function cbArene(ev, avant) {
+    var c = CB.c, box = $("#cartes-c"); if (!c || CARTE_T !== "combat") return;
+    var A = c.moi[c.a], B = c.lui[c.b], tA = cbType(A.id), tB = cbType(B.id);
+    var fin = c.fini ? '<div class="cb-fin ' + c.fini + '"><b>' + (c.fini === "gagne" ? "🏆 VICTOIRE !" : "💀 Défaite…") + "</b><small>" + (c.fini === "gagne" ? (c.gain ? "+" + c.gain + " 🪙 gagnées" : "Plus de victoires payées aujourd'hui, mais bravo !") : "Change d'équipe ou de type et retente ta chance") + '</small><div><button type="button" class="btn btn-accent" data-cb-re="' + esc(c.niveau) + '">🔁 Rejouer</button><button type="button" class="btn btn-ghost" data-cb-lobby>Retour</button></div></div>' : "";
+    var act = c.fini ? "" : c.changer ? '<p class="cb-msg">💥 Ta carte est K.O. ! Choisis la suivante :</p>' + cbBanc(c.moi, c.a, true) :
+      '<div class="cb-act"><button type="button" data-cb="attaque">⚔️<b>Attaque</b></button><button type="button" data-cb="special"' + (A.sp > 0 ? "" : " disabled") + ">💥<b>Spécial ×" + A.sp + '</b></button><button type="button" data-cb="garde">🛡️<b>Garde</b></button><button type="button" data-cb-chg>🔄<b>Changer</b></button><button type="button" data-cb="fuir" class="cb-fuir">🏳️</button></div><div id="cb-chg" hidden><p class="cb-msg">Quelle carte envoyer ? (ça prend ton tour)</p>' + cbBanc(c.moi, c.a, true) + "</div>";
+    box.innerHTML = '<div class="cb-arene" data-noswipe>' +
+      '<div class="cb-cote cb-lui"><div class="cb-inf"><b>' + esc(c.adv) + "</b>" + cbBanc(c.lui, c.b) + '<span class="cb-ty">' + tB[1] + " " + tB[0] + "</span>" + cbBarre(B) + '</div><div class="cb-c" id="cb-cb">' + jc(B.id) + (B.garde ? '<span class="cb-g">🛡️</span>' : "") + "</div></div>" +
+      '<div class="cb-log" id="cb-log">' + (CB.log || "Le combat commence !") + "</div>" +
+      '<div class="cb-cote cb-moi"><div class="cb-c" id="cb-ca">' + jc(A.id) + (A.garde ? '<span class="cb-g">🛡️</span>' : "") + '</div><div class="cb-inf"><b>Toi</b>' + cbBanc(c.moi, c.a) + '<span class="cb-ty">' + tA[1] + " " + tA[0] + "</span>" + cbBarre(A) + "</div></div>" +
+      fin + act + "</div>";
+  }
+  function cbTexte(e, c) {
+    var nomA = function (qui) { var l = qui === "moi" ? c.moi : c.lui; return TC.carte(l[qui === "moi" ? c.a : c.b].id).metier; };
+    if (e.coup === "fuir") return "🏳️ Tu as fui le combat.";
+    if (e.coup === "changer") return "🔄 Tu envoies " + TC.carte(c.moi[e.vers].id).metier + " !";
+    if (e.coup === "entre") return "➡️ " + esc(c.adv) + " envoie " + TC.carte(c.lui[e.vers].id).metier + " !";
+    if (e.coup === "garde") return (e.qui === "moi" ? "🛡️ Tu te mets en garde" : "🛡️ L'adversaire se met en garde") + " (+" + e.soin + " PV)";
+    return (e.qui === "moi" ? "" : "👊 ") + esc(nomA(e.qui)) + (e.coup === "special" ? " lance son coup SPÉCIAL" : " attaque") + " : " + e.dmg + " dégâts" + (e.crit ? " · COUP CRITIQUE !" : "") + (e.t > 1 ? " · super efficace !" : e.t < 1 ? " · pas très efficace…" : "") + (e.ko ? " · K.O. !" : "");
+  }
+  function cbJoue(d) {
+    var ev = d.ev || [], av = CB.c, i = 0; CB.anim = true;
+    // on rejoue les événements un par un sur l'ancien état, puis on affiche l'état final
+    var etat = JSON.parse(JSON.stringify(av));
+    function pas() {
+      if (i >= ev.length || CARTE_T !== "combat") { CB.anim = false; CB.c = d.combat; cbArene(); if (d.combat.fini === "gagne") { SON.victoire(); CNT("alt_combat_win"); } if (d.combat.gain) { JEU.etat && (JEU.etat.pieces += d.combat.gain); } return; }
+      var e = ev[i++];
+      if (e.coup === "changer") etat.a = e.vers; else if (e.coup === "entre") etat.b = e.vers;
+      else if (e.coup === "garde") { var g = e.qui === "moi" ? etat.moi[etat.a] : etat.lui[etat.b]; g.pv = Math.min(g.max, g.pv + e.soin); g.garde = true; }
+      else if (e.dmg != null) { var cible = e.qui === "moi" ? etat.lui[etat.b] : etat.moi[etat.a]; cible.pv = Math.max(0, cible.pv - e.dmg); }
+      CB.log = cbTexte(e, etat); CB.c = etat; cbArene();
+      if (e.dmg != null) {
+        SON.coup(e.coup === "special" || e.crit);
+        var el = $(e.qui === "moi" ? "#cb-cb" : "#cb-ca"), at = $(e.qui === "moi" ? "#cb-ca" : "#cb-cb");
+        if (at) at.classList.add(e.qui === "moi" ? "cb-fr-h" : "cb-fr-b");
+        if (el) { el.classList.add("cb-touche"); if (e.ko) el.classList.add("cb-ko"); el.insertAdjacentHTML("beforeend", '<span class="cb-dmg' + (e.coup === "special" || e.crit ? " fort" : "") + '">-' + e.dmg + "</span>"); }
+      }
+      setTimeout(pas, e.dmg != null ? 900 : 650);
+    }
+    pas();
+  }
+  function cbGo(niv, code) {
+    if ((CB.sel || []).length < 3) { toast("Il te faut 3 cartes dans ton équipe"); return; }
+    api5("combat_debut", { niveau: niv, code: code, cartes: CB.sel }).then(function (d) { CB.c = d.combat; CB.log = "⚔️ " + esc(d.combat.adv) + " te défie !"; CB.choix = false; cbArene(); }).catch(function (er) { toast(er.message); });
+  }
+  function cbTour(coup, vers) {
+    if (CB.anim || !CB.c) return;
+    CB.anim = true; $$(".cb-act button,.cb-b").forEach(function (b) { b.disabled = true; });
+    api5("combat_tour", { id: CB.c.id, coup: coup, vers: vers }).then(cbJoue).catch(function (er) { CB.anim = false; toast(er.message); cbArene(); });
+  }
+  $("#cartes-b").addEventListener("click", function (e) {
+    if (CARTE_T !== "combat") return;
+    var b;
+    if ((b = e.target.closest("[data-cb-choix]"))) { if (CB.choix && CB.sel.length !== 3) { toast("Choisis 3 cartes"); return; } CB.choix = !CB.choix; cbLobby(); return; }
+    if ((b = e.target.closest("[data-cb-pick]"))) { var id = Number(b.dataset.cbPick), k = CB.sel.indexOf(id); if (k >= 0) CB.sel.splice(k, 1); else if (CB.sel.length < 3) CB.sel.push(id); else toast("3 cartes maximum : retire-en une"); cbLobby(); return; }
+    if ((b = e.target.closest("[data-cb-go]"))) { cbGo(b.dataset.cbGo); return; }
+    if ((b = e.target.closest("[data-cb-re]"))) { CB.c = null; cbGo(b.dataset.cbRe === "joueur" ? "normal" : b.dataset.cbRe); return; }
+    if (e.target.closest("[data-cb-lobby]")) { CB.c = null; CB.log = ""; renderCombat(); return; }
+    if (e.target.closest("[data-cb-chg]")) { var z = $("#cb-chg"); if (z) z.hidden = !z.hidden; return; }
+    if ((b = e.target.closest("[data-cb-vers]"))) { var v = Number(b.dataset.cbVers); if (b.classList.contains("ko") || v === CB.c.a) return; cbTour("changer", v); return; }
+    if ((b = e.target.closest("[data-cb]"))) { if (b.dataset.cb === "fuir" && !confirm("Abandonner ce combat ? Ça compte comme une défaite.")) return; cbTour(b.dataset.cb); }
+  });
+  $("#cartes-b").addEventListener("submit", function (e) { if (e.target.id !== "cb-code") return; e.preventDefault(); cbGo("joueur", e.target.c.value.trim()); });
   function renderSalon() {
     clearInterval(SAL.t); SAL.der = 0;
     var box = $("#cartes-c");
