@@ -2371,3 +2371,5 @@ html.cursus-jeu #cartes #cartes-b .tc-tabs button[aria-pressed="true"]{backgroun
 .cursus-jeu .jc-xl.tcg:is(.jr3,.jr4,.jr5,.jc-cosmo) .tg-holo{animation:tgReflet 3.5s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.cursus-jeu .jc-xl.tcg,.cursus-jeu .jc-xl.tcg .tg-holo{animation:none!important}}
 .cursus-jeu .tg-atk b{text-align:left}
+.cursus-jeu .jc.tcg{padding:max(4px,3%)!important;border-radius:clamp(8px,5%,18px)!important}
+.cursus-jeu .jc.tcg>.tg-in{border-radius:clamp(5px,3%,12px)}
