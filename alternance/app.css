@@ -2212,3 +2212,7 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .pk-flash{position:fixed;inset:0;z-index:7;background:radial-gradient(circle,#fff,var(--c) 40%,transparent 75%);opacity:0;animation:pkFlash .5s ease-out 1.2s forwards}
 @keyframes pkFlash{0%{opacity:0}30%{opacity:.95}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.pk-scene *{animation-duration:.01s!important;animation-delay:0s!important}}
+.cursus-jeu .bst.pk.pk-bonus{background-image:url(/img/packs/bonus.webp)!important}
+.cursus-jeu .bst.pk.pk-dore{background-image:url(/img/packs/dore.webp)!important}
+.cursus-jeu .bst.pk.pk-leg{background-image:url(/img/packs/leg.webp)!important}
+.cursus-jeu .bst.pk.pk-myth{background-image:url(/img/packs/myth.webp)!important}
