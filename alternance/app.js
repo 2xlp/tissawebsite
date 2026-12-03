@@ -3691,7 +3691,7 @@
       var maj = function (t) { t = t.trim().replace(/\s+/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
       var p = maj(f.p.value);
       if (p.length < 2) { er.textContent = "Mets ton prénom"; er.hidden = false; return; }
-      var ps = p.slice(0, 20); if (ps.length < 3) ps = (ps + " 🎓").slice(0, 20);
+      var ps = p.slice(0, 20); if (ps.length < 3) ps = ps + ".";
       var bt = f.querySelector("button"); bt.disabled = true;
       api5("pseudo", { pseudo: ps }).then(function (d) {
         JEU.etat = d.etat; try { localStorage.setItem("tw-cursus-nom", "1"); } catch (x) {}
