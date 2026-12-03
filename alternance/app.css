@@ -2520,3 +2520,28 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 @media (max-width:380px){.cursus-jeu .ev-noel,.cursus-jeu .ev-roue{grid-template-columns:100px 1fr}.cursus-jeu .rw{width:100px;height:100px}.cursus-jeu .ev-noel-pk{width:100px}}
 .cursus-jeu .ev-happy.on{padding-right:96px}
 .cursus-jeu .packo[data-type=dore] .pk-nom{white-space:normal}
+/* ===== Événements 2 ===== */
+.ev-serie{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}
+.ev-serie span{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.06);font-weight:800;font-size:13px;color:rgba(255,255,255,.5)}
+.ev-serie span.on{background:var(--n-acc,#e8ff5a);color:#111}
+.ev-noir{background:linear-gradient(135deg,#0a0a0a,#1c1028)!important;border-color:#5a2a7a!important}
+.ev-mk,.ev-xp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ev-mkc,.ev-xp>div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.ev-mkc .jc,.ev-xp .jc,.ev-mc .jc{width:100%;max-width:150px}
+.ev-mkc.vendu{opacity:.4;filter:grayscale(1)}
+.ev-mkc em{font-size:12px;color:#ff6b6b;font-style:normal;font-weight:700}
+.ev-dc{padding:10px 0;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:4px}
+.ev-dc.fait b{color:#7dff9a}
+.ev-eq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ev-eqb{padding:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:4px}
+.ev-eqb.moi{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.ev-mc{display:flex;justify-content:center;margin-top:10px}
+.ev-cc,.ev-adm{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ev-cc select,.ev-cc input,.ev-adm input,.ev-adm select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:10px;padding:9px 10px;font:inherit;min-width:0}
+.ev-cc input{flex:1}
+.ev-adm{padding-top:10px;border-top:1px dashed rgba(255,255,255,.15)}
+.ev-adm b{width:100%;font-size:13px}.ev-adm input{flex:1 1 40%}
+.ev-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.ev-st>div{padding:8px;border-radius:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:2px}
+.ev-st span{font-size:11px;opacity:.7}.ev-st small{font-size:10px;opacity:.6}
+.ev-notif{margin-bottom:10px}
