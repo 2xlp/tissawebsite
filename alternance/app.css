@@ -1697,3 +1697,6 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 .vt-ult-t small{color:#e8e1ff;font-size:13px;line-height:1.4}
 .vt-ult-g{font-weight:800!important;color:#fff!important}
 @media (max-width:520px){.vt-ult{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.prime-ult{grid-template-columns:110px 1fr;align-items:center;gap:12px}
+.prime-ult>div{display:grid;gap:4px}
+.prime-ult-c{cursor:pointer}

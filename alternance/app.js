@@ -2379,7 +2379,7 @@
   function primeUltime(U) {
     U = U || { montant: 35 }; var g = U.gagnant;
     if (g) return '<div class="prime-2"><b>👑 ' + (g.moi ? "C'est toi qui as LA carte ultime !" : esc(g.pseudo) + " a tiré LA carte ultime") + "</b><small>" + (g.moi ? "Va voir Hugo pour tes " + U.montant + " € 💶" : "Les " + U.montant + " € sont gagnés. Elle est visible dans la Vitrine.") + "</small></div>";
-    return '<div class="prime-2"><b>👑 ' + U.montant + " € pour celui qui tire LA carte ultime</b><small>Une seule existe dans tout le jeu, 1 chance sur 10 millions par carte. Va la voir dans l'onglet Vitrine 🖼️</small></div>";
+    return '<div class="prime-2 prime-ult"><div class="prime-ult-c" data-jc-voir="' + ULTIME + '">' + jc(ULTIME, {}) + '</div><div><b>👑 ' + U.montant + " € pour celui qui tire LA carte ultime</b><small>Une seule existe dans tout le jeu, 1 chance sur 10 millions par carte. Touche-la pour la voir en grand.</small></div></div>";
   }
   function primeMyth(M) {
     M = M || { montant: 10, objectif: 10, moi: 0, top: [] };
