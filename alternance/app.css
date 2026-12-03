@@ -2216,3 +2216,7 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .cursus-jeu .bst.pk.pk-dore{background-image:url(/img/packs/dore.webp)!important}
 .cursus-jeu .bst.pk.pk-leg{background-image:url(/img/packs/leg.webp)!important}
 .cursus-jeu .bst.pk.pk-myth{background-image:url(/img/packs/myth.webp)!important}
+.cursus-jeu .pk .po-tear{display:none!important}
+.pk-rayon{left:-10%;right:-10%;bottom:82%;height:150%;border-radius:0;filter:blur(3px);clip-path:polygon(38% 100%,62% 100%,100% 0,0 0);background:linear-gradient(0deg,#fff 0%,var(--c) 25%,transparent 90%)}
+.pk-sort i{background:linear-gradient(160deg,#0b0b12,#1f1f2e);box-shadow:0 0 0 2px var(--c),0 0 18px var(--c),inset 0 0 0 6px rgba(255,255,255,.05)}
+.pk-sort i::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:var(--c);font-size:26px;text-shadow:0 0 10px var(--c)}

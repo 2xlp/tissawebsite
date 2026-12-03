@@ -2852,7 +2852,7 @@
   // Cursus : vraie déchirure du booster — le haut s'arrache, la lumière jaillit, les cartes sortent, le sachet tombe
   function pkDechire(btn, el, type) {
     var b = btn.getBoundingClientRect(), box = el.querySelector(".po-in"), bb = box.getBoundingClientRect();
-    var img = getComputedStyle(btn).backgroundImage;
+    var img = getComputedStyle(btn).backgroundImage.replace(/"/g, "'");
     var sc = document.createElement("div"); sc.className = "pk-scene pk-sc-" + type;
     sc.style.cssText = "left:" + (b.left - bb.left) + "px;top:" + (b.top - bb.top + box.scrollTop) + "px;width:" + b.width + "px;height:" + b.height + "px";
     var dents = "0% 100%"; for (var i = 0; i <= 20; i++) dents += "," + (i * 5) + "% " + (i % 2 ? 15 : 19) + "%"; // ligne de déchirure en zigzag
