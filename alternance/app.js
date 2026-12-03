@@ -2425,15 +2425,15 @@
   }
   // Cursus : pack ultime (payé en pièces) avec 1 chance sur 80 d'un éclat ; 10 éclats = la carte ultime
   function ultimeHtml(e) {
-    var n = e.eclats || 0, max = e.eclats_max || 10, prix = e.prix_ultime || 10000, peut = (e.points || 0) >= prix;
+    var n = e.eclats || 0, max = e.eclats_max || 10, prix = e.prix_ultime || 100000, peut = !JEU.admin && (e.points || 0) >= prix;
     return '<div class="pult"><div class="pult-h"><span>👑</span><div><b>PACK ULTIME · ' + fmtN(prix) + ' points</b><small>Payé avec tes <b>points de score</b> (tu redescends au classement). 5 grosses cartes (1 Légendaire garantie) et <b>1 chance sur 80</b> d\'un <b>éclat de la carte ultime</b>. Réunis ' + max + " éclats pour forger LA carte ultime (35 €) avant tout le monde.</small></div></div>" +
       '<div class="pult-e">' + Array.apply(null, Array(max)).map(function (_, i) { return '<i class="' + (i < n ? "a" : "") + '">💎</i>'; }).join("") + "</div>" +
       '<p class="morc-k">' + n + " / " + max + " éclats · tu as " + fmtN(e.points || 0) + " points</p>" +
-      (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (peut ? "Ouvrir un pack ultime (−" + fmtN(prix) + " points)" : "Pas assez de points de score") + "</button>") + "</div>";
+      (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (JEU.admin ? "Pas pour les comptes admin (c'est pour la classe)" : peut ? "Ouvrir un pack ultime (−" + fmtN(prix) + " points)" : "Pas assez de points : il t'en faut " + fmtN(prix)) + "</button>") + "</div>";
   }
   function ouvrePackUltime() {
     var ecl = false;
-    ouvrePack("myth", 1, function () { return api5("pack_ultime").then(function (d) { ecl = !!d.eclat; if (ecl) setTimeout(function () { toast("💎 ÉCLAT DE LA CARTE ULTIME ! (" + d.etat.eclats + " / " + (d.etat.eclats_max || 10) + ")"); try { SON.victoire(); confettis(); } catch (x) {} }, 1400); return d; }); }, "PACK ULTIME");
+    ouvrePack("myth", 1, function () { return api5("pack_ultime").then(function (d) { ecl = !!d.eclat; toast("👑 −" + fmtN(d.etat.prix_ultime || 100000) + " points · il te reste " + fmtN(d.etat.points) + " points"); if (ecl) setTimeout(function () { toast("💎 ÉCLAT DE LA CARTE ULTIME ! (" + d.etat.eclats + " / " + (d.etat.eclats_max || 10) + ")"); try { SON.victoire(); confettis(); } catch (x) {} }, 1400); return d; }); }, "PACK ULTIME");
   }
   function forgerUltime(bt) {
     bt.disabled = true; bt.textContent = "Forge en cours…";
@@ -2464,7 +2464,7 @@
       (CURSUS && JEU.admin ? '<button type="button" class="cle-btn adm-btn" data-adm><span>🛠️</span><b>Panneau admin</b><small>Joueurs, blagues, boosters, suppression</small><i>›</i></button>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
       (CURSUS && e.morceaux ? morceauxHtml(e.morceaux) : "") +
-      (CURSUS && e.eclats != null && !JEU.admin ? ultimeHtml(e) : "") +
+      (CURSUS && e.eclats != null ? ultimeHtml(e) : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button><button type="button" data-scream>😱 Screamer</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
@@ -2521,7 +2521,7 @@
     ids.sort(function (a, b) { var x = TC.carte(a), y = TC.carte(b); return y.r - x.r || y.e - x.e || y.m - x.m || x.k - y.k; });
     var sel = function (id, lb, val, opts) { return '<select id="' + id + '" aria-label="' + lb + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
     var S = TC.SECTEURS[spec ? 0 : +VIT.s];
-    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Le premier qui l\'obtient gagne 35 € par virement. Deux façons : 1 chance sur 200 millions par carte, ou forger 10 éclats (1 chance sur 80 par pack ultime à 10 000 points de score).</small>' +
+    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Le premier qui l\'obtient gagne 35 € par virement. Deux façons : 1 chance sur 200 millions par carte, ou forger 10 éclats (1 chance sur 80 par pack ultime à 100 000 points de score).</small>' +
       '<small class="vt-ult-g">' + (PRIME && PRIME.ultime && PRIME.ultime.gagnant ? "🏆 Tirée par " + esc(PRIME.ultime.gagnant.pseudo) : "Personne ne l'a encore tirée…") + "</small></div></div>" : "";
     if (CURSUS) primeHtml();
     box.innerHTML = ult + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
