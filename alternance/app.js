@@ -33,8 +33,10 @@
     AVENT_C.forEach(function (x, i) { TC.SPECIALES[AVENT_ID[i]] = { metier: x[0], modele: x[1], emo: x[2], edition: "Avent · " + (i + 1) + " déc.", noel: true }; });
     TC.SPECIALES[DIPLOME] = { metier: "Major de promo", modele: "Bachelor validé avec mention", emo: "🎓", atk: 980, def: 900, pv: 960, edition: "Promo Cursus", rarete: "Mythique", diplome: true };
     TC.SPECIALES[PERE_NOEL] = { metier: "Le Père Noël", modele: "Directeur commercial du pôle Nord", emo: "🎅", atk: 950, def: 950, pv: 950, edition: "Noël 2026", rarete: "Mythique de Noël", noel: true }; }
-  // Cursus : vraies photos (Wikimedia Commons) selon le sujet de la carte
-  if (CURSUS && window.TC && window.TC_CURSUS && TC_CURSUS.PHOTOS) { var tcC0 = TC.carte; TC.carte = function (id) { var c = tcC0(id); if (c && !c.speciale) { var ph = (TC_CURSUS.PHOTOS[c.s] || [])[c.k]; if (ph && ph[0]) { c.img = ph[0]; c.imgCr = ph[1]; } } return c; }; }
+  // Cursus : 26 collections × 72 sujets, chaque sujet a son nom et sa vraie photo (Wikipédia / Wikimedia Commons)
+  if (CURSUS && window.TC && window.TC_CURSUS && TC_CURSUS.SUJETS) { var tcC0 = TC.carte; TC.carte = function (id) { var c = tcC0(id); if (c && !c.speciale) { var x = (TC_CURSUS.SUJETS[c.s] || [])[c.m * 12 + c.k]; if (x) { c.metier = x[0]; c.modele = c.secteur; if (x[1]) { c.img = x[1]; c.imgCr = "Wikimedia Commons (licence libre)"; } } } return c; };
+    // photo introuvable : on remet l'emoji du thème
+    document.addEventListener("error", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("jc-photo")) { var sp = document.createElement("span"); sp.className = "jc-emo"; var k = t.closest("[data-jc]"), c = k ? TC.carte(+k.dataset.jc) : null; sp.textContent = c ? c.emoS : "🃏"; t.replaceWith(sp); } }, true); }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
   var KEY = CURSUS ? "tw-cursus-jeu" : "tw-alt";
   var RELANCE_J = 7;
