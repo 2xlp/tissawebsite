@@ -6,7 +6,20 @@
   "use strict";
   var API = "https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alternance";
   /* version Cursus (classe du Bachelor) : ?cursus=1 ouvre seulement Tissa Cards, dans un monde à part (joueurs, classement, salon, enchères) */
-  var CURSUS = (function () { var q = /[?&]cursus=1/.test(location.search); try { if (q) sessionStorage.setItem("tw-cursus", "1"); return q || sessionStorage.getItem("tw-cursus") === "1"; } catch (e) { return q; } })();
+  // appli installée (écran d'accueil) : elle rouvre la dernière version utilisée (Cursus ou TissAlternance)
+  var CURSUS = (function () {
+    var q = /[?&]cursus=1/.test(location.search);
+    try {
+      var appli = /[?&]source=appli/.test(location.search) || matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+      if (q) { sessionStorage.setItem("tw-cursus", "1"); localStorage.setItem("tw-mode", "cursus"); }
+      else if (/[?&]cursus=0/.test(location.search)) { sessionStorage.removeItem("tw-cursus"); localStorage.setItem("tw-mode", "alt"); return false; }
+      if (!q && appli && !sessionStorage.getItem("tw-cursus") && localStorage.getItem("tw-mode") === "cursus") { sessionStorage.setItem("tw-cursus", "1"); return true; }
+      var c = q || sessionStorage.getItem("tw-cursus") === "1";
+      if (!c && !appli) localStorage.setItem("tw-mode", "alt");
+      return c;
+    } catch (e) { return q; }
+  })();
+  if (CURSUS) { try { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.href = "manifest-cursus.webmanifest"; } catch (e) {} }
   if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on");
   // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
   // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte, 35 € pour celui qui la tire
@@ -3785,7 +3798,8 @@
     var CUR_RET = "https://cursus-pigier-dijon.netlify.app/";
     var vus = (location.search.match(/[?&]vus=([^&#]*)/) || [])[1];
     vus = vus ? decodeURIComponent(vus).split(",").filter(function (x) { return /^[\w-]{1,40}$/.test(x); }).slice(0, 200) : [];
-    if (location.search) history.replaceState(null, "", location.pathname + "#cartes");
+    // on garde ?cursus=1 dans l'adresse : recharger la page ou l'ajouter à l'écran d'accueil reste sur Cursus
+    history.replaceState(null, "", location.pathname + "?cursus=1#cartes");
     $(".tc-retour").setAttribute("aria-label", "Retour à Cursus");
     $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); e.stopImmediatePropagation(); location.href = CUR_RET; }, true); });
     var h3 = $("#cartes-t"); if (h3) h3.textContent = "🎴 Tissa Cards"; var sk = $("#cartes .sheet-k"); if (sk) sk.textContent = "Cursus · le jeu de la classe";

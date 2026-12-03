@@ -40,3 +40,6 @@
 
 /alternance/manifest.webmanifest
   Cache-Control: no-cache
+
+/alternance/manifest-cursus.webmanifest
+  Cache-Control: no-cache
