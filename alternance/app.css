@@ -1655,7 +1655,7 @@ html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit
 .onl-a{display:flex;gap:4px;flex:none} .onl-a button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
 .sal-onl{justify-self:start;margin:2px 0;padding:3px 10px;border-radius:99px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.12);color:#bbf7d0;font:700 12px var(--body);cursor:pointer}
 /* ---------- Tissa Cards version Cursus (?cursus=1) : couleurs de Cursus, sans achats ni « Mes entreprises » ---------- */
-html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet):not(#packo):not(.packo):not(#reveal):not(.reveal):not(.confetti):not(.heart):not(.annonce):not(.fx):not(#cursus-nom):not(#cursus-cle):not(.scream):not(.g-pluie):not(#assemble-fx):not(#eclat-fx){display:none!important}
+html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet):not(#packo):not(.packo):not(#reveal):not(.reveal):not(.confetti):not(.heart):not(.annonce):not(.fx):not(#cursus-nom):not(#cursus-cle):not(.scream):not(.g-pluie):not(#assemble-fx):not(#eclat-fx):not(#avent-ov){display:none!important}
 html.cursus-jeu #cartes [data-ct="entreprises"],html.cursus-jeu .bq-or,html.cursus-jeu .bq-ck,html.cursus-jeu .bst-perso{display:none!important}
 html.cursus-jeu #cartes .sheet-in{background:linear-gradient(180deg,#0F3D33 0%,#0B2A24 60%,#081F1A 100%)!important}
 html.cursus-jeu #cartes .sheet-head{background:rgba(11,42,36,.92)!important;border-color:rgba(251,232,138,.25)!important}
@@ -1817,3 +1817,40 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 #eclat-fx .ef-s{margin:0;opacity:.9;font-size:14px;animation:ef-mont .5s 1.6s both}
 #eclat-fx .btn{animation:ef-mont .5s 1.9s both}
 @media (prefers-reduced-motion:reduce){#eclat-fx *{animation-duration:.01s!important;animation-iteration-count:1!important}.pult-e i.a{animation:none}}
+
+/* 🎄 calendrier de l'Avent */
+.avent-btn{border-color:rgba(255,120,120,.55);background:linear-gradient(135deg,rgba(190,30,45,.35),rgba(20,90,50,.35))}
+#avent-ov{z-index:96;overflow:auto;align-items:start}
+.av-box{position:relative;max-width:560px;margin:auto;background:linear-gradient(180deg,#5a1018,#12301f 70%)!important;border-color:rgba(255,215,140,.5)!important}
+.av-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:16px;cursor:pointer}
+.av-grille{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+@media (max-width:430px){.av-grille{grid-template-columns:repeat(4,1fr)}}
+.av-case{position:relative;aspect-ratio:3/4;display:grid;place-items:center;border-radius:10px;border:1.5px dashed rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font:inherit;overflow:hidden;padding:0}
+.av-case>span{position:absolute;top:3px;left:6px;z-index:2;font:900 13px var(--body);color:#FBE88A;text-shadow:0 1px 3px #000}
+.av-case b{font-size:24px;opacity:.5}
+.av-case.dispo{border-style:solid;border-color:#FBE88A;background:linear-gradient(135deg,#b3202e,#7a1420);cursor:pointer;animation:av-tremble 2.6s ease-in-out infinite}
+.av-case.dispo b{opacity:1}
+.av-case.auj{box-shadow:0 0 0 2px #FBE88A,0 0 18px rgba(251,232,138,.7)}
+.av-case.ouv{border-style:solid;border-color:rgba(255,255,255,.35);cursor:pointer}
+.av-case.ouv .jc{transform:scale(.42);transform-origin:center;pointer-events:none}
+.av-case.av-ouvre{animation:av-ouvre .5s ease both}
+@keyframes av-tremble{0%,88%,100%{transform:none}91%{transform:rotate(-4deg)}94%{transform:rotate(4deg)}97%{transform:rotate(-2deg)}}
+@keyframes av-ouvre{to{transform:scale(1.15) rotateY(90deg);opacity:.3}}
+.av-defi{display:grid;gap:6px;padding:12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15)}
+.av-defi.av-pn{background:rgba(190,30,45,.25);border-color:rgba(255,140,140,.45)}
+.av-dk{margin:0!important;color:#FBE88A!important;font:800 11px var(--body)!important;letter-spacing:.08em}
+.av-defi b{font:800 15px var(--body)}
+.av-defi small{opacity:.85;font-size:12.5px}
+.av-bar{height:9px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.av-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#3fd68a,#FBE88A)}
+.av-fait{color:#8ff0b8!important;font-weight:700}
+.av-info{text-align:center;color:#FBE88A!important}
+.av-hotte{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);border:1.5px solid rgba(251,232,138,.4)}
+.av-hc{width:84px;height:118px;overflow:hidden;display:grid;place-items:center;cursor:pointer}
+.av-hc .jc{transform:scale(.5);transform-origin:center}
+.av-hotte b{display:block;font:800 15px var(--body);color:#FBE88A}
+.av-hotte small{display:block;opacity:.85;font-size:12.5px}
+.av-cad{display:flex;flex-wrap:wrap;gap:2px;margin:4px 0}
+.av-cad i{font-style:normal;font-size:18px;filter:grayscale(1);opacity:.3}
+.av-cad i.a{filter:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.av-case.dispo{animation:none}}

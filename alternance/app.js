@@ -26,7 +26,12 @@
   // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
   // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte (ou 5 éclats)
   var ULTIME = 2211361;
-  if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; TC.SPECIALES[ULTIME] = { metier: "Le Boss de la promo", modele: "Diplôme en or massif", emo: "👑", atk: 1000, def: 1000, pv: 1000, edition: "Unique au monde", rarete: "Mythique ultime", points: 50000 }; }
+  // calendrier de l'Avent (Cursus) : 24 cartes de Noël + la carte Père Noël (10 cadeaux)
+  var AVENT_ID = [2196791, 2198071, 2199351, 2200631, 2201911, 2203191, 2204471, 2205751, 2207031, 2208311, 2209591, 2210871, 2196792, 2198072, 2199352, 2200632, 2201912, 2203192, 2204472, 2205752, 2207032, 2208312, 2209592, 2197111], PERE_NOEL = 2197432;
+  var AVENT_C = [["Lutin stagiaire", "Premier jour à l'atelier", "🧝"], ["Renne commercial", "Tournée de prospection", "🦌"], ["Bonhomme de neige", "Négo à froid", "⛄"], ["Sapin d'entreprise", "Team building", "🎄"], ["Boule de Noël", "Pitch brillant", "🔴"], ["Saint Nicolas", "Distributeur de bonbons", "🍬"], ["Chocolat chaud", "Pause du lundi", "☕"], ["Guirlande", "Réseau bien branché", "💡"], ["Pain d'épices", "Recette secrète", "🍪"], ["Traîneau", "Livraison express", "🛷"], ["Flocon", "Unique en son genre", "❄️"], ["Chaussette", "Prime de fin d'année", "🧦"], ["Bûche", "Closing du dessert", "🍰"], ["Étoile du sapin", "Employé du mois", "⭐"], ["Cadeau surprise", "Offre irrésistible", "🎁"], ["Cloche", "Relance client", "🔔"], ["Marché de Noël", "Stand de Dijon", "🎪"], ["Marrons chauds", "Vente à la criée", "🌰"], ["Bougie", "Veille commerciale", "🕯️"], ["Papier cadeau", "Packaging premium", "🎀"], ["Pingouin", "Expansion au pôle Sud", "🐧"], ["Calendrier", "Planning de décembre", "📅"], ["Lettre au Père Noël", "Cahier des charges", "✉️"], ["Réveillon", "Objectifs atteints", "🎆"]];
+  if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; TC.SPECIALES[ULTIME] = { metier: "Le Boss de la promo", modele: "Diplôme en or massif", emo: "👑", atk: 1000, def: 1000, pv: 1000, edition: "Unique au monde", rarete: "Mythique ultime", points: 50000 };
+    AVENT_C.forEach(function (x, i) { TC.SPECIALES[AVENT_ID[i]] = { metier: x[0], modele: x[1], emo: x[2], edition: "Avent · " + (i + 1) + " déc.", noel: true }; });
+    TC.SPECIALES[PERE_NOEL] = { metier: "Le Père Noël", modele: "Directeur commercial du pôle Nord", emo: "🎅", atk: 950, def: 950, pv: 950, edition: "Noël 2026", rarete: "Mythique de Noël", noel: true }; }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
   var KEY = CURSUS ? "tw-cursus-jeu" : "tw-alt";
   var RELANCE_J = 7;
@@ -2397,9 +2402,9 @@
     return primeCosmo(g, m) + primeUltime(PRIME && PRIME.ultime);
   }
   function primeUltime(U) {
-    U = U || { montant: 35 }; var g = U.gagnant;
-    if (g) return '<div class="prime-2"><b>👑 ' + (g.moi ? "C'est toi qui as LA carte ultime !" : esc(g.pseudo) + " a tiré LA carte ultime") + "</b><small>" + (g.moi ? "Va voir Hugo pour tes " + U.montant + " € 💶" : "Les " + U.montant + " € sont gagnés. Elle est visible dans la Vitrine.") + "</small></div>";
-    return '<div class="prime-2 prime-ult"><div class="prime-ult-c" data-jc-voir="' + ULTIME + '">' + jc(ULTIME, {}) + '</div><div><b>👑 ' + U.montant + " € pour celui qui obtient LA carte ultime</b><small>Une seule existe dans tout le jeu : 1 chance sur 200 millions par carte, ou 10 éclats à trouver dans les packs ultimes. Touche-la pour la voir en grand.</small></div></div>";
+    U = U || {}; var g = U.gagnant;
+    if (g) return '<div class="prime-2"><b>👑 ' + (g.moi ? "C'est toi qui as LA carte ultime !" : esc(g.pseudo) + " a LA carte ultime") + "</b><small>" + (g.moi ? "Elle est à toi pour toujours, bravo ! 🎉" : "Elle est visible dans la Vitrine.") + "</small></div>";
+    return '<div class="prime-2 prime-ult"><div class="prime-ult-c" data-jc-voir="' + ULTIME + '">' + jc(ULTIME, {}) + '</div><div><b>👑 LA carte ultime : une seule pour toute la classe</b><small>1 chance sur 200 millions par carte, ou 5 éclats 💎 à trouver dans les packs ultimes (1 chance sur 80). Touche-la pour la voir en grand.</small></div></div>';
   }
   function primeMyth(M) {
     M = M || { montant: 10, objectif: 10, moi: 0, top: [] };
@@ -2451,6 +2456,59 @@
     var fin = function () { ov.classList.add("out"); setTimeout(function () { ov.remove(); renderBoosters(); }, 300); };
     ov.querySelector("button").onclick = fin; setTimeout(function () { if (ov.isConnected) fin(); }, 9000);
   }
+  /* ---------- 🎄 calendrier de l'Avent (Cursus) ---------- */
+  function ouvreAvent() {
+    var ov = $("#avent-ov"); if (ov) ov.remove();
+    ov = document.createElement("div"); ov.id = "avent-ov"; ov.className = "cn-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="cn-box av-box"><p class="rv-k">Chargement du calendrier…</p></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener("click", function (ev) { if (ev.target === ov || ev.target.closest("[data-av-x]")) { ov.remove(); return; } var v = ev.target.closest("[data-jc-voir]"); if (v) { ov.remove(); montreJc(+v.dataset.jcVoir, 0); } });
+    api5("avent").then(function (d) { rendAvent(d.avent); }).catch(function (x) { toast(x.message); ov.remove(); });
+  }
+  function barreAv(o, quel) {
+    if (!o) return "";
+    var pc = Math.round(100 * o.progres / Math.max(1, o.obj)), ok = o.progres >= o.obj;
+    return '<div class="av-defi' + (quel === "pn" ? " av-pn" : "") + '"><p class="av-dk">' + (quel === "pn" ? "🎅 DÉFI DU PÈRE NOËL" : "⭐ DÉFI DU JOUR") + '</p><b>' + esc(o.titre) + '</b><div class="av-bar"><i style="width:' + pc + '%"></i></div><small>' + fmtN(o.progres) + " / " + fmtN(o.obj) + " · gain : " + esc(o.gain) + "</small>" +
+      (o.fait ? '<p class="av-fait">✅ Récompense récupérée</p>' : '<button type="button" class="btn btn-accent" data-av-defi="' + quel + '"' + (ok ? "" : " disabled") + ">" + (ok ? "Récupérer 🎁" : "En cours…") + "</button>") + "</div>";
+  }
+  function rendAvent(a) {
+    var ov = $("#avent-ov"); if (!ov) return; var box = ov.querySelector(".av-box");
+    var cases = a.cases.map(function (c) {
+      var auj = c.jour === a.jour;
+      if (c.ouvert) return '<div class="av-case ouv' + (auj ? " auj" : "") + '" data-jc-voir="' + c.carte + '"><span>' + c.jour + "</span>" + jc(c.carte, {}) + "</div>";
+      return '<button type="button" class="av-case' + (c.dispo ? " dispo" : "") + (auj ? " auj" : "") + '" data-av-case="' + c.jour + '"' + (c.dispo ? "" : " disabled") + "><span>" + c.jour + "</span><b>" + (c.dispo ? "🎁" : "🔒") + "</b></button>";
+    }).join("");
+    var cad = ""; for (var i = 0; i < a.cadeaux_max; i++) cad += '<i class="' + (i < a.cadeaux ? "a" : "") + '">🎁</i>';
+    var auj = a.jour >= 1 && a.jour <= 24, ouvAuj = auj && a.cases[a.jour - 1].ouvert;
+    box.innerHTML = '<button type="button" class="av-x" data-av-x aria-label="Fermer">✕</button><p class="cn-k">CURSUS · NOËL 2026</p><h3>🎄 Calendrier de l\'Avent</h3>' +
+      '<p>' + (!a.jour ? "Il commence le 1er décembre !" : a.jour > 24 ? "Le calendrier est fini, joyeux Noël ! 🎅" : "Ouvre une case par jour pour gagner sa carte de Noël. Tu as raté des jours ? Les cases passées s\'ouvrent encore.") + "</p>" +
+      '<div class="av-grille">' + cases + "</div>" +
+      (auj ? (ouvAuj ? barreAv(a.defi, "jour") + barreAv(a.pn, "pn") : '<p class="av-info">👉 Ouvre la case du ' + a.jour + " pour lancer le défi du jour et le défi du Père Noël.</p>") : "") +
+      '<div class="av-hotte"><div class="av-hc" data-jc-voir="' + a.pere_noel + '">' + jc(a.pere_noel, {}) + '</div><div><b>🎅 La carte Père Noël</b><small>Réussis ' + a.cadeaux_max + " défis du Père Noël pour la débloquer. Dur, mais faisable !</small><div class=\"av-cad\">" + cad + "</div><small>" + a.cadeaux + " / " + a.cadeaux_max + " cadeaux</small>" +
+      (a.a_pn ? '<p class="av-fait">✅ Tu l\'as déjà !</p>' : a.cadeaux >= a.cadeaux_max ? '<button type="button" class="btn btn-accent" data-av-pn>🎅 Débloquer le Père Noël</button>' : "") + "</div></div>";
+    box.querySelectorAll("[data-av-case]").forEach(function (b) { b.onclick = function () {
+      b.disabled = true; b.classList.add("av-ouvre");
+      api5("avent_ouvrir", { jour: +b.dataset.avCase }).then(function (d) {
+        JEU.etat = d.etat; majPackBtn();
+        var fx = document.createElement("div"); fx.id = "assemble-fx"; document.body.appendChild(fx);
+        var c = document.createElement("div"); c.dataset.r = String(d.r); c.dataset.id = d.carte;
+        fxCarte(c, fx).then(function () { fx.remove(); rendAvent(d.avent); });
+      }).catch(function (x) { toast(x.message); b.disabled = false; b.classList.remove("av-ouvre"); });
+    }; });
+    box.querySelectorAll("[data-av-defi]").forEach(function (b) { b.onclick = function () {
+      b.disabled = true;
+      api5("avent_defi", { quel: b.dataset.avDefi === "pn" ? "pn" : "jour" }).then(function (d) { JEU.etat = d.etat; majPackBtn(); toast(d.gain); try { SON.victoire(); confettis(); } catch (x) {} rendAvent(d.avent); }).catch(function (x) { toast(x.message); b.disabled = false; });
+    }; });
+    var pn = box.querySelector("[data-av-pn]"); if (pn) pn.onclick = function () {
+      pn.disabled = true;
+      api5("avent_pn").then(function (d) {
+        JEU.etat = d.etat; majPackBtn();
+        var fx = document.createElement("div"); fx.id = "assemble-fx"; document.body.appendChild(fx);
+        var c = document.createElement("div"); c.dataset.r = "5"; c.dataset.id = d.carte;
+        fxCarte(c, fx).then(function () { fx.remove(); rendAvent(d.avent); });
+      }).catch(function (x) { toast(x.message); pn.disabled = false; });
+    };
+  }
   function forgerUltime(bt) {
     bt.disabled = true; bt.textContent = "Forge en cours…";
     api5("forger").then(function (d) {
@@ -2478,6 +2536,7 @@
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
       (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
       (CURSUS && JEU.admin ? '<button type="button" class="cle-btn adm-btn" data-adm><span>🛠️</span><b>Panneau admin</b><small>Joueurs, blagues, boosters, suppression</small><i>›</i></button>' : "") +
+      (CURSUS ? '<button type="button" class="cle-btn avent-btn" data-avent><span>🎄</span><b>Calendrier de l\'Avent</b><small>1 carte de Noël par jour · défi du jour · défi du Père Noël 🎅</small><i>›</i></button>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
       (CURSUS && e.morceaux ? morceauxHtml(e.morceaux) : "") +
       (CURSUS && e.eclats != null ? ultimeHtml(e) : "") +
@@ -2503,6 +2562,7 @@
     var db = $("#df"); if (db) renderDefis(db);
     var gb = box.querySelector("[data-garde]"); if (gb) gb.onclick = function () { garderCompte(); };
     var ab = box.querySelector("[data-adm]"); if (ab) ab.onclick = function () { panneauAdmin(); };
+    var av = box.querySelector("[data-avent]"); if (av) av.onclick = function () { ouvreAvent(); };
     var asb = box.querySelector("[data-assembler]"); if (asb) asb.onclick = function () { assemblerCosmo(asb); };
     box.querySelectorAll("[data-pk-ultime]").forEach(function (pub) { pub.onclick = function () { ouvrePackUltime(+pub.dataset.pkUltime || 1); }; });
     var fgb = box.querySelector("[data-forger]"); if (fgb) fgb.onclick = function () { forgerUltime(fgb); };
