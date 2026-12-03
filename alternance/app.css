@@ -2009,3 +2009,14 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .cursus-jeu .jv5:not(.jc-xl) .jc-art::after{mix-blend-mode:normal;background:linear-gradient(180deg,transparent,rgba(30,27,75,.35))}
 .cursus-jeu .jc:not(.jc-xl){transition:none;will-change:auto}
 .cursus-jeu .jr5:not(.jc-cosmo):not(.jc-xl)::before{-webkit-mask:none;mask:none;padding:0;inset:0;border:2.5px solid #ff2d95;background:none;border-radius:14px}
+
+/* Cursus · grilles légères : le navigateur ne dessine que les cartes visibles */
+.cursus-jeu .jc-grid>*,.cursus-jeu .alb-g>*{content-visibility:auto;contain-intrinsic-size:auto 160px}
+.cursus-jeu .jc:not(.jc-xl){isolation:auto}
+@media (max-width:700px){
+  .cursus-jeu .jc:not(.jc-xl).jv3 .jc-photo,.cursus-jeu .jc:not(.jc-xl).jv4 .jc-photo,.cursus-jeu .jc:not(.jc-xl).jv5 .jc-photo{filter:none}
+  .cursus-jeu .jc:not(.jc-xl)::after{display:none}
+  .cursus-jeu .jc:not(.jc-xl) .jc-art::before,.cursus-jeu .jc:not(.jc-xl) .jc-art::after{display:none}
+  .cursus-jeu .jc:not(.jc-xl){box-shadow:0 8px 16px -12px rgba(0,0,0,.9)}
+  .cursus-jeu .jr4:not(.jc-xl){box-shadow:0 0 0 1.5px #fbbf24}
+}
