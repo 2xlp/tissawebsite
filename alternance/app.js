@@ -3014,7 +3014,7 @@
     return 2700;
   }
   /* grosse animation : Légendaire, Mythique, Cosmique */
-  var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 50 cartes les plus rares du jeu"] };
+  var FX_T = { 3: ["ÉPIQUE !", "Une très belle carte"], 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 50 cartes les plus rares du jeu"] };
   // 😈 blagues (Cursus, environ 1 ouverture sur 120) : c'est que de l'affichage, la vraie carte reste celle tirée par le serveur
   // [classe, titre avant, texte avant, titre après, texte après]
   var TROLLS = [
@@ -3032,6 +3032,7 @@
       if (tv === 1) { id = ULTIME; k = TC.carte(ULTIME); }
       if (tv === 2) { id = ((((Math.floor(Math.random() * 24) * 6 + Math.floor(Math.random() * 6)) * 12 + Math.floor(Math.random() * 12)) * 8 + 6) * 160 + Math.floor(Math.random() * 160)) + 1; k = TC.carte(id); r = 6; t = FX_T[6]; }
       if (tv >= 3) t = [TR[1], TR[2]];
+      if (k.noel) t = id === PERE_NOEL ? ["🎅 LE PÈRE NOËL 🎅", "La carte de Noël la plus dure à avoir"] : ["🎄 CARTE DE NOËL 🎄", String(k.edition)];
       var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 200 000 000 · la seule du jeu · elle est à toi !"]; }
       for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
       var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : "") + (TR && troll && TR[0] ? " " + TR[0] : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
