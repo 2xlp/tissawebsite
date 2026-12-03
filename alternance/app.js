@@ -2332,7 +2332,8 @@
     if (!sansHisto && location.hash !== "#cartes") history.pushState({ pg: PAGE, cartes: 1 }, "", location.pathname + location.search + "#cartes");
   }
   function fermeCartes() { if (location.hash === "#cartes" && history.state && history.state.cartes) history.back(); else { ferme("cartes"); if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search + (PH[PAGE] || "")); } }
-  addEventListener("popstate", function () { if (location.hash !== "#cartes" && !$("#cartes").hidden) ferme("cartes"); else if (location.hash === "#cartes" && $("#cartes").hidden) ouvreCartes(true); });
+  addEventListener("popstate", function () { if (CURSUS && location.hash !== "#cartes") { location.replace(CUR_RET || "https://cursus-pigier-dijon.netlify.app/"); return; } // Cursus : la flèche retour du téléphone ramène aux cours (sinon écran blanc)
+    if (location.hash !== "#cartes" && !$("#cartes").hidden) ferme("cartes"); else if (location.hash === "#cartes" && $("#cartes").hidden) ouvreCartes(true); });
   $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.stopImmediatePropagation(); fermeCartes(); }, true); });
   if (location.hash === "#cartes") setTimeout(function () { ouvreCartes(true); }, 300);
   $("#t-cartes").addEventListener("click", function () { ouvreCartes(); });
@@ -2425,11 +2426,11 @@
   }
   // Cursus : pack ultime (payé en pièces) avec 1 chance sur 80 d'un éclat ; 10 éclats = la carte ultime
   function ultimeHtml(e) {
-    var n = e.eclats || 0, max = e.eclats_max || 10, prix = e.prix_ultime || 100000, peut = !JEU.admin && (e.points || 0) >= prix;
+    var n = e.eclats || 0, max = e.eclats_max || 10, prix = e.prix_ultime || 100000, peut = (e.points || 0) >= prix;
     return '<div class="pult"><div class="pult-h"><span>👑</span><div><b>PACK ULTIME · ' + fmtN(prix) + ' points</b><small>Payé avec tes <b>points de score</b> (tu redescends au classement). 5 grosses cartes (1 Légendaire garantie) et <b>1 chance sur 80</b> d\'un <b>éclat de la carte ultime</b>. Réunis ' + max + " éclats pour forger LA carte ultime (35 €) avant tout le monde.</small></div></div>" +
       '<div class="pult-e">' + Array.apply(null, Array(max)).map(function (_, i) { return '<i class="' + (i < n ? "a" : "") + '">💎</i>'; }).join("") + "</div>" +
       '<p class="morc-k">' + n + " / " + max + " éclats · tu as " + fmtN(e.points || 0) + " points</p>" +
-      (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (JEU.admin ? "Pas pour les comptes admin (c'est pour la classe)" : peut ? "Ouvrir un pack ultime (−" + fmtN(prix) + " points)" : "Pas assez de points : il t'en faut " + fmtN(prix)) + "</button>") + "</div>";
+      (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (peut ? "Ouvrir un pack ultime (−" + fmtN(prix) + " points)" : "Pas assez de points : il t'en faut " + fmtN(prix)) + "</button>") + (JEU.admin ? '<p class="morc-k">Compte admin : tu peux ouvrir le pack, mais sans éclat (la carte ultime reste pour la classe).</p>' : "") + "</div>";
   }
   function ouvrePackUltime() {
     var ecl = false;
