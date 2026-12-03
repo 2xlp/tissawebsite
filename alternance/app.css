@@ -1655,7 +1655,7 @@ html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit
 .onl-a{display:flex;gap:4px;flex:none} .onl-a button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
 .sal-onl{justify-self:start;margin:2px 0;padding:3px 10px;border-radius:99px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.12);color:#bbf7d0;font:700 12px var(--body);cursor:pointer}
 /* ---------- Tissa Cards version Cursus (?cursus=1) : couleurs de Cursus, sans achats ni « Mes entreprises » ---------- */
-html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet):not(#packo):not(.packo):not(#reveal):not(.reveal):not(.confetti):not(.heart):not(.annonce):not(.fx):not(#cursus-nom):not(#cursus-cle):not(.scream):not(.g-pluie){display:none!important}
+html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet):not(#packo):not(.packo):not(#reveal):not(.reveal):not(.confetti):not(.heart):not(.annonce):not(.fx):not(#cursus-nom):not(#cursus-cle):not(.scream):not(.g-pluie):not(#assemble-fx){display:none!important}
 html.cursus-jeu #cartes [data-ct="entreprises"],html.cursus-jeu .bq-or,html.cursus-jeu .bq-ck,html.cursus-jeu .bst-perso{display:none!important}
 html.cursus-jeu #cartes .sheet-in{background:linear-gradient(180deg,#0F3D33 0%,#0B2A24 60%,#081F1A 100%)!important}
 html.cursus-jeu #cartes .sheet-head{background:rgba(11,42,36,.92)!important;border-color:rgba(251,232,138,.25)!important}
@@ -1773,3 +1773,14 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .g-pluie{position:fixed;inset:0;pointer-events:none;z-index:2147482000;overflow:hidden}
 .g-pluie i{position:absolute;top:-10%;font-size:34px;font-style:normal;animation:gTombe 2.6s linear forwards}
 @keyframes gTombe{to{transform:translateY(120vh) rotate(360deg)}}
+/* Cursus : Cosmique en morceaux */
+.morc{display:grid;gap:8px;margin:0 0 12px;padding:12px 14px;border-radius:16px;border:1.5px solid rgba(170,130,255,.45);background:linear-gradient(135deg,rgba(60,20,120,.35),rgba(10,20,60,.35))}
+.morc b{font:800 15px var(--body)}.morc>small{opacity:.85;font-size:12.5px;line-height:1.4}
+.morc-l{display:flex;gap:6px}
+.morc-p{flex:1;position:relative;display:grid;place-items:center;gap:2px;padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.2);font:700 11px var(--body);opacity:.45}
+.morc-p i{font-style:normal;font-size:24px;filter:grayscale(1)}
+.morc-p.a{opacity:1;border-style:solid;border-color:#b98cff;background:rgba(185,140,255,.18);box-shadow:0 0 12px rgba(185,140,255,.35)}.morc-p.a i{filter:none}
+.morc-p em{position:absolute;top:2px;right:4px;font-style:normal;font-size:10px;color:#FBE88A}
+.morc-k{margin:0;text-align:center;font:700 13px var(--body);opacity:.8}
+.morc-ok{animation:clePuls 1.6s ease-in-out infinite;border-color:#d4b6ff}
+#assemble-fx{position:fixed;inset:0;z-index:9000}

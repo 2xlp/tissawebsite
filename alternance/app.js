@@ -2416,6 +2416,23 @@
       '<span class="bst-n">' + (infini ? "∞" : "×" + n) + '</span><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="108" height="71"><span class="bst-emo">' + BST_EMO + '</span><b>' + lbl + "</b><small>" + sous + "</small></button>" +
       (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";
   }
+  // Cursus : la Cosmique ne tombe plus entière, seulement en 5 morceaux à réunir
+  function morceauxHtml(m) {
+    var ok = m.every(function (n) { return n > 0; });
+    return '<div class="morc' + (ok ? " morc-ok" : "") + '"><b>🌌 Cosmique en morceaux</b><small>Les Cosmiques ne tombent plus entières : trouve les <b>5 morceaux</b> dans tes boosters, puis assemble-les. Le n°5 est le plus rare. Seulement 10 Cosmiques dans tout le jeu !</small><div class="morc-l">' +
+      m.map(function (n, i) { return '<span class="morc-p' + (n ? " a" : "") + '"><i>🧩</i>n°' + (i + 1) + (n > 1 ? "<em>×" + n + "</em>" : "") + "</span>"; }).join("") + "</div>" +
+      (ok ? '<button type="button" class="btn btn-accent btn-wide" data-assembler>✨ Assembler ma Cosmique</button>' : '<p class="morc-k">' + m.filter(function (n) { return n > 0; }).length + " / 5 morceaux</p>") + "</div>";
+  }
+  function assemblerCosmo(bt) {
+    bt.disabled = true; bt.textContent = "Assemblage…";
+    api5("assembler").then(function (d) {
+      JEU.etat = d.etat; majPackBtn();
+      var ov = document.createElement("div"); ov.id = "assemble-fx"; document.body.appendChild(ov);
+      var c = document.createElement("div"); c.dataset.r = "6"; c.dataset.id = d.carte; c.dataset.cosmo = d.cosmo;
+      try { confettis(); } catch (x) {}
+      fxCarte(c, ov).then(function () { ov.remove(); renderBoosters(); });
+    }).catch(function (x) { toast(x.message); bt.disabled = false; bt.textContent = "✨ Assembler ma Cosmique"; });
+  }
   function renderBoosters() {
     var e = JEU.etat, box = $("#cartes-c");
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
@@ -2425,6 +2442,7 @@
       (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
       (CURSUS && JEU.admin ? '<button type="button" class="cle-btn adm-btn" data-adm><span>🛠️</span><b>Panneau admin</b><small>Joueurs, blagues, boosters, suppression</small><i>›</i></button>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
+      (CURSUS && e.morceaux ? morceauxHtml(e.morceaux) : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button><button type="button" data-scream>😱 Screamer</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
@@ -2442,11 +2460,12 @@
       '<div class="qt" id="qt"></div>' +
       '<button type="button" class="bst-shop" data-ct="boutique"><span>🛒</span><b>Boutique du jour</b><small>Nouveaux articles chaque jour · tu as ' + fmtN(e.pieces) + " 🪙</small><i>›</i></button>" +
       '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
-      '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. Qui les trouvera ?<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
+      '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. " + (CURSUS ? "Ici elles se trouvent en 5 morceaux à assembler." : "Qui les trouvera ?") + "<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
     var qb = $("#qt"); if (qb) renderQuetes(qb);
     var db = $("#df"); if (db) renderDefis(db);
     var gb = box.querySelector("[data-garde]"); if (gb) gb.onclick = function () { garderCompte(); };
     var ab = box.querySelector("[data-adm]"); if (ab) ab.onclick = function () { panneauAdmin(); };
+    var asb = box.querySelector("[data-assembler]"); if (asb) asb.onclick = function () { assemblerCosmo(asb); };
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ +1 booster gratuit " + dans(JEU.etat.recharge); }, 20000);
   }
   function renderCollection(plus) {
@@ -2629,7 +2648,7 @@
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">' + BST_EMO + '</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
     el.hidden = false; SON.fond(true); SON.apparait();
-    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) setTimeout(function () { toast("🧩 Morceau de Cosmique n°" + d.morceaux.join(", n°") + " trouvé ! Réunis les 5 pour l'assembler"); try { SON.victoire(); } catch (x) {} }, 1600); if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
       if (d.gains && (d.gains.leg || d.gains.myth)) setTimeout(function () { toast(d.gains.myth ? "💗 Palier atteint : booster MYTHIQUE gagné !" : "🏆 Palier atteint : booster LÉGENDAIRE gagné !"); }, 1500); CNT("alt_pack"); return d; });
     req.then(function () { JEU.ouvre = 0; }, function () { JEU.ouvre = 0; });
     req.catch(function (er) { if (!/doucement/i.test(er.message)) toast(er.message); if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = ""; });
