@@ -2026,3 +2026,13 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .cursus-jeu .je3{background:linear-gradient(120deg,#8a5a00,#d4a017 20%,#fff3b0 32%,#d4a017 44%,#8a5a00 60%,#f5c542 80%,#fff3b0);background-size:220% 220%}
 .cursus-jeu .je3.jc-xl{animation:jcOr 4s ease-in-out infinite}
 @keyframes jcOr{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+/* Cursus : plus aucun calque animé posé sur la carte (bandes / carrés) — les effets sont dans le cadre et le halo */
+.cursus-jeu .je2::after,.cursus-jeu .je4::after,.cursus-jeu .je5::after,.cursus-jeu .je6::after,.cursus-jeu .je7::after{display:none!important}
+.cursus-jeu .jr5:not(.jc-cosmo)::before,.cursus-jeu .jr5:not(.jc-cosmo):not(.jc-xl)::before{inset:2px;padding:0;border:1px solid rgba(255,255,255,.25);background:none;-webkit-mask:none;mask:none;border-radius:12px;z-index:auto;animation:none}
+.cursus-jeu .jr5:not(.jc-cosmo){box-shadow:0 0 0 2px #ff2d95,0 0 18px -2px rgba(255,45,149,.85),0 14px 28px -16px #000}
+.cursus-jeu .jr5.jc-xl:not(.jc-cosmo){animation:jcMythHalo 2.4s ease-in-out infinite}
+@keyframes jcMythHalo{0%,100%{box-shadow:0 0 0 2px #ff2d95,0 0 18px -2px rgba(255,45,149,.85)}33%{box-shadow:0 0 0 2px #a855f7,0 0 28px 2px rgba(168,85,247,.9)}66%{box-shadow:0 0 0 2px #22d3ee,0 0 28px 2px rgba(34,211,238,.85)}}
+.cursus-jeu .je2{background:linear-gradient(135deg,#7dd3fc,#c4b5fd 25%,#f9a8d4 45%,#a5f3fc 65%,#818cf8 85%,#7dd3fc);background-size:200% 200%}
+.cursus-jeu .je2.jc-xl,.cursus-jeu .je7.jc-xl{animation:jcOr 4s ease-in-out infinite}
+.cursus-jeu .je7{background:linear-gradient(135deg,#0b0b0b,#3a2a05 30%,#d4a017 50%,#3a2a05 70%,#0b0b0b);background-size:220% 220%}
