@@ -3937,14 +3937,25 @@
     var charge = function () {
       api5("admin", { op: "liste" }).then(function (d) {
         l.innerHTML = d.joueurs.map(function (j) {
-          return '<div class="adm-j" data-c="' + esc(j.code) + '"><div class="adm-n"><b>' + esc(j.pseudo) + (j.admin ? " 🛠️" : "") + (j.banni ? " 🚫" : "") + '</b><small>' + esc(j.code || "") + " · " + fmtN(j.uniques) + " cartes · " + fmtN(j.packs) + " boosters" + (j.protege ? " · 🔒" : "") + (j.bloque ? " · ⛔ bloqué" : "") + "</small></div>" +
+          return '<div class="adm-j" data-c="' + esc(j.code) + '"><div class="adm-n"><b>' + esc(j.pseudo) + (j.admin ? " 🛠️" : "") + (j.banni ? " 🚫" : "") + '</b><small>' + esc(j.code || "") + " · " + fmtN(j.uniques) + " cartes · " + fmtN(j.packs) + " boosters · " + fmtN(j.points) + " pts" + (j.protege ? " · 🔒" : "") + (j.bloque ? " · ⛔ bloqué" : "") + "</small></div>" +
+            '<form class="adm-don"><select name="t" aria-label="Quoi donner"><option value="points">⭐ Points de score</option><option value="myth">💗 Boosters mythiques</option><option value="leg">🏆 Boosters légendaires</option><option value="dore">🌟 Boosters dorés</option><option value="bonus">🎴 Boosters normaux</option><option value="pieces">🪙 Pièces</option></select><input name="n" type="number" inputmode="numeric" value="10000" aria-label="Combien"><button>🎁 Donner</button></form>' +
             (j.admin ? "" : '<select data-op="troll" aria-label="Blagues">' + NIV.map(function (n) { return '<option value="' + n[0] + '"' + (j.troll === n[0] ? " selected" : "") + ">" + n[1] + "</option>"; }).join("") + (NIV.some(function (n) { return n[0] === j.troll; }) ? "" : '<option selected value="' + j.troll + '">😈 ' + j.troll + " %</option>") + "</select>" +
-              '<div class="adm-b"><button type="button" data-op="boosters">🎁 +10 mythiques</button>' + (j.bloque ? '<button type="button" data-op="debloquer">🔓 Débloquer</button>' : "") + '<button type="button" data-op="bannir">' + (j.banni ? "✅ Débannir" : "🚫 Bannir") + '</button><button type="button" data-op="supprimer" class="adm-x">🗑️</button></div>') + "</div>";
+              '<div class="adm-b">' + (j.bloque ? '<button type="button" data-op="debloquer">🔓 Débloquer</button>' : "") + '<button type="button" data-op="bannir">' + (j.banni ? "✅ Débannir" : "🚫 Bannir") + '</button><button type="button" data-op="supprimer" class="adm-x">🗑️</button></div>') + "</div>";
         }).join("") || "<p>Aucun joueur</p>";
       }).catch(function (x) { l.innerHTML = "<p>" + esc(x.message) + "</p>"; });
     };
     var agit = function (code, op, n, msg) { return api5("admin", { op: op, code: code, n: n }).then(function () { toast(msg); charge(); }).catch(function (x) { toast(x.message); }); };
     l.addEventListener("change", function (ev) { var s2 = ev.target.closest("select[data-op]"); if (!s2) return; var c = s2.closest(".adm-j").dataset.c; agit(c, "troll", +s2.value, +s2.value ? "😈 Blagues activées pour " + c : "Blagues remises à la normale"); });
+    l.addEventListener("submit", function (ev) {
+      var f = ev.target.closest(".adm-don"); if (!f) return; ev.preventDefault();
+      var j = f.closest(".adm-j"), c = j.dataset.c, nom = j.querySelector("b").textContent, t = f.t.value, n = Math.round(+f.n.value || 0);
+      if (!n) { toast("Mets un nombre"); return; }
+      var lib = { points: "points de score", myth: "boosters mythiques", leg: "boosters légendaires", dore: "boosters dorés", bonus: "boosters normaux", pieces: "pièces" }[t];
+      if (!confirm("Donner " + fmtN(n) + " " + lib + " à " + nom + " ?\n(Ce sera annoncé dans le salon.)")) return;
+      var op = t === "points" ? "points" : t === "pieces" ? "pieces" : "boosters";
+      api5("admin", { op: op, code: c, n: n, type: t }).then(function () { toast("🎁 " + fmtN(n) + " " + lib + " pour " + nom); charge(); }).catch(function (x) { toast(x.message); });
+    });
+    l.addEventListener("change", function (ev) { var s3 = ev.target; if (s3.name === "t" && s3.closest(".adm-don")) s3.form.n.value = s3.value === "points" ? 10000 : s3.value === "pieces" ? 1000 : 10; });
     l.addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-op]"); if (!b) return;
       var j = b.closest(".adm-j"), c = j.dataset.c, nom = j.querySelector("b").textContent, op = b.dataset.op;

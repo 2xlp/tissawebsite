@@ -1791,3 +1791,5 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .pult-h{display:flex;gap:10px;align-items:flex-start}.pult-h>span{font-size:30px}.pult-h b{display:block;font:800 15px var(--body);color:#FBE88A}.pult-h small{opacity:.88;font-size:12.5px;line-height:1.4}
 .pult-e{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
 .pult-e i{font-style:normal;font-size:22px;filter:grayscale(1);opacity:.3}.pult-e i.a{filter:drop-shadow(0 0 6px #7ef);opacity:1}
+.adm-don{display:flex;gap:6px}.adm-don select{flex:1.4;min-width:0}.adm-don input{flex:1;min-width:0;min-height:34px;border-radius:9px;border:1px solid rgba(251,232,138,.3);background:rgba(255,255,255,.07);color:#fff;padding:4px 8px;font:700 13px var(--body)}
+.adm-don button{min-height:34px;padding:4px 10px;border-radius:9px;border:0;background:#FBE88A;color:#0B2A24;font:800 12.5px var(--body);cursor:pointer}
