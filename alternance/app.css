@@ -2347,3 +2347,25 @@ html.cursus-jeu #cartes #cartes-b .tc-tabs button[aria-pressed="true"]{backgroun
 .cursus-jeu .jc-xl.jr5:not(.jc-perso){animation:rxHolo 6s linear infinite}
 .cursus-jeu .jc-xl.jc-cosmo:not(.jc-perso){animation:rxCosmos 14s linear infinite}
 @media (prefers-reduced-motion:reduce){.cursus-jeu .jc-xl{animation:none!important}}
+/* ===== Cursus : chaque rareté a son propre look de carte (cadre, bandeaux, reflet sur la photo) ===== */
+.cursus-jeu .jc.jr0{--rc1:#9aa3ad;--rc2:#5b636b;--rtx:#111}
+.cursus-jeu .jc.jr1{--rc1:#5dffb4;--rc2:#0c9c68;--rtx:#03281a}
+.cursus-jeu .jc.jr2{--rc1:#7cc4ff;--rc2:#1d5fd6;--rtx:#03183a}
+.cursus-jeu .jc.jr3{--rc1:#e2a6ff;--rc2:#7a2fe0;--rtx:#1e0638}
+.cursus-jeu .jc.jr4{--rc1:#ffe58a;--rc2:#c98a00;--rtx:#2a1800}
+.cursus-jeu .jc.jr5{--rc1:#ff9ad5;--rc2:#d10a7a;--rtx:#33001c}
+.cursus-jeu .jc.jc-cosmo{--rc1:#9ef0ff;--rc2:#5b2bd6;--rtx:#050418}
+.cursus-jeu .jc:not(.jc-perso){border:3px solid var(--rc2)!important;box-shadow:inset 0 0 0 1px var(--rc1),0 0 0 1px rgba(0,0,0,.6)!important}
+.cursus-jeu .jc:not(.jc-perso) .jc-h{background:linear-gradient(90deg,var(--rc1),var(--rc2))!important;color:var(--rtx)!important;border-radius:8px 8px 4px 4px!important}
+.cursus-jeu .jc:not(.jc-perso) .jc-h b,.cursus-jeu .jc:not(.jc-perso) .jc-h small,.cursus-jeu .jc:not(.jc-perso) .jc-pv{color:var(--rtx)!important;text-shadow:none!important}
+.cursus-jeu .jc:not(.jc-perso) .jc-f{background:linear-gradient(90deg,var(--rc2),var(--rc1))!important;border-radius:4px 4px 8px 8px!important}
+.cursus-jeu .jc:not(.jc-perso) .jc-f,.cursus-jeu .jc:not(.jc-perso) .jc-f *{color:var(--rtx)!important;text-shadow:none!important}
+.cursus-jeu .jc:not(.jc-perso) .jc-art{outline:2px solid var(--rc1);outline-offset:-2px}
+.cursus-jeu .jc.jr0:not(.jc-perso) .jc-h,.cursus-jeu .jc.jr0:not(.jc-perso) .jc-f{background:#3a3f45!important}
+.cursus-jeu .jc.jr0:not(.jc-perso) .jc-h *,.cursus-jeu .jc.jr0:not(.jc-perso) .jc-f *,.cursus-jeu .jc.jr0:not(.jc-perso) .jc-h{color:#e8ecef!important}
+/* reflet holographique sur la photo, à partir d'Épique (dans la photo, coins arrondis, pas de carré) */
+.cursus-jeu .jc:is(.jr3,.jr4,.jr5,.jc-cosmo):not(.jc-perso) .jc-art{overflow:hidden;isolation:isolate}
+.cursus-jeu .jc:is(.jr3,.jr4,.jr5,.jc-cosmo):not(.jc-perso) .jc-art::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;mix-blend-mode:color-dodge;opacity:.5;background:linear-gradient(115deg,transparent 20%,rgba(255,0,170,.55) 35%,rgba(0,220,255,.55) 50%,rgba(255,230,0,.5) 65%,transparent 80%);background-size:250% 250%;background-position:var(--sx,30%) var(--sy,30%)}
+.cursus-jeu .jc.jr4:not(.jc-perso) .jc-art::before{background:linear-gradient(115deg,transparent 25%,rgba(255,220,120,.75) 45%,rgba(255,170,0,.5) 55%,transparent 75%);background-size:250% 250%}
+.cursus-jeu .jc-xl:is(.jr3,.jr4,.jr5,.jc-cosmo):not(.jc-perso) .jc-art::before{animation:rxPhoto 3.5s ease-in-out infinite}
+@keyframes rxPhoto{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
