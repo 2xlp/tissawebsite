@@ -2431,11 +2431,11 @@
     return '<div class="pult"><div class="pult-h"><span>👑</span><div><b>PACK ULTIME · ' + fmtN(prix) + ' points</b><small>Payé avec tes <b>points de score</b> (tu redescends au classement). 5 grosses cartes (1 Légendaire garantie) et <b>1 chance sur 80</b> d\'un <b>éclat de la carte ultime</b>. Réunis ' + max + " éclats pour forger LA carte ultime (35 €) avant tout le monde.</small></div></div>" +
       '<div class="pult-e">' + Array.apply(null, Array(max)).map(function (_, i) { return '<i class="' + (i < n ? "a" : "") + '">💎</i>'; }).join("") + "</div>" +
       '<p class="morc-k">' + n + " / " + max + " éclats · tu as " + fmtN(e.points || 0) + " points</p>" +
-      (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (peut ? "Ouvrir un pack ultime (−" + fmtN(prix) + " points)" : "Pas assez de points : il t'en faut " + fmtN(prix)) + "</button>") + (JEU.admin ? '<p class="morc-k">Compte admin : tu peux ouvrir le pack, mais sans éclat (la carte ultime reste pour la classe).</p>' : "") + "</div>";
+      (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (peut ? "Ouvrir ×1 (−" + fmtN(prix) + " points)" : "Pas assez de points : il t'en faut " + fmtN(prix)) + "</button>" + ((e.points || 0) >= prix * 10 ? '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime="10" style="margin-top:8px">⚡ Ouvrir ×10 (−' + fmtN(prix * 10) + " points)</button>" : "")) + (JEU.admin ? '<p class="morc-k">Compte admin : tu peux ouvrir le pack, mais sans éclat (la carte ultime reste pour la classe).</p>' : "") + "</div>";
   }
-  function ouvrePackUltime() {
-    var ecl = false;
-    ouvrePack("myth", 1, function () { return api5("pack_ultime").then(function (d) { ecl = !!d.eclat; toast("👑 −" + fmtN(d.etat.prix_ultime || 100000) + " points · il te reste " + fmtN(d.etat.points) + " points"); if (ecl) setTimeout(function () { toast("💎 ÉCLAT DE LA CARTE ULTIME ! (" + d.etat.eclats + " / " + (d.etat.eclats_max || 10) + ")"); try { SON.victoire(); confettis(); } catch (x) {} }, 1400); return d; }); }, "PACK ULTIME");
+  function ouvrePackUltime(nb) {
+    nb = nb > 1 ? 10 : 1;
+    ouvrePack("myth", 1, function () { return api5("pack_ultime", { nb: nb }).then(function (d) { toast("👑 −" + fmtN(d.depense || d.etat.prix_ultime || 100000) + " points · il te reste " + fmtN(d.etat.points) + " points"); if (d.eclat) setTimeout(function () { toast("💎 " + (d.eclats_gagnes > 1 ? d.eclats_gagnes + " ÉCLATS" : "ÉCLAT") + " DE LA CARTE ULTIME ! (" + d.etat.eclats + " / " + (d.etat.eclats_max || 10) + ")"); try { SON.victoire(); confettis(); } catch (x) {} }, 1400); return d; }); }, "PACK ULTIME" + (nb > 1 ? " ×" + nb : ""));
   }
   function forgerUltime(bt) {
     bt.disabled = true; bt.textContent = "Forge en cours…";
@@ -2490,7 +2490,7 @@
     var gb = box.querySelector("[data-garde]"); if (gb) gb.onclick = function () { garderCompte(); };
     var ab = box.querySelector("[data-adm]"); if (ab) ab.onclick = function () { panneauAdmin(); };
     var asb = box.querySelector("[data-assembler]"); if (asb) asb.onclick = function () { assemblerCosmo(asb); };
-    var pub = box.querySelector("[data-pk-ultime]"); if (pub) pub.onclick = function () { ouvrePackUltime(); };
+    box.querySelectorAll("[data-pk-ultime]").forEach(function (pub) { pub.onclick = function () { ouvrePackUltime(+pub.dataset.pkUltime || 1); }; });
     var fgb = box.querySelector("[data-forger]"); if (fgb) fgb.onclick = function () { forgerUltime(fgb); };
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ +1 booster gratuit " + dans(JEU.etat.recharge); }, 20000);
   }
