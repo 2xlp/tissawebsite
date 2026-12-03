@@ -2434,9 +2434,9 @@
     return "<b>💶 " + m + " € pour le premier qui tire une Cosmique 🌌</b><small>Le premier de la classe qui tombe sur une carte Cosmique gagne " + m + " € par virement. Les boosters sont gratuits et illimités : à toi de jouer !</small>";
   }
   // Cursus : chaque booster est un objet de la vie d'étudiant / d'entreprise
-  var PK_TH = { stock: ["🎒", "LE CARTABLE"], bonus: ["📚", "LE CLASSEUR"], dore: ["🔐", "LE COFFRE-FORT"], leg: ["💼", "LA MALLETTE DU PDG"], myth: ["🚀", "LA CAPSULE"] };
+  var PK_TH = { stock: ["", "BOOSTER"], bonus: ["", "BOOSTER BONUS"], dore: ["", "BOOSTER DORÉ"], leg: ["", "BOOSTER LÉGENDAIRE"], myth: ["", "BOOSTER MYTHIQUE"] };
   function pkCorps(type, lbl, sous, n, infini) { var th = PK_TH[type] || PK_TH.stock;
-    return (n != null ? '<span class="bst-n">' + (infini ? "∞" : "×" + n) + "</span>" : "") + '<span class="pk-ico">' + th[0] + '</span><span class="pk-nom">' + th[1] + '</span><span class="pk-sous">' + (sous || lbl || "") + '</span><span class="pk-dents" aria-hidden="true"></span>'; }
+    return (n != null ? '<span class="bst-n">' + (infini ? "∞" : "×" + n) + "</span>" : "") + '<span class="pk-nom">' + th[1] + '</span><span class="pk-sous">' + (sous || lbl || "") + '</span><span class="pk-dents" aria-hidden="true"></span>'; }
   function booster(type, n, lbl, sous, infini) {
     if (CURSUS) return '<div class="bst-w"><button type="button" class="bst pk pk-' + type + " bst-" + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" + pkCorps(type, lbl, sous, n, infini) + "</button>" +
       (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";

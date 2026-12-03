@@ -2175,3 +2175,20 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .fxc-cosmo .fxc-t{color:#e9d5ff;text-shadow:0 0 20px #a855f7,0 0 40px #22d3ee}
 .fxc-cosmo .fxc-carte{animation:fxcApparait .9s ease-out .5s both}
 @keyframes fxcApparait{from{transform:scale(.2);opacity:0;filter:brightness(4)}}
+
+/* ===== Cursus · boosters illustrés (visuels générés) ===== */
+.cursus-jeu .bst.pk{background:url(/img/packs/stock.webp) center/cover no-repeat!important;border-radius:12px!important;box-shadow:0 18px 30px -14px rgba(0,0,0,.9)!important;padding:0 8px 12px!important;justify-content:flex-end!important;aspect-ratio:424/632;overflow:hidden!important}
+.cursus-jeu .bst.pk::before,.cursus-jeu .bst.pk::after{display:none!important}
+.cursus-jeu .pk-bonus{background-image:url(/img/packs/bonus.webp)!important}
+.cursus-jeu .pk-dore{background-image:url(/img/packs/dore.webp)!important}
+.cursus-jeu .pk-leg{background-image:url(/img/packs/leg.webp)!important;box-shadow:0 0 26px -6px rgba(249,115,22,.9)!important}
+.cursus-jeu .pk-myth{background-image:url(/img/packs/myth.webp)!important;box-shadow:0 0 26px -6px rgba(217,70,239,.9)!important}
+.cursus-jeu .pk .pk-nom{position:relative;z-index:1;font:900 12px/1.1 var(--display);letter-spacing:.1em;color:#fff;text-shadow:0 2px 6px #000,0 0 12px rgba(0,0,0,.8)}
+.cursus-jeu .pk .pk-sous{position:relative;z-index:1;font-size:10px;color:#fff;text-shadow:0 1px 4px #000}
+.cursus-jeu .pk .pk-nom::before{content:"";position:absolute;left:-30px;right:-30px;bottom:-60px;top:-24px;z-index:-1;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.cursus-jeu .pk:hover{transform:translateY(-4px) rotate(-1deg)}
+.cursus-jeu .packo .po-bst.pk{width:210px!important}
+.cursus-jeu .packo[data-type=stock] .pk.dechire,.cursus-jeu .packo[data-type=bonus] .pk.dechire{animation:poO1 .45s ease-in forwards!important}
+.cursus-jeu .packo[data-type=dore] .pk.dechire{animation:poO2 .65s ease-in forwards!important}
+.cursus-jeu .packo[data-type=leg] .pk.dechire{animation:poO3 .7s ease-in forwards!important}
+.cursus-jeu .packo[data-type=myth] .pk.dechire{animation:poO4 .8s cubic-bezier(.6,0,.3,1) forwards!important}
