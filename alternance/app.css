@@ -2036,3 +2036,36 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .cursus-jeu .je2{background:linear-gradient(135deg,#7dd3fc,#c4b5fd 25%,#f9a8d4 45%,#a5f3fc 65%,#818cf8 85%,#7dd3fc);background-size:200% 200%}
 .cursus-jeu .je2.jc-xl,.cursus-jeu .je7.jc-xl{animation:jcOr 4s ease-in-out infinite}
 .cursus-jeu .je7{background:linear-gradient(135deg,#0b0b0b,#3a2a05 30%,#d4a017 50%,#3a2a05 70%,#0b0b0b);background-size:220% 220%}
+
+/* ===== Cursus · nouveaux boosters + ouverture rapide et propre ===== */
+.cursus-jeu .bst{--b1:#0f172a;--b2:#1e293b;border-radius:16px 16px 14px 14px;padding:26px 12px 20px;overflow:hidden;
+  background:linear-gradient(160deg,#111827 0%,#1f2937 45%,#0b1020 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18),inset 0 0 0 5px rgba(0,0,0,.35),0 18px 34px -16px rgba(0,0,0,.9)}
+.cursus-jeu .bst::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(125deg,rgba(255,255,255,0) 0 14px,rgba(255,255,255,.05) 14px 16px),
+  linear-gradient(125deg,rgba(244,114,182,.35),rgba(96,165,250,.3) 40%,rgba(52,211,153,.3) 70%,rgba(250,204,21,.3));mix-blend-mode:screen}
+.cursus-jeu .bst::after{content:"";position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none;
+  background:linear-gradient(135deg,transparent 4px,rgba(255,255,255,.22) 4px 5px,transparent 5px) 0 0/9px 10px,linear-gradient(225deg,transparent 4px,rgba(255,255,255,.22) 4px 5px,transparent 5px) 0 0/9px 10px}
+.cursus-jeu .bst-top{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);letter-spacing:.35em}
+.cursus-jeu .bst img{animation:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+.cursus-jeu .bst b{font-size:15px;letter-spacing:.12em;background:linear-gradient(90deg,#fde68a,#f9a8d4,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.cursus-jeu .bst-dore{background:linear-gradient(160deg,#3b2a05,#a16207 45%,#1c1303)}
+.cursus-jeu .bst-leg{background:linear-gradient(160deg,#3b2a05,#ca8a04 50%,#1c1303);box-shadow:inset 0 0 0 1.5px #fde68a,0 0 26px -6px rgba(250,204,21,.8)}
+.cursus-jeu .bst-myth{background:linear-gradient(160deg,#4a044e,#be185d 50%,#1e0b2e);box-shadow:inset 0 0 0 1.5px #f9a8d4,0 0 26px -6px rgba(236,72,153,.8)}
+/* booster dans l'écran d'ouverture : il flotte doucement, s'ouvre en 0,35 s */
+.cursus-jeu .packo .po-bst{animation:poCurFlot 3s ease-in-out infinite!important;filter:drop-shadow(0 22px 36px rgba(0,0,0,.75))!important}
+@keyframes poCurFlot{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+.cursus-jeu .packo .po-bst.dechire{animation:poCurOuvre .35s ease-in forwards!important}
+@keyframes poCurOuvre{to{transform:scale(1.15);opacity:0;filter:brightness(2)}}
+.cursus-jeu .packo .po-halo,.cursus-jeu .packo .po-ciel{display:none!important}
+/* cartes : distribution et retournement rapides */
+.cursus-jeu .packo .po-c{animation:poCurDeal .28s ease-out both;animation-delay:calc(var(--i) * 50ms)}
+@keyframes poCurDeal{from{opacity:0;transform:translateY(18px) scale(.9)}}
+.cursus-jeu .packo .po-dos,.cursus-jeu .packo .po-face{transition-duration:.32s!important}
+.cursus-jeu .packo .po-dos{background:linear-gradient(160deg,#111827,#1f2937);border-radius:14px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
+.cursus-jeu .packo .po-c.po-charge{animation:poCurCharge .45s ease-in-out}
+@keyframes poCurCharge{50%{transform:scale(1.06)}}
+/* Légendaire : éclat doré sur place, pas d'écran plein */
+.cursus-jeu .packo .po-c.po-eclat{animation:poCurEclat .7s ease-out}
+.cursus-jeu .packo .po-c.po-eclat .jc{box-shadow:0 0 0 2px #fbbf24,0 0 26px 4px rgba(251,191,36,.85)}
+@keyframes poCurEclat{0%{transform:scale(1)}35%{transform:scale(1.12)}100%{transform:scale(1)}}

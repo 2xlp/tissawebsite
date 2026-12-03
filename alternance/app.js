@@ -2924,7 +2924,7 @@
   }
   function passeFin(el) {
     var T = el._tir; $("#po-a").innerHTML = "";
-    var gros = [].concat.apply([], T.packs.slice(T.i)).filter(function (x) { return x.cosmo || x.r >= 4 || x.troll; });
+    var gros = [].concat.apply([], T.packs.slice(T.i)).filter(function (x) { return x.cosmo || x.r >= (CURSUS ? 5 : 4) || x.troll; });
     $$(".po-c:not(.on)", el).forEach(function (c) { c.classList.add("on"); });
     var k = 0;
     (function suite() {
@@ -3140,6 +3140,7 @@
         '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
       var sc = 0, red = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (CURSUS && !ult) red = true;
       if (!red && r === 4) sc = sceneLeg(fx); else if (!red && r >= 5) sc = sceneMyth(fx);
       if (sc) fx.style.setProperty("--sd", sc / 1000 + "s");
       if (r === 4) SON.leg(); else SON.myth(r >= 6);
@@ -3166,6 +3167,8 @@
   function retourneC(c, el) {
     if (c.classList.contains("on") || c.classList.contains("po-charge")) return;
     var r = +c.dataset.r;
+    var kc = TC.carte(+c.dataset.id);
+    if (CURSUS && r === 4 && !c.dataset.troll && !(kc && (kc.speciale || kc.noel || kc.diplome))) { retourneC2(c, el, r); c.classList.add("po-eclat"); try { SON.charge(4); } catch (x) {} if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} return null; }
     if (r >= 4) {
       c.classList.add("po-charge"); SON.charge(r);
       return new Promise(function (ok) { setTimeout(function () { c.classList.remove("po-charge"); ok(); }, r >= 6 ? 700 : 450); }).then(function () { retourneC2(c, el, r); return fxCarte(c, el); });
