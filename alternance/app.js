@@ -8,7 +8,9 @@
   /* version Cursus (classe du Bachelor) : ?cursus=1 ouvre seulement Tissa Cards, dans un monde à part (joueurs, classement, salon, enchères) */
   // appli installée (écran d'accueil) : elle rouvre la dernière version utilisée (Cursus ou TissAlternance)
   var CURSUS = (function () {
-    var q = /[?&]cursus=1/.test(location.search);
+    var q = /[?&]cursus=1/.test(location.search) || /cursus/i.test(location.hash);
+    // lien venu de l'appli Cursus (même sans ?cursus=1) : on reste dans le jeu de la classe
+    try { if (!q && /cursus-pigier-dijon\.netlify\.app/.test(document.referrer)) q = true; } catch (e) {}
     try {
       var appli = /[?&]source=appli/.test(location.search) || matchMedia("(display-mode: standalone)").matches || navigator.standalone;
       if (q) { sessionStorage.setItem("tw-cursus", "1"); localStorage.setItem("tw-mode", "cursus"); }
