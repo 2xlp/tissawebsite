@@ -3673,15 +3673,15 @@
     }).catch(function () {});
     return;
   }
-  // Cursus : chacun met son prénom et son nom pour qu'on se reconnaisse dans la classe (obligatoire)
+  // Cursus : chacun met son prénom pour qu'on se reconnaisse dans la classe (obligatoire)
   function demandeNomCursus(force) {
     var e = JEU.etat; if (!e) return;
     var fait = false; try { fait = localStorage.getItem("tw-cursus-nom") === "1"; } catch (x) {}
     if (!force && fait && !/^Joueur \d+$/.test(e.pseudo || "")) return;
     var el = $("#cursus-nom"); if (el) el.remove();
     el = document.createElement("div"); el.id = "cursus-nom"; el.className = "cn-ov"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
-    el.innerHTML = '<form class="cn-box"><p class="cn-k">CURSUS · LE JEU DE LA CLASSE</p><h3>Qui es-tu ? 👋</h3><p>Mets ton vrai prénom et ton nom pour que la classe te reconnaisse dans le classement, le salon et les échanges.</p>' +
-      '<label>Prénom<input name="p" required maxlength="20" autocomplete="given-name"></label><label>Nom<input name="n" required maxlength="20" autocomplete="family-name"></label>' +
+    el.innerHTML = '<form class="cn-box"><p class="cn-k">CURSUS · LE JEU DE LA CLASSE</p><h3>Qui es-tu ? 👋</h3><p>Mets ton prénom pour que la classe te reconnaisse dans le classement, le salon et les échanges.</p>' +
+      '<label>Prénom<input name="p" required maxlength="20" autocomplete="given-name"></label>' +
       '<small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">C\'est moi, on joue !</button></form>';
     document.body.appendChild(el);
     var f = el.querySelector("form"), er = el.querySelector(".cn-err");
@@ -3689,9 +3689,9 @@
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var maj = function (t) { t = t.trim().replace(/\s+/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
-      var p = maj(f.p.value), n = maj(f.n.value);
-      if (p.length < 2 || n.length < 2) { er.textContent = "Mets ton prénom et ton nom en entier"; er.hidden = false; return; }
-      var ps = (p + " " + n).slice(0, 20); if (ps.length < (p + " " + n).length) ps = (p + " " + n.charAt(0) + ".").slice(0, 20);
+      var p = maj(f.p.value);
+      if (p.length < 2) { er.textContent = "Mets ton prénom"; er.hidden = false; return; }
+      var ps = p.slice(0, 20); if (ps.length < 3) ps = (ps + " 🎓").slice(0, 20);
       var bt = f.querySelector("button"); bt.disabled = true;
       api5("pseudo", { pseudo: ps }).then(function (d) {
         JEU.etat = d.etat; try { localStorage.setItem("tw-cursus-nom", "1"); } catch (x) {}
