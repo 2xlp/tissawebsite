@@ -2265,9 +2265,43 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) SON.fond(false); else if (!$("#cartes").hidden) SON.fond(true); });
   function majSonBtn() { var b = $("#tc-son"); if (b) b.textContent = SON.on() ? "🔊" : "🔇"; }
   $("#tc-son").addEventListener("click", function () { SON.bascule(); majSonBtn(); });
+  /* --- qui est en ligne : le jeu signale sa présence toutes les 45 s tant qu'il est ouvert et visible --- */
+  var ONL = { t: null, d: null };
+  function onlApi() {
+    return fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-enligne", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: jeuTok() }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
+  }
+  function onlTxt(n) { return n + " joueur" + (n > 1 ? "s" : "") + " en ligne"; }
+  function onlListe() {
+    var p = $("#tc-onp"), d = ONL.d; if (!p || !d) return;
+    p.innerHTML = '<b class="onl-t">🟢 ' + onlTxt(d.n) + '</b>' + (d.n <= 1 ? '<p class="onl-v">Personne d\'autre pour l\'instant. Reviens un peu plus tard 👋</p>' : "") +
+      '<ul class="onl-l">' + d.joueurs.map(function (j) {
+        var a = j.moi || !j.code ? "" : '<span class="onl-a"><button type="button" data-onl-msg="' + esc(j.code) + '" aria-label="Écrire à ' + esc(j.pseudo) + '">💬</button><button type="button" data-onl-ech="' + esc(j.code) + '" aria-label="Proposer un échange à ' + esc(j.pseudo) + '">🔄</button></span>';
+        return '<li><span class="msg-av">' + esc((j.pseudo || "?").charAt(0).toUpperCase()) + '</span><span class="onl-n"><b>' + esc(j.moi ? "Toi" : j.pseudo) + "</b><small>" + fmtN(j.points) + " pts · " + fmtN(j.uniques) + " cartes</small></span>" + a + "</li>";
+      }).join("") + "</ul>";
+  }
+  function onlMaj() {
+    if ($("#cartes").hidden || document.hidden) return;
+    onlApi().then(function (d) {
+      ONL.d = d; var b = $("#tc-onl"); b.hidden = false; b.querySelector("b").textContent = d.n;
+      if (!$("#tc-onp").hidden) onlListe();
+      var s = $("#sal-onl"); if (s) { s.hidden = false; s.textContent = "🟢 " + onlTxt(d.n); }
+    }).catch(function () { /* silencieux : le reste du jeu marche sans */ });
+  }
+  function onlDemarre() { clearInterval(ONL.t); onlMaj(); ONL.t = setInterval(function () { if ($("#cartes").hidden) { clearInterval(ONL.t); ONL.t = null; onlFerme(); return; } onlMaj(); }, 45000); }
+  function onlFerme() { var p = $("#tc-onp"); if (p) p.hidden = true; var b = $("#tc-onl"); if (b) b.setAttribute("aria-expanded", "false"); }
+  function onlOuvre() { if (!ONL.d) return; onlListe(); $("#tc-onp").hidden = false; $("#tc-onl").setAttribute("aria-expanded", "true"); }
+  $("#tc-onl").addEventListener("click", function (e) { e.stopPropagation(); if ($("#tc-onp").hidden) onlOuvre(); else onlFerme(); });
+  $("#tc-onp").addEventListener("click", function (e) {
+    e.stopPropagation(); var b;
+    if ((b = e.target.closest("[data-onl-msg]"))) { onlFerme(); ouvreMsg(b.dataset.onlMsg); return; }
+    if ((b = e.target.closest("[data-onl-ech]"))) { var c = b.dataset.onlEch; onlFerme(); CARTE_T = "echanges"; renderCartes(); echAmi(c).catch(function (er) { toast(er.message); }); }
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest("#tc-onp,#tc-onl")) onlFerme(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !$("#cartes").hidden) onlMaj(); });
   function ouvreCartes(sansHisto, onglet) {
     if (onglet) CARTE_T = onglet; else if (!sansHisto) CARTE_T = "boosters";
-    renderCartes(); ouvre("cartes"); majSonBtn(); CNT("alt_cartes_ouv");
+    renderCartes(); ouvre("cartes"); majSonBtn(); CNT("alt_cartes_ouv"); onlDemarre();
     if (!sansHisto && location.hash !== "#cartes") history.pushState({ pg: PAGE, cartes: 1 }, "", location.pathname + location.search + "#cartes");
   }
   function fermeCartes() { if (location.hash === "#cartes" && history.state && history.state.cartes) history.back(); else { ferme("cartes"); if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search + (PH[PAGE] || "")); } }
@@ -2959,7 +2993,7 @@
   function renderSalon() {
     clearInterval(SAL.t); SAL.der = 0;
     var box = $("#cartes-c");
-    box.innerHTML = '<div class="sal-h"><b>🌍 Salon de tous les joueurs</b><small>Cherche une carte, propose un échange, discute. Pas de liens, numéros ni réseaux. Touche un pseudo pour lui écrire en privé ou lui proposer un échange.</small></div>' +
+    box.innerHTML = '<div class="sal-h"><b>🌍 Salon de tous les joueurs</b><button type="button" class="sal-onl" id="sal-onl"' + (ONL.d ? ">🟢 " + onlTxt(ONL.d.n) : " hidden>") + '</button><small>Cherche une carte, propose un échange, discute. Pas de liens, numéros ni réseaux. Touche un pseudo pour lui écrire en privé ou lui proposer un échange.</small></div>' +
       '<div class="msg-fil sal-fil" id="sal-fil"><p class="obj-t sal-vide" style="text-align:center">Chargement…</p></div>' +
       '<div class="sal-chips"><button type="button" data-sal-pre="🔍 Je cherche ">🔍 Je cherche…</button><button type="button" data-sal-pre="🔄 J\'échange ">🔄 J\'échange…</button><button type="button" data-sal-pre="🔨 Je vends aux enchères ">🔨 Je vends…</button></div>' +
       '<form class="msg-f" id="sal-f"><input id="sal-t" maxlength="280" placeholder="Écris à tout le monde…" autocomplete="off"><button class="btn btn-accent" aria-label="Envoyer">➤</button></form>';
@@ -2976,6 +3010,7 @@
   }
   $("#cartes-b").addEventListener("click", function (e) {
     var b;
+    if (e.target.closest("#sal-onl")) { e.stopPropagation(); onlOuvre(); return; }
     if ((b = e.target.closest("[data-sal-pre]"))) { var i = $("#sal-t"); i.value = b.dataset.salPre; i.focus(); return; }
     if ((b = e.target.closest("[data-sal-p]"))) {
       var m = b.closest(".sal-m"), ex = m.querySelector(".sal-act"); $$(".sal-act").forEach(function (x) { x.remove(); }); if (ex) return;
