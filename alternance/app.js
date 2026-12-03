@@ -2594,8 +2594,7 @@
         var sv = !zz.length && !nx && !el.querySelector(".fx") && el.querySelector("#po-next"); if (sv) { sv.click(); return; }
       }
       if (ev.target.closest("#po-all")) {
-        var l = $$(".po-c:not(.on)", el), i = 0; $("#po-a").innerHTML = "";
-        (function suite() { if (i >= l.length) return; var x = l[i++]; Promise.resolve(retourneC(x, el)).then(function () { setTimeout(suite, l.length > 5 ? 60 : 110); }); })();
+        $("#po-a").innerHTML = ""; toutRetourner(el);
         return;
       }
       if (ev.target.closest("#po-next")) { packSuivant(el); return; }
@@ -2611,7 +2610,14 @@
     tout.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
     el._tir = { packs: packs, i: 0, tout: tout };
-    montrePack(el);
+    // rapide : plusieurs boosters → direct au récap (les rares gardent leur animation) ; un seul booster → toutes les cartes d'un coup
+    if (packs.length > 1) { montrePack(el); passeFin(el); return; }
+    montrePack(el); toutRetourner(el);
+  }
+  function toutRetourner(el) {
+    var l = $$(".po-c:not(.on)", el), rares = [];
+    l.forEach(function (x) { if (+x.dataset.r >= 4) rares.push(x); else retourneC(x, el); });
+    var i = 0; (function suite() { if (i >= rares.length) return; Promise.resolve(retourneC(rares[i++], el)).then(function () { setTimeout(suite, 60); }); })();
   }
   function montrePack(el) {
     var T = el._tir, cartes = T.packs[T.i], n = T.packs.length, multi = n > 1;
