@@ -1731,3 +1731,5 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 .cn-box hr{width:100%;border:0;border-top:1px solid rgba(251,232,138,.2);margin:2px 0}
 .cle-f{display:grid;gap:8px}
 .cn-lien{background:none;border:0;color:#FBE88A;font:700 13.5px var(--body);text-decoration:underline;cursor:pointer;padding:6px}
+.pin-in{text-align:center;letter-spacing:.5em;font:800 24px ui-monospace,Menlo,monospace!important}
+.cle-code b{font-size:20px;letter-spacing:.08em}

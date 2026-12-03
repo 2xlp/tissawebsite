@@ -2407,7 +2407,7 @@
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
-      (CURSUS ? '<button type="button" class="cle-btn' + (S.cleOk ? "" : " cle-alerte") + '" data-garde><span>🔑</span><b>' + (S.cleOk ? "Ma clé de compte" : "Sauvegarde ton compte !") + "</b><small>" + (S.cleOk ? "Pour jouer sur un autre téléphone ou récupérer ton compte" : "Sans ta clé, tu perds tes cartes si tu changes de téléphone ou vides ton navigateur") + "</small><i>›</i></button>" : "") +
+      (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
@@ -3753,7 +3753,7 @@
     el.innerHTML = '<form class="cn-box"><p class="cn-k">CURSUS · LE JEU DE LA CLASSE</p><h3>Qui es-tu ? 👋</h3><p>Mets ton prénom pour que la classe te reconnaisse dans le classement, le salon et les échanges.</p>' +
       '<label>Prénom<input name="p" required maxlength="20" autocomplete="given-name"></label>' +
       '<small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">C\'est moi, on joue !</button>' +
-      (JEU.etat && JEU.etat.packs ? "" : '<button type="button" class="cn-lien" data-recup>🔑 J\'ai déjà un compte : je mets ma clé</button>') + "</form>";
+      (JEU.etat && JEU.etat.packs ? "" : '<button type="button" class="cn-lien" data-recup>🔑 J\'ai déjà un compte</button>') + "</form>";
     document.body.appendChild(el);
     var f = el.querySelector("form"), er = el.querySelector(".cn-err");
     var rc = el.querySelector("[data-recup]"); if (rc) rc.onclick = function () { el.remove(); garderCompte(true); };
@@ -3768,42 +3768,39 @@
       api5("pseudo", { pseudo: ps }).then(function (d) {
         JEU.etat = d.etat; try { localStorage.setItem("tw-cursus-nom", "1"); } catch (x) {}
         el.remove(); toast("Salut " + p + " ! 🎴"); renderCartes();
-        if (!S.cleOk) setTimeout(function () { garderCompte(); }, 900);
+        if (!d.etat.protege) setTimeout(function () { garderCompte(); }, 900);
       }).catch(function (x) { er.textContent = x.message; er.hidden = false; bt.disabled = false; });
     };
   }
-  // Cursus : garder son compte (clé à copier) ou le récupérer sur un autre appareil
+  // Cursus : garder son compte = code joueur (6 caractères) + code secret à 4 chiffres
   function garderCompte(recup) {
-    var cle = jeuTok().match(/.{1,4}/g).join("-");
+    var e = JEU.etat || {};
     var el = $("#cursus-cle"); if (el) el.remove();
     el = document.createElement("div"); el.id = "cursus-cle"; el.className = "cn-ov"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
-    el.innerHTML = '<div class="cn-box"><p class="cn-k">CURSUS · TON COMPTE</p>' +
-      (recup ? "" : '<h3>🔑 Ta clé de compte</h3><p>Garde-la bien : c\'est elle qui te rend <b>toutes tes cartes</b> si tu changes de téléphone, de navigateur, ou si tu vides tes données. Envoie-la toi par message ou fais une capture.</p>' +
-        '<div class="cle-code" tabindex="0">' + esc(cle) + '</div><div class="cle-act"><button type="button" class="btn btn-accent" data-copie>📋 Copier</button>' + (navigator.share ? '<button type="button" class="btn btn-ghost" data-partage>📤 M\'envoyer</button>' : "") + "</div>" +
-        '<p class="cle-warn">⚠️ Ne la donne à personne : avec ta clé, on joue sur ton compte.</p><hr>') +
-      '<h3 style="font-size:19px">' + (recup ? "🔑 Récupérer mon compte" : "Récupérer un autre compte") + '</h3><p>Colle la clé de ton compte (sur ton ancien téléphone : Boosters → Ma clé de compte).</p>' +
-      '<form class="cle-f"><input name="k" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx" autocomplete="off" autocapitalize="off" spellcheck="false" required><small class="cn-err" hidden></small><button class="btn btn-ghost btn-wide">Récupérer ce compte</button></form>' +
+    var pinIn = '<input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off" required class="pin-in">';
+    el.innerHTML = '<div class="cn-box"><p class="cn-k">CURSUS · TON COMPTE</p>' + (recup
+      ? '<h3>🔑 Retrouver mon compte</h3><p>Mets ton <b>code joueur</b> et ton <b>code secret</b>.</p><form class="cle-f"><label>Code joueur (6 caractères)<input name="code" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="ABC123" required></label><label>Code secret<' + pinIn.slice(1) + '</label><small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">Retrouver mon compte</button></form>'
+      : '<h3>🔒 ' + (e.protege ? "Changer mon code secret" : "Protège ton compte") + '</h3><p>Choisis un code secret à 4 chiffres. Sur un autre téléphone, tu retrouves toutes tes cartes avec :</p><div class="cle-code">Code joueur <b>' + esc(e.code || "…") + '</b> + ton code secret</div><form class="cle-f"><label>Mon code secret<' + pinIn.slice(1) + '</label><small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">C\'est noté ✓</button></form><p class="cle-warn">📸 Fais une capture ou note ton code joueur.</p><button type="button" class="cn-lien" data-autre>J\'ai déjà un compte sur un autre téléphone</button>') +
       '<button type="button" class="cn-lien" data-fermer>Fermer</button></div>';
     document.body.appendChild(el);
-    var ok = function () { if (!S.cleOk) { S.cleOk = 1; save(); if (CARTE_T === "boosters") renderBoosters(); } };
-    var cp = el.querySelector("[data-copie]"); if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(cle) : Promise.reject()).then(function () { toast("Clé copiée ✓ Envoie-la toi par message"); ok(); }).catch(function () { var c = el.querySelector(".cle-code"); var r = document.createRange(); r.selectNodeContents(c); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); toast("Sélectionnée : copie-la"); ok(); }); };
-    var pa = el.querySelector("[data-partage]"); if (pa) pa.onclick = function () { navigator.share({ title: "Ma clé Tissa Cards (Cursus)", text: "Ma clé de compte Tissa Cards Cursus (à garder pour moi) : " + cle }).then(ok).catch(function () {}); };
     el.querySelector("[data-fermer]").onclick = function () { el.remove(); if (recup && !(JEU.etat && JEU.etat.packs)) demandeNomCursus(true); };
-    var f = el.querySelector(".cle-f"), er = f.querySelector(".cn-err");
+    var au = el.querySelector("[data-autre]"); if (au) au.onclick = function () { garderCompte(true); };
+    var f = el.querySelector(".cle-f"), er = f.querySelector(".cn-err"), bt = f.querySelector("button");
+    setTimeout(function () { (f.code || f.pin).focus(); }, 50);
+    var faux = function (x) { er.textContent = x.message; er.hidden = false; bt.disabled = false; };
     f.onsubmit = function (ev) {
       ev.preventDefault();
-      var t = f.k.value.replace(/[^A-Za-z0-9]/g, "");
-      if (t.length < 24 || t.length > 64) { er.textContent = "Clé incomplète : vérifie que tu l'as collée en entier"; er.hidden = false; return; }
-      if (t === S.jeuTok) { er.textContent = "C'est déjà ce compte-ci 😉"; er.hidden = false; return; }
-      var bt = f.querySelector("button"); bt.disabled = true; bt.textContent = "Vérification…";
-      fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-jeu?action=classement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: t, monde: "cursus" }) })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok || !d.etat) throw new Error(r.status === 401 ? "Aucun compte avec cette clé" : d.error || "Erreur, réessaie"); return d; }); })
-        .then(function (d) {
-          S.jeuTok = t; S.cleOk = 1; store(); jeuTok.c = 0; cookieCle(t);
-          try { localStorage.setItem("tw-cursus-nom", "1"); } catch (x) {}
-          toast("Compte de " + d.etat.pseudo + " récupéré ✓ (" + fmtN(d.etat.uniques) + " cartes)");
-          setTimeout(function () { location.reload(); }, 900);
-        }).catch(function (x) { er.textContent = x.message; er.hidden = false; bt.disabled = false; bt.textContent = "Récupérer ce compte"; });
+      var pin = f.pin.value.trim();
+      if (!/^\d{4}$/.test(pin)) return faux(new Error("4 chiffres"));
+      bt.disabled = true;
+      if (!recup) return api5("pin", { pin: pin }).then(function (d) { JEU.etat = d.etat; el.remove(); toast("Compte protégé ✓ Code joueur " + (d.etat.code || "") + " + ton code secret"); renderCartes(); }).catch(faux);
+      var nv = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (x) { return "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 56]; }).join("");
+      api5("recup", { code: f.code.value.trim(), pin: pin, nouveau: nv }).then(function (d) {
+        S.jeuTok = nv; store(); jeuTok.c = 0; cookieCle(nv);
+        try { localStorage.setItem("tw-cursus-nom", "1"); } catch (x) {}
+        toast("Re " + d.pseudo + " ! Tes " + fmtN(d.uniques) + " cartes sont là ✓");
+        setTimeout(function () { location.reload(); }, 900);
+      }).catch(faux);
     };
   }
   fillForm(); badge();
