@@ -3019,6 +3019,32 @@
       if (ctx.state === "suspended") ctx.resume(); return ctx;
     }
     var H = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+    // chants de Noël du domaine public (Jingle Bells, We Wish You a Merry Christmas, Deck the Halls) : clochettes, grelots, basse
+    var NOEL_CH = [
+      [[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[64,1],[62,1],[62,1],[64,1],[62,2],[67,2],[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[67,1],[67,1],[65,1],[62,1],[60,4]],
+      [[67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[69,1],[69,1],[74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[67,1],[67,1],[76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,1],[69,1],[67,.5],[67,.5],[69,1],[74,1],[71,1],[72,3]],
+      [[79,1.5],[77,.5],[76,1],[74,1],[72,1],[74,1],[76,1],[72,1],[74,.5],[76,.5],[77,.5],[74,.5],[76,1.5],[74,.5],[72,1],[71,1],[72,2],[0,2],[79,1.5],[77,.5],[76,1],[74,1],[72,1],[74,1],[76,1],[72,1],[74,.5],[76,.5],[77,.5],[74,.5],[76,1.5],[74,.5],[72,1],[71,1],[72,2]]
+    ];
+    var noelT = null, noelProchain = 0, noelCh = 0, noelI = 0, noelBeat = 0, noelG = null, BT = 0.36;
+    function grelot(t, v) { var n = Math.floor(ctx.sampleRate * 0.12), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); var src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = b; hp.type = "highpass"; hp.frequency.value = 6500; g.gain.value = v; src.connect(hp); hp.connect(g); g.connect(noelG); src.start(t); }
+    function racine(m) { var p = ((m % 12) + 12) % 12; return p === 5 || p === 9 ? 41 : p === 2 || p === 11 ? 43 : 36; }
+    function noelPlanifie() {
+      if (!ctx || !noelG) return;
+      while (noelProchain < ctx.currentTime + 0.6) {
+        var ch = NOEL_CH[noelCh], x = ch[noelI], t = noelProchain, d = x[1] * BT;
+        if (x[0]) { note(H(x[0]), t, Math.max(0.35, d * 1.6), { type: "sine", vol: 0.16, att: 0.004, dst: noelG, rv: 0.25 }); note(H(x[0] + 12), t, 0.6, { type: "triangle", vol: 0.05, att: 0.002, dst: noelG, rv: 0.35 }); }
+        for (var k = 0; k < x[1] * 2; k++) { var tb = t + k * BT / 2, beat = noelBeat + k / 2; grelot(tb, beat % 1 === 0 ? 0.11 : 0.06); if (beat % 2 === 0 && x[0]) note(H(racine(x[0])), tb, BT * 1.6, { type: "triangle", vol: 0.13, att: 0.01, dst: noelG }); }
+        noelBeat += x[1]; noelProchain += d; noelI++;
+        if (noelI >= ch.length) { noelI = 0; noelCh = (noelCh + 1) % NOEL_CH.length; noelProchain += BT * 2; noelBeat = 0; }
+      }
+    }
+    function noelMusique(oui) {
+      if (!oui) { if (noelT) { clearInterval(noelT); noelT = null; } if (noelG && ctx) { noelG.gain.setTargetAtTime(0, ctx.currentTime, 0.2); } return; }
+      if (noelT || !ac()) return;
+      if (!noelG) { noelG = ctx.createGain(); noelG.connect(bus); }
+      noelG.gain.cancelScheduledValues(ctx.currentTime); noelG.gain.setTargetAtTime(0.75, ctx.currentTime, 0.3);
+      noelProchain = Math.max(noelProchain, ctx.currentTime + 0.1); noelT = setInterval(noelPlanifie, 200); noelPlanifie();
+    }
     function sortie(n, o) { var d = o.dst || bus; n.connect(d); if (o.rv) { var g = ctx.createGain(); g.gain.value = o.rv; n.connect(g); g.connect(rev); } }
     function note(f, t, d, o) {
       o = o || {}; var osc = ctx.createOscillator(), g = ctx.createGain(), v = o.vol || 0.2, a = o.att || 0.01, src = osc;
@@ -3112,8 +3138,9 @@
         [81, 85, 88, 93].forEach(function (m, i) { cloche(m, f + 1.45 + i * 0.13, 0.07); });
         if (cosmique) { for (var k = 0; k < 14; k++) cloche(88 + (k * 7) % 15, f + 2 + k * 0.11, 0.04); note(H(33), f + 1.4, 3.5, { type: "sine", vol: 0.15, sus: 1, rel: 1.2 }); }
       },
-      // musique de fond Suno en boucle (élément audio : pas de gros décodage en mémoire)
+      // musique de fond Suno en boucle (élément audio : pas de gros décodage en mémoire) ; en période de Noël : chants de Noël joués en direct
       fond: function (oui) {
+        if (document.documentElement.classList.contains("tc-noel")) { if (fondEl) fondEl.pause(); noelMusique(oui && !S.sonOff); return; }
         if (!oui) { if (fondEl) fondEl.pause(); return; }
         if (S.sonOff) return;
         if (!fondEl) { fondEl = new Audio(FICH + "fond.mp3"); fondEl.loop = true; fondEl.preload = "auto"; fondEl.volume = 0.45; }
