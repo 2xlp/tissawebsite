@@ -2304,6 +2304,15 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) SON.fond(false); else if (!$("#cartes").hidden) SON.fond(true); });
   function majSonBtn() { var b = $("#tc-son"); if (b) b.textContent = SON.on() ? "🔊" : "🔇"; }
   $("#tc-son").addEventListener("click", function () { SON.bascule(); majSonBtn(); });
+  // 🔄 forcer la dernière version (vide le cache de l'appli et recharge)
+  var majB = $("#tc-maj"); if (majB) { if (!CURSUS) majB.hidden = true; majB.addEventListener("click", function () {
+    majB.textContent = "⏳"; majB.disabled = true;
+    var fin = function () { location.replace(location.pathname + location.search.replace(/([?&])maj=\d+/, "$1").replace(/[?&]$/, "") + (location.search ? "&" : "?") + "maj=" + Date.now() + location.hash); };
+    var p = [];
+    try { if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); })); } catch (er) {}
+    try { if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.update().catch(function () {}); })); })); } catch (er) {}
+    Promise.all(p).then(fin, fin); setTimeout(fin, 2500);
+  }); }
   /* --- qui est en ligne : le jeu signale sa présence toutes les 45 s tant qu'il est ouvert et visible --- */
   var ONL = { t: null, d: null };
   function onlApi() {
