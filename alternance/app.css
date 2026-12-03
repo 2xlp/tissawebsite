@@ -1714,3 +1714,8 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 @keyframes ultFlotte{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-10px)}}
 @keyframes ultPluie{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(130vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fx-ult,.fx-ult-cour,.fx-ult-pluie i{animation:none!important}}
+/* Cursus : la fausse carte ultime (blague) */
+.fx-troll{background:radial-gradient(circle at 50% 45%,#5a0b16,#120206 70%)!important;animation:ultSecoue .35s ease-in-out 2}
+.fx-troll .fx-t{color:#ff4d6d!important;text-shadow:0 0 16px #ff0a3c,0 3px 0 #3a0008!important}
+.fx-troll .fx-card{filter:grayscale(.2) drop-shadow(0 0 18px #ff4d6d)!important;animation:none!important}
+.fx-troll .fx-ult-cour,.fx-troll .fx-ult-pluie{display:none}

@@ -2609,6 +2609,7 @@
     var tout = [].concat.apply([], packs);
     tout.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
+    if (CURSUS && !el.dataset.demo && !d.demo && Math.random() < 1 / 150) { var pk = packs[0], vic = pk[pk.length - 1]; if (vic && !vic.cosmo && vic.r < 4 && vic.id !== ULTIME) vic.troll = true; }
     el._tir = { packs: packs, i: 0, tout: tout };
     // rapide : plusieurs boosters → direct au récap (les rares gardent leur animation) ; un seul booster → toutes les cartes d'un coup
     if (packs.length > 1) { montrePack(el); passeFin(el); return; }
@@ -2625,7 +2626,7 @@
     $("#po-res").innerHTML = (multi ? '<div class="po-dots">' + T.packs.map(function (p, i) { var best = Math.max.apply(null, p.map(function (x) { return x.cosmo ? 6 : x.r; })); return '<i class="' + (i < T.i ? "fait po-dr" + best : i === T.i ? "cours" : "") + '"></i>'; }).join("") + "</div>" : "") +
       '<div class="po-cards">' + cartes.map(function (x, i) {
         var cz = !!x.cosmo;
-        return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
+        return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.troll ? 5 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + (x.troll ? ' data-troll="1"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
       }).join("") + "</div>";
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>' + (multi && T.i < n - 1 ? '<button type="button" class="linklike po-skip" id="po-skip">⏭ Passer à la fin</button>' : "");
     el.dataset.reste = cartes.length;
@@ -2643,12 +2644,12 @@
   }
   function passeFin(el) {
     var T = el._tir; $("#po-a").innerHTML = "";
-    var gros = [].concat.apply([], T.packs.slice(T.i)).filter(function (x) { return x.cosmo || x.r >= 4; });
+    var gros = [].concat.apply([], T.packs.slice(T.i)).filter(function (x) { return x.cosmo || x.r >= 4 || x.troll; });
     $$(".po-c:not(.on)", el).forEach(function (c) { c.classList.add("on"); });
     var k = 0;
     (function suite() {
       if (k >= gros.length) { recap(el); return; }
-      var x = gros[k++], c = document.createElement("div"); c.dataset.r = x.cosmo ? 6 : x.r; c.dataset.id = x.id; if (x.cosmo) c.dataset.cosmo = x.cosmo;
+      var x = gros[k++], c = document.createElement("div"); c.dataset.r = x.cosmo ? 6 : x.troll ? 5 : x.r; c.dataset.id = x.id; if (x.cosmo) c.dataset.cosmo = x.cosmo; if (x.troll) c.dataset.troll = "1";
       el.classList.remove("po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(x.cosmo ? "po-cosmo" : x.r >= 5 ? "po-myth" : "po-leg");
       fxCarte(c, el).then(suite);
     })();
@@ -2836,6 +2837,7 @@
   function fxCarte(c, el) {
     return new Promise(function (fini) {
       var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = k.perso ? [String(k.edition).toUpperCase(), "Une carte rien qu'à toi"] : FX_T[r], parts = "";
+      var troll = CURSUS && c.dataset.troll === "1", vraie = id; if (troll) { id = ULTIME; k = TC.carte(ULTIME); }
       var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 10 000 000 · la seule du jeu · 35 € pour toi !"]; }
       for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
       var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
@@ -2848,7 +2850,20 @@
       if (r === 4) SON.leg(); else SON.myth(r >= 6);
       if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 50, 60, 50, 300] : r >= 5 ? [50, 60, 200] : [40, 60, 140]); } catch (x) {}
       if (ult) { fx.insertAdjacentHTML("afterbegin", '<div class="fx-ult-cour">👑</div><div class="fx-ult-pluie">' + ["💶", "✨", "👑", "✨", "💶", "✨", "👑", "✨", "💶", "✨"].map(function (x, i) { return '<i style="--i:' + i + ";left:" + (5 + i * 9) + '%">' + x + "</i>"; }).join("") + "</div>"); try { confettis(); setTimeout(confettis, 900); setTimeout(confettis, 1800); } catch (x) {} if (navigator.vibrate) try { navigator.vibrate([100, 60, 100, 60, 100, 60, 600]); } catch (x) {} }
-      var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, ult ? 2600 : sc ? sc + 300 : r >= 6 ? 1000 : 600);
+      var pret = false; setTimeout(function () {
+        if (troll) {
+          // 😈 la blague : ce n'était pas la vraie
+          fx.classList.add("fx-troll");
+          var ti = fx.querySelector(".fx-t"), ca = fx.querySelector(".fx-card"), su = fx.querySelector(".fx-s"), kv = TC.carte(vraie);
+          if (ti) ti.textContent = "😈 J'T'AI NIQUÉ !";
+          if (ca) ca.innerHTML = jc(vraie, { xl: true });
+          if (su) su.innerHTML = "C'est pas la bonne… 🤡<small>T'as eu « " + esc(kv.metier) + " · " + esc(kv.modele) + " ». La vraie carte ultime t'attend toujours (1 sur 10 millions).</small>";
+          try { SON.finPack(0); } catch (x) {} if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (x) {}
+          setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, 1400);
+          return;
+        }
+        pret = true; fx.classList.add("fx-ok");
+      }, ult ? 2600 : sc ? sc + 300 : r >= 6 ? 1000 : 600);
       fx.addEventListener("click", function (e) { e.stopPropagation(); if (!pret) return; fx.classList.add("fx-out"); setTimeout(function () { fx.remove(); fini(); }, 260); });
     });
   }
