@@ -1750,3 +1750,13 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 .fx-revele.fx-troll{background:radial-gradient(circle at 50% 45%,#0d5a3c,#03140d 70%)!important}
 .fx-revele.fx-troll .fx-t{color:#7dffb2!important;text-shadow:0 0 16px #19d97a,0 3px 0 #02301a!important}
 .fx-revele.fx-troll .fx-card{filter:drop-shadow(0 0 18px #19d97a)!important}
+.adm-btn{border-color:rgba(125,200,255,.45)!important;background:rgba(80,160,255,.1)!important}
+.adm-box{max-width:520px!important;max-height:88vh;overflow:auto}
+.adm-l{display:grid;gap:8px}
+.adm-j{display:grid;gap:6px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(251,232,138,.15)}
+.adm-n{display:grid}.adm-n small{opacity:.75;font-size:12px}
+.adm-j select{min-height:36px;border-radius:10px;background:#0B2A24;color:#fff;border:1px solid rgba(251,232,138,.3);padding:4px 8px;font:600 13px var(--body)}
+.adm-b{display:flex;flex-wrap:wrap;gap:6px}
+.adm-b button{flex:1;min-height:34px;padding:4px 8px;border-radius:9px;border:1px solid rgba(251,232,138,.3);background:rgba(255,255,255,.07);color:#fff;font:700 12.5px var(--body);cursor:pointer}
+.adm-b .adm-x{flex:0 0 44px;border-color:#ff6b6b;color:#ff9b9b}
+.cn-rouge{color:#ff9b9b!important}

@@ -2408,6 +2408,7 @@
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
       (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
+      (CURSUS && JEU.admin ? '<button type="button" class="cle-btn adm-btn" data-adm><span>🛠️</span><b>Panneau admin</b><small>Joueurs, blagues, boosters, suppression</small><i>›</i></button>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
@@ -2430,6 +2431,7 @@
     var qb = $("#qt"); if (qb) renderQuetes(qb);
     var db = $("#df"); if (db) renderDefis(db);
     var gb = box.querySelector("[data-garde]"); if (gb) gb.onclick = function () { garderCompte(); };
+    var ab = box.querySelector("[data-adm]"); if (ab) ab.onclick = function () { panneauAdmin(); };
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ +1 booster gratuit " + dans(JEU.etat.recharge); }, 20000);
   }
   function renderCollection(plus) {
@@ -2615,7 +2617,7 @@
     var tout = [].concat.apply([], packs);
     tout.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
-    if (CURSUS && !el.dataset.demo && !d.demo && Math.random() < 1 / 120) { var pk = packs[0], vic = pk[pk.length - 1]; if (vic && !vic.cosmo && vic.r < 4 && vic.id !== ULTIME) vic.troll = 1 + Math.floor(Math.random() * TROLLS.length); }
+    if (CURSUS && !el.dataset.demo && !d.demo && Math.random() < (JEU.etat && JEU.etat.troll ? JEU.etat.troll / 100 : 1 / 120)) { var pk = packs[0], vic = pk[pk.length - 1]; if (vic && !vic.cosmo && vic.r < 4 && vic.id !== ULTIME) vic.troll = 1 + Math.floor(Math.random() * TROLLS.length); }
     el._tir = { packs: packs, i: 0, tout: tout };
     // rapide : plusieurs boosters → direct au récap (les rares gardent leur animation) ; un seul booster → toutes les cartes d'un coup
     if (packs.length > 1) { montrePack(el); passeFin(el); return; }
@@ -3795,11 +3797,19 @@
     var pinIn = '<input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off" required class="pin-in">';
     el.innerHTML = '<div class="cn-box"><p class="cn-k">CURSUS · TON COMPTE</p>' + (recup
       ? '<h3>🔑 Retrouver mon compte</h3><p>Mets ton <b>code joueur</b> et ton <b>code secret</b>.</p><form class="cle-f"><label>Code joueur (6 caractères)<input name="code" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="ABC123" required></label><label>Code secret<' + pinIn.slice(1) + '</label><small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">Retrouver mon compte</button></form>'
-      : '<h3>🔒 ' + (e.protege ? "Changer mon code secret" : "Protège ton compte") + '</h3><p>Choisis un code secret à 4 chiffres. Sur un autre téléphone, tu retrouves toutes tes cartes avec :</p><div class="cle-code">Code joueur <b>' + esc(e.code || "…") + '</b> + ton code secret</div><form class="cle-f"><label>Mon code secret<' + pinIn.slice(1) + '</label><small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">C\'est noté ✓</button></form><p class="cle-warn">📸 Fais une capture ou note ton code joueur.</p><button type="button" class="cn-lien" data-autre>J\'ai déjà un compte sur un autre téléphone</button>') +
+      : '<h3>🔒 ' + (e.protege ? "Changer mon code secret" : "Protège ton compte") + '</h3><p>Choisis un code secret à 4 chiffres. Sur un autre téléphone, tu retrouves toutes tes cartes avec :</p><div class="cle-code">Code joueur <b>' + esc(e.code || "…") + '</b> + ton code secret</div><form class="cle-f"><label>Mon code secret<' + pinIn.slice(1) + '</label><small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">C\'est noté ✓</button></form><p class="cle-warn">📸 Fais une capture ou note ton code joueur.</p><button type="button" class="cn-lien" data-autre>J\'ai déjà un compte sur un autre téléphone</button>' + (e.admin ? "" : '<button type="button" class="cn-lien cn-rouge" data-suppr>🗑️ Supprimer mon compte</button>')) +
       '<button type="button" class="cn-lien" data-fermer>Fermer</button></div>';
     document.body.appendChild(el);
     el.querySelector("[data-fermer]").onclick = function () { el.remove(); if (recup && !(JEU.etat && JEU.etat.packs)) demandeNomCursus(true); };
     var au = el.querySelector("[data-autre]"); if (au) au.onclick = function () { garderCompte(true); };
+    var sp = el.querySelector("[data-suppr]"); if (sp) sp.onclick = function () {
+      var c = prompt("Toutes tes cartes seront perdues pour toujours.\nÉcris SUPPRIMER pour confirmer :");
+      if (c == null) return; if (c.trim().toUpperCase() !== "SUPPRIMER") { toast("Pas supprimé (il fallait écrire SUPPRIMER)"); return; }
+      api5("supprimer", { confirme: "SUPPRIMER" }).then(function () {
+        delete S.jeuTok; store(); try { document.cookie = "twcj=; max-age=0; path=/"; localStorage.removeItem("tw-cursus-nom"); } catch (x) {}
+        toast("Compte supprimé"); setTimeout(function () { location.reload(); }, 800);
+      }).catch(function (x) { toast(x.message); });
+    };
     var f = el.querySelector(".cle-f"), er = f.querySelector(".cn-err"), bt = f.querySelector("button");
     setTimeout(function () { (f.code || f.pin).focus(); }, 50);
     var faux = function (x) { er.textContent = x.message; er.hidden = false; bt.disabled = false; };
@@ -3817,6 +3827,35 @@
         setTimeout(function () { location.reload(); }, 900);
       }).catch(faux);
     };
+  }
+  // Cursus : panneau admin (comptes admin) : liste des joueurs, blagues forcées, boosters, blocage, suppression
+  function panneauAdmin() {
+    var el = $("#cursus-cle"); if (el) el.remove();
+    el = document.createElement("div"); el.id = "cursus-cle"; el.className = "cn-ov"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    el.innerHTML = '<div class="cn-box adm-box"><p class="cn-k">CURSUS · ADMIN</p><h3>🛠️ Les joueurs</h3><div class="adm-l"><p>Chargement…</p></div><button type="button" class="cn-lien" data-fermer>Fermer</button></div>';
+    document.body.appendChild(el);
+    el.querySelector("[data-fermer]").onclick = function () { el.remove(); };
+    var l = el.querySelector(".adm-l");
+    var NIV = [[0, "😇 Normal"], [20, "😈 Un peu"], [50, "😈😈 Beaucoup"], [100, "👹 À chaque fois"]];
+    var charge = function () {
+      api5("admin", { op: "liste" }).then(function (d) {
+        l.innerHTML = d.joueurs.map(function (j) {
+          return '<div class="adm-j" data-c="' + esc(j.code) + '"><div class="adm-n"><b>' + esc(j.pseudo) + (j.admin ? " 🛠️" : "") + (j.banni ? " 🚫" : "") + '</b><small>' + esc(j.code || "") + " · " + fmtN(j.uniques) + " cartes · " + fmtN(j.packs) + " boosters" + (j.protege ? " · 🔒" : "") + (j.bloque ? " · ⛔ bloqué" : "") + "</small></div>" +
+            (j.admin ? "" : '<select data-op="troll" aria-label="Blagues">' + NIV.map(function (n) { return '<option value="' + n[0] + '"' + (j.troll === n[0] ? " selected" : "") + ">" + n[1] + "</option>"; }).join("") + (NIV.some(function (n) { return n[0] === j.troll; }) ? "" : '<option selected value="' + j.troll + '">😈 ' + j.troll + " %</option>") + "</select>" +
+              '<div class="adm-b"><button type="button" data-op="boosters">🎁 +10 mythiques</button>' + (j.bloque ? '<button type="button" data-op="debloquer">🔓 Débloquer</button>' : "") + '<button type="button" data-op="bannir">' + (j.banni ? "✅ Débannir" : "🚫 Bannir") + '</button><button type="button" data-op="supprimer" class="adm-x">🗑️</button></div>') + "</div>";
+        }).join("") || "<p>Aucun joueur</p>";
+      }).catch(function (x) { l.innerHTML = "<p>" + esc(x.message) + "</p>"; });
+    };
+    var agit = function (code, op, n, msg) { return api5("admin", { op: op, code: code, n: n }).then(function () { toast(msg); charge(); }).catch(function (x) { toast(x.message); }); };
+    l.addEventListener("change", function (ev) { var s2 = ev.target.closest("select[data-op]"); if (!s2) return; var c = s2.closest(".adm-j").dataset.c; agit(c, "troll", +s2.value, +s2.value ? "😈 Blagues activées pour " + c : "Blagues remises à la normale"); });
+    l.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-op]"); if (!b) return;
+      var j = b.closest(".adm-j"), c = j.dataset.c, nom = j.querySelector("b").textContent, op = b.dataset.op;
+      if (op === "supprimer" && !confirm("Supprimer le compte de " + nom + " ? Toutes ses cartes seront perdues.")) return;
+      if (op === "bannir" && !confirm((b.textContent.indexOf("Débannir") >= 0 ? "Débannir " : "Bannir ") + nom + " ?")) return;
+      agit(c, op, 10, { boosters: "🎁 10 boosters mythiques pour " + nom, debloquer: "🔓 " + nom + " débloqué", bannir: "Fait pour " + nom, supprimer: "🗑️ Compte de " + nom + " supprimé" }[op]);
+    });
+    charge();
   }
   fillForm(); badge();
   var start = location.hash === "#suivi" ? "suivi" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
