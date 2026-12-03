@@ -2849,6 +2849,20 @@
     GALERES[Math.floor(Math.random() * GALERES.length)]();
   }
   setInterval(function () { if (enferOn() && Math.random() < 0.5) galere(); }, 40000);
+  // Cursus : vraie déchirure du booster — le haut s'arrache, la lumière jaillit, les cartes sortent, le sachet tombe
+  function pkDechire(btn, el, type) {
+    var b = btn.getBoundingClientRect(), box = el.querySelector(".po-in"), bb = box.getBoundingClientRect();
+    var img = getComputedStyle(btn).backgroundImage;
+    var sc = document.createElement("div"); sc.className = "pk-scene pk-sc-" + type;
+    sc.style.cssText = "left:" + (b.left - bb.left) + "px;top:" + (b.top - bb.top + box.scrollTop) + "px;width:" + b.width + "px;height:" + b.height + "px";
+    var dents = "0% 100%"; for (var i = 0; i <= 20; i++) dents += "," + (i * 5) + "% " + (i % 2 ? 15 : 19) + "%"; // ligne de déchirure en zigzag
+    var haut = "0 0,100% 0"; for (var j = 20; j >= 0; j--) haut += "," + (j * 5) + "% " + (j % 2 ? 15 : 19) + "%";
+    sc.innerHTML = '<i class="pk-rayon"></i><span class="pk-sort"><i></i><i></i><i></i></span>' +
+      '<span class="pk-corps" style="background-image:' + img + ";clip-path:polygon(" + dents.replace("0% 100%,", "") + ",100% 100%,0% 100%)" + '"></span>' +
+      '<span class="pk-haut" style="background-image:' + img + ";clip-path:polygon(" + haut + ')"></span><i class="pk-flash"></i>';
+    box.style.position = "relative"; box.appendChild(sc); btn.style.visibility = "hidden";
+    if (navigator.vibrate) try { navigator.vibrate([20, 60, 20, 60, 80]); } catch (x) {}
+  }
   function ouvrePack(type, nb, reqFn, titre) {
     if (enferOn() && !reqFn && Math.random() < 0.35) setTimeout(screamer, 800 + Math.random() * 1800);
     if (JEU.ouvre && Date.now() - JEU.ouvre < 4000) return; // la requête précédente n'est pas finie : on ignore ce clic
@@ -2871,8 +2885,8 @@
     el.onclick = function (ev) {
       if (ev.target.closest("#po-son")) { ev.target.closest("#po-son").textContent = SON.bascule() ? "🔊" : "🔇"; majSonBtn(); return; }
       if (!ouvert && !ev.target.closest("button:not(#po-pack)")) {
-        ouvert = true; $("#po-pack").classList.add("dechire"); SON.dechire();
-        Promise.all([req, new Promise(function (ok) { setTimeout(ok, 200); })]).then(function (r) { montreTirage(r[0], el); });
+        ouvert = true; var pkb = $("#po-pack"); if (CURSUS && pkb.classList.contains("pk")) pkDechire(pkb, el, type); else pkb.classList.add("dechire"); SON.dechire();
+        Promise.all([req, new Promise(function (ok) { setTimeout(ok, CURSUS ? 1650 : 200); })]).then(function (r) { var sc = el.querySelector(".pk-scene"); if (sc) sc.remove(); montreTirage(r[0], el); });
         return;
       }
       var c = ev.target.closest(".po-c");
