@@ -2222,7 +2222,7 @@
   function nbBoost() { var e = JEU.etat; return e ? (JEU.admin ? Math.max(10, e.stock) : e.stock) + e.bonus + e.dore + (e.leg || 0) + (e.myth || 0) : 0; }
   function majPackBtn() {
     var e = JEU.etat, n = nbBoost(), el = $("#s-cartes-s");
-    if (el) el.textContent = e ? (n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "+1 booster " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "1 booster gratuit toutes les 15 min · 2 millions de cartes à collectionner";
+    if (el) el.textContent = e ? (e.illimite ? "Boosters illimités 🎴" : n ? n + " booster" + (n > 1 ? "s" : "") + " à ouvrir 🎴" : "+1 booster " + dans(e.recharge)) + " · " + fmtN(e.uniques) + " cartes" : "1 booster gratuit toutes les 15 min · 2 millions de cartes à collectionner";
     var bt = $("#s-cartes"); if (bt) bt.classList.toggle("tool-dot", !!n);
     var ml = e ? e.non_lus || 0 : 0, tot = n + ml;
     var bg = $("#badge-cartes"); if (bg) { bg.hidden = !tot; bg.textContent = ml ? "💬" + (ml > 9 ? "9+" : ml) : (n > 99 ? "99+" : n); }
@@ -2371,6 +2371,7 @@
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
+      (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button><button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
