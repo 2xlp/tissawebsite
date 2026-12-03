@@ -1689,3 +1689,11 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 .prime-2{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(251,232,138,.4)}
 .prime-2 .tl-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden}
 .prime-2 .tl-bar i{display:block;height:100%;background:#FBE88A}
+/* Cursus : carte ultime en vitrine */
+.vt-ult{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin:6px 0 14px;padding:14px;border-radius:18px;background:radial-gradient(circle at 20% 30%,#5a2fd1,#160a3d 70%);border:2px solid #FBE88A;box-shadow:0 0 30px rgba(251,232,138,.35)}
+.vt-ult-c{width:170px}
+.vt-ult-t{display:grid;gap:6px;color:#fff}
+.vt-ult-t b{font:800 18px var(--body);color:#FBE88A}
+.vt-ult-t small{color:#e8e1ff;font-size:13px;line-height:1.4}
+.vt-ult-g{font-weight:800!important;color:#fff!important}
+@media (max-width:520px){.vt-ult{grid-template-columns:1fr;justify-items:center;text-align:center}}

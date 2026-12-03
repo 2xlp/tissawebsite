@@ -9,7 +9,9 @@
   var CURSUS = (function () { var q = /[?&]cursus=1/.test(location.search); try { if (q) sessionStorage.setItem("tw-cursus", "1"); return q || sessionStorage.getItem("tw-cursus") === "1"; } catch (e) { return q; } })();
   if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on");
   // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
-  if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; }
+  // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 10 millions par carte, 35 € pour celui qui la tire
+  var ULTIME = 2211361;
+  if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; TC.SPECIALES[ULTIME] = { metier: "Le Boss de la promo", modele: "Diplôme en or massif", emo: "👑", atk: 1000, def: 1000, pv: 1000, edition: "Unique au monde", rarete: "Mythique ultime", points: 50000 }; }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
   var KEY = CURSUS ? "tw-cursus-jeu" : "tw-alt";
   var RELANCE_J = 7;
@@ -2372,7 +2374,12 @@
       if (!avant && d.gagnant && d.gagnant.moi) { toast("🏆 Tu es le premier à tirer une Cosmique : tu gagnes 5 € ! Va voir Hugo 💶"); try { confettis(); } catch (e) {} }
     }).catch(function () {}); }
     var g = PRIME && PRIME.gagnant, m = (PRIME && PRIME.montant) || 5;
-    return primeCosmo(g, m) + primeMyth(PRIME && PRIME.mythiques);
+    return primeCosmo(g, m) + primeUltime(PRIME && PRIME.ultime);
+  }
+  function primeUltime(U) {
+    U = U || { montant: 35 }; var g = U.gagnant;
+    if (g) return '<div class="prime-2"><b>👑 ' + (g.moi ? "C'est toi qui as LA carte ultime !" : esc(g.pseudo) + " a tiré LA carte ultime") + "</b><small>" + (g.moi ? "Va voir Hugo pour tes " + U.montant + " € 💶" : "Les " + U.montant + " € sont gagnés. Elle est visible dans la Vitrine.") + "</small></div>";
+    return '<div class="prime-2"><b>👑 ' + U.montant + " € pour celui qui tire LA carte ultime</b><small>Une seule existe dans tout le jeu, 1 chance sur 10 millions par carte. Va la voir dans l'onglet Vitrine 🖼️</small></div>";
   }
   function primeMyth(M) {
     M = M || { montant: 10, objectif: 10, moi: 0, top: [] };
@@ -2449,7 +2456,10 @@
     ids.sort(function (a, b) { var x = TC.carte(a), y = TC.carte(b); return y.r - x.r || y.e - x.e || y.m - x.m || x.k - y.k; });
     var sel = function (id, lb, val, opts) { return '<select id="' + id + '" aria-label="' + lb + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
     var S = TC.SECTEURS[spec ? 0 : +VIT.s];
-    box.innerHTML = '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
+    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Celui qui la tire gagne 35 € par virement. Chance : 1 sur 10 millions par carte.</small>' +
+      '<small class="vt-ult-g">' + (PRIME && PRIME.ultime && PRIME.ultime.gagnant ? "🏆 Tirée par " + esc(PRIME.ultime.gagnant.pseudo) : "Personne ne l'a encore tirée…") + "</small></div></div>" : "";
+    if (CURSUS) primeHtml();
+    box.innerHTML = ult + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
       '<div class="jc-filt">' + sel("vt-s", "Secteur", VIT.s, TC.SECTEURS.map(function (x, i) { return [i, x[1] + " " + x[0]]; }).concat([["spec", "⭐ Cartes spéciales"]])) +
       (spec ? "" : sel("vt-m", "Métier", VIT.m, [["", "Tous les métiers"]].concat(S[3].map(function (x, i) { return [i, x]; }))) +
         sel("vt-e", "Édition", VIT.e, [["", "Toutes les éditions"]].concat(TC.EDITIONS.map(function (x, i) { return [i, x + (i === TC.COSMIQUE ? " (10 dans le monde)" : "")]; })))) + "</div>" +
