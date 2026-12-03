@@ -2397,7 +2397,7 @@
   function primeUltime(U) {
     U = U || { montant: 35 }; var g = U.gagnant;
     if (g) return '<div class="prime-2"><b>👑 ' + (g.moi ? "C'est toi qui as LA carte ultime !" : esc(g.pseudo) + " a tiré LA carte ultime") + "</b><small>" + (g.moi ? "Va voir Hugo pour tes " + U.montant + " € 💶" : "Les " + U.montant + " € sont gagnés. Elle est visible dans la Vitrine.") + "</small></div>";
-    return '<div class="prime-2 prime-ult"><div class="prime-ult-c" data-jc-voir="' + ULTIME + '">' + jc(ULTIME, {}) + '</div><div><b>👑 ' + U.montant + " € pour celui qui tire LA carte ultime</b><small>Une seule existe dans tout le jeu, 1 chance sur 200 millions par carte. Touche-la pour la voir en grand.</small></div></div>";
+    return '<div class="prime-2 prime-ult"><div class="prime-ult-c" data-jc-voir="' + ULTIME + '">' + jc(ULTIME, {}) + '</div><div><b>👑 ' + U.montant + " € pour celui qui obtient LA carte ultime</b><small>Une seule existe dans tout le jeu : 1 chance sur 200 millions par carte, ou 10 éclats à trouver dans les packs ultimes. Touche-la pour la voir en grand.</small></div></div>";
   }
   function primeMyth(M) {
     M = M || { montant: 10, objectif: 10, moi: 0, top: [] };
@@ -2423,6 +2423,27 @@
       m.map(function (n, i) { return '<span class="morc-p' + (n ? " a" : "") + '"><i>🧩</i>n°' + (i + 1) + (n > 1 ? "<em>×" + n + "</em>" : "") + "</span>"; }).join("") + "</div>" +
       (ok ? '<button type="button" class="btn btn-accent btn-wide" data-assembler>✨ Assembler ma Cosmique</button>' : '<p class="morc-k">' + m.filter(function (n) { return n > 0; }).length + " / 5 morceaux</p>") + "</div>";
   }
+  // Cursus : pack ultime (payé en pièces) avec 1 chance sur 80 d'un éclat ; 10 éclats = la carte ultime
+  function ultimeHtml(e) {
+    var n = e.eclats || 0, max = e.eclats_max || 10, prix = e.prix_ultime || 2500, peut = (e.pieces || 0) >= prix;
+    return '<div class="pult"><div class="pult-h"><span>👑</span><div><b>PACK ULTIME · ' + fmtN(prix) + ' 🪙</b><small>5 grosses cartes (1 Légendaire garantie) et <b>1 chance sur 80</b> d\'un <b>éclat de la carte ultime</b>. Réunis ' + max + " éclats pour forger LA carte ultime (35 €) avant tout le monde.</small></div></div>" +
+      '<div class="pult-e">' + Array.apply(null, Array(max)).map(function (_, i) { return '<i class="' + (i < n ? "a" : "") + '">💎</i>'; }).join("") + "</div>" +
+      '<p class="morc-k">' + n + " / " + max + " éclats · tu as " + fmtN(e.pieces || 0) + " 🪙</p>" +
+      (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (peut ? "Ouvrir un pack ultime" : "Pas assez de pièces · vends tes doubles") + "</button>") + "</div>";
+  }
+  function ouvrePackUltime() {
+    var ecl = false;
+    ouvrePack("myth", 1, function () { return api5("pack_ultime").then(function (d) { ecl = !!d.eclat; if (ecl) setTimeout(function () { toast("💎 ÉCLAT DE LA CARTE ULTIME ! (" + d.etat.eclats + " / " + (d.etat.eclats_max || 10) + ")"); try { SON.victoire(); confettis(); } catch (x) {} }, 1400); return d; }); }, "PACK ULTIME");
+  }
+  function forgerUltime(bt) {
+    bt.disabled = true; bt.textContent = "Forge en cours…";
+    api5("forger").then(function (d) {
+      JEU.etat = d.etat; majPackBtn();
+      var ov = document.createElement("div"); ov.id = "assemble-fx"; document.body.appendChild(ov);
+      var c = document.createElement("div"); c.dataset.r = "5"; c.dataset.id = d.carte;
+      fxCarte(c, ov).then(function () { ov.remove(); renderBoosters(); });
+    }).catch(function (x) { toast(x.message); bt.disabled = false; bt.textContent = "👑 Forger la carte ultime"; });
+  }
   function assemblerCosmo(bt) {
     bt.disabled = true; bt.textContent = "Assemblage…";
     api5("assembler").then(function (d) {
@@ -2443,6 +2464,7 @@
       (CURSUS && JEU.admin ? '<button type="button" class="cle-btn adm-btn" data-adm><span>🛠️</span><b>Panneau admin</b><small>Joueurs, blagues, boosters, suppression</small><i>›</i></button>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
       (CURSUS && e.morceaux ? morceauxHtml(e.morceaux) : "") +
+      (CURSUS && e.eclats != null && !JEU.admin ? ultimeHtml(e) : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button><button type="button" data-scream>😱 Screamer</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
@@ -2466,6 +2488,8 @@
     var gb = box.querySelector("[data-garde]"); if (gb) gb.onclick = function () { garderCompte(); };
     var ab = box.querySelector("[data-adm]"); if (ab) ab.onclick = function () { panneauAdmin(); };
     var asb = box.querySelector("[data-assembler]"); if (asb) asb.onclick = function () { assemblerCosmo(asb); };
+    var pub = box.querySelector("[data-pk-ultime]"); if (pub) pub.onclick = function () { ouvrePackUltime(); };
+    var fgb = box.querySelector("[data-forger]"); if (fgb) fgb.onclick = function () { forgerUltime(fgb); };
     clearInterval(JEU.t); JEU.t = setInterval(function () { var t = $("#bst-timer"); if (!t || $("#cartes").hidden) { clearInterval(JEU.t); return; } if (JEU.etat.recharge && Date.parse(JEU.etat.recharge) <= Date.now()) { clearInterval(JEU.t); jeuProfil().then(renderBoosters); return; } t.textContent = "⏳ +1 booster gratuit " + dans(JEU.etat.recharge); }, 20000);
   }
   function renderCollection(plus) {
@@ -2497,7 +2521,7 @@
     ids.sort(function (a, b) { var x = TC.carte(a), y = TC.carte(b); return y.r - x.r || y.e - x.e || y.m - x.m || x.k - y.k; });
     var sel = function (id, lb, val, opts) { return '<select id="' + id + '" aria-label="' + lb + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
     var S = TC.SECTEURS[spec ? 0 : +VIT.s];
-    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Celui qui la tire gagne 35 € par virement. Chance : 1 sur 200 millions par carte.</small>' +
+    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Le premier qui l\'obtient gagne 35 € par virement. Deux façons : 1 chance sur 200 millions par carte, ou forger 10 éclats (1 chance sur 80 par pack ultime à 2 500 🪙).</small>' +
       '<small class="vt-ult-g">' + (PRIME && PRIME.ultime && PRIME.ultime.gagnant ? "🏆 Tirée par " + esc(PRIME.ultime.gagnant.pseudo) : "Personne ne l'a encore tirée…") + "</small></div></div>" : "";
     if (CURSUS) primeHtml();
     box.innerHTML = ult + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
@@ -3943,7 +3967,7 @@
   /* mise à jour automatique : dès qu'une nouvelle version est en ligne, l'appli se recharge toute seule (sans rien perdre : tout est sauvegardé en local) */
   if ("serviceWorker" in navigator) {
     var avaitSW = !!navigator.serviceWorker.controller, majDispo = false;
-    var occupe = function () { var a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) || document.querySelector("[role=dialog]:not([hidden])"); };
+    var occupe = function () { var a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) || document.querySelector("[role=dialog]:not([hidden]):not(#cartes)") || document.querySelector(".fx, .scream"); };
     var recharge = function () { if (!majDispo) return; if (document.visibilityState === "hidden" || !occupe()) { majDispo = false; try { store(); } catch (_) { /* rien */ } location.reload(); } };
     navigator.serviceWorker.addEventListener("controllerchange", function () { if (!avaitSW) { avaitSW = true; return; } majDispo = true; recharge(); });
     navigator.serviceWorker.register("/alternance/sw.js", { scope: "/alternance/", updateViaCache: "none" }).then(function (reg) {

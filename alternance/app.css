@@ -1786,3 +1786,8 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 #assemble-fx{position:fixed;inset:0;z-index:9000}
 /* compteur de boosters ouverts : 5 cases dans l'en-tête */
 .bst-head{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))!important}
+/* Cursus : pack ultime + éclats */
+.pult{display:grid;gap:8px;margin:0 0 12px;padding:12px 14px;border-radius:16px;border:1.5px solid rgba(251,232,138,.55);background:linear-gradient(135deg,rgba(120,90,10,.35),rgba(30,20,0,.35))}
+.pult-h{display:flex;gap:10px;align-items:flex-start}.pult-h>span{font-size:30px}.pult-h b{display:block;font:800 15px var(--body);color:#FBE88A}.pult-h small{opacity:.88;font-size:12.5px;line-height:1.4}
+.pult-e{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.pult-e i{font-style:normal;font-size:22px;filter:grayscale(1);opacity:.3}.pult-e i.a{filter:drop-shadow(0 0 6px #7ef);opacity:1}
