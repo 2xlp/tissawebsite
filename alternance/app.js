@@ -2410,7 +2410,7 @@
       (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
       (CURSUS && JEU.admin ? '<button type="button" class="cle-btn adm-btn" data-adm><span>🛠️</span><b>Panneau admin</b><small>Joueurs, blagues, boosters, suppression</small><i>›</i></button>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
-      ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
+      ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button><button type="button" data-scream>😱 Screamer</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.cadeau ? '<button type="button" class="bst-perso bst-cadeau" data-pk-cadeau><span class="bp-c">🎁</span><span class="bp-t"><b>PACK EXCLUSIF · ' + esc(JEU.perso.cadeau.nom.toUpperCase()) + '</b><small>Un seul au monde, rien que pour toi · carte photo garantie</small></span><span class="bp-go">Ouvrir</span></button>' : "") +
@@ -2525,6 +2525,7 @@
       api5("vendre", {}).then(function (d) { if (d.vendues) compteQ("vend"); JEU.etat = d.etat; majPackBtn(); toast(d.vendues ? d.vendues + " double" + (d.vendues > 1 ? "s" : "") + " vendu" + (d.vendues > 1 ? "s" : "") + " · +" + fmtN(d.gain) + " pièces 🪙" : "Aucun double à vendre pour l'instant"); renderCollection(); }).catch(function (er) { toast(er.message); va.disabled = false; });
       return;
     }
+    if (e.target.closest("[data-scream]")) { screamer(); return; }
     var dm = e.target.closest("[data-demo]");
     if (dm) { var r = +dm.dataset.demo; ouvrePack(r === 4 ? "leg" : "myth", 1, function () { return Promise.resolve(demoPack(r)); }, "DÉMO " + (r === 4 ? "LÉGENDAIRE" : r === 5 ? "MYTHIQUE" : r === 7 ? "CARTE ULTIME" : r === 8 ? "BLAGUE" : "COSMIQUE")); var po = $("#packo"); if (po) po.dataset.demo = "1"; return; }
     if (e.target.closest("[data-pk-mega]")) { ouvrePack("stock", 1, function () { return api5("pack_perso", { mega: 1 }); }, "MÉGA PACK"); return; }
@@ -2564,7 +2565,44 @@
     else p.push({ id: id(R(24), R(6), R(12), 6, R(160)), r: 5, neuf: true, cosmo: 1 + R(10) });
     return { ok: true, demo: true, packs: [p], etat: JEU.etat };
   }
+  /* ---------- 😱 mode enfer (Cursus, réglé par l'admin pour un joueur) : screamers et petites galères, tout est faux ---------- */
+  var ACX = null;
+  document.addEventListener("pointerdown", function () { try { if (!ACX) ACX = new (window.AudioContext || window.webkitAudioContext)(); if (ACX.state === "suspended") ACX.resume(); } catch (x) {} });
+  function enferOn() { return CURSUS && JEU.etat && JEU.etat.troll >= 100 && !JEU.admin; }
+  function cri() {
+    try {
+      var a = ACX; if (!a) return; var t = a.currentTime, g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3); g.connect(a.destination);
+      [1, 1.5, 2.02].forEach(function (k) { var o = a.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(820 * k, t); o.frequency.exponentialRampToValueAtTime(180 * k, t + 1.2); o.connect(g); o.start(t); o.stop(t + 1.3); });
+      var n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * 1.2, a.sampleRate), dd = b.getChannelData(0); for (var i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * (1 - i / dd.length); n.buffer = b; var gn = a.createGain(); gn.gain.value = 0.25; n.connect(gn); gn.connect(g); n.start(t);
+    } catch (x) {}
+  }
+  var SCREAM = ["👹", "💀", "👺", "🧟", "👻", "🤡"];
+  function screamer() {
+    if ($(".scream")) return;
+    var el = document.createElement("div"); el.className = "scream";
+    el.innerHTML = '<div class="sc-face">' + SCREAM[Math.floor(Math.random() * SCREAM.length)] + '</div><p class="sc-fin" hidden>😂 MDR T\'AS EU PEUR<small>Touche pour continuer</small></p>';
+    document.body.appendChild(el); cri(); if (navigator.vibrate) try { navigator.vibrate([200, 60, 400]); } catch (x) {}
+    setTimeout(function () { el.classList.add("sc-ok"); el.querySelector(".sc-fin").hidden = false; el.onclick = function (e) { e.stopPropagation(); el.remove(); }; }, 1400);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 6000);
+  }
+  var GALERES = [
+    function () { document.documentElement.classList.add("g-envers"); toast("🙃 Oups, ton écran s'est retourné"); setTimeout(function () { document.documentElement.classList.remove("g-envers"); }, 3500); },
+    function () { toast("🔋 Batterie critique : 1 %… branche vite ton téléphone !"); setTimeout(function () { toast("😂 Nan, elle va très bien ta batterie"); }, 4000); },
+    function () { toast("🦠 Virus détecté sur ton téléphone ! Analyse en cours…"); setTimeout(function () { toast("🤡 Le seul virus ici c'est toi"); }, 4000); },
+    function () { toast("⚠️ Ton compte sera supprimé dans 10 secondes…"); setTimeout(function () { toast("😈 …ou pas. Respire."); }, 4500); },
+    function () { document.documentElement.classList.add("g-secoue"); setTimeout(function () { document.documentElement.classList.remove("g-secoue"); }, 1200); toast("🌋 Tremblement de terre !"); },
+    function () { var p = document.createElement("div"); p.className = "g-pluie"; for (var i = 0; i < 24; i++) p.insertAdjacentHTML("beforeend", '<i style="left:' + Math.random() * 100 + "%;animation-delay:" + (Math.random() * 1.5).toFixed(2) + 's">💩</i>'); document.body.appendChild(p); setTimeout(function () { p.remove(); }, 4500); },
+    function () { document.documentElement.classList.add("g-flou"); toast("👓 T'as besoin de lunettes ?"); setTimeout(function () { document.documentElement.classList.remove("g-flou"); }, 3500); },
+    function () { toast("🎴 Toutes tes cartes ont été données à Hugo ✅"); setTimeout(function () { toast("😂 Mais non, elles sont toujours là"); }, 4000); },
+    screamer
+  ];
+  function galere() {
+    if (!enferOn() || document.hidden || $("#cartes").hidden) return;
+    GALERES[Math.floor(Math.random() * GALERES.length)]();
+  }
+  setInterval(function () { if (enferOn() && Math.random() < 0.5) galere(); }, 40000);
   function ouvrePack(type, nb, reqFn, titre) {
+    if (enferOn() && !reqFn && Math.random() < 0.35) setTimeout(screamer, 800 + Math.random() * 1800);
     if (JEU.ouvre && Date.now() - JEU.ouvre < 4000) return; // la requête précédente n'est pas finie : on ignore ce clic
     var e = JEU.etat; if (!reqFn && (!e || (!e[type] && !(JEU.admin && type === "stock")))) return;
     JEU.ouvre = Date.now();
@@ -2617,7 +2655,7 @@
     var tout = [].concat.apply([], packs);
     tout.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
-    if (CURSUS && !el.dataset.demo && !d.demo && Math.random() < (JEU.etat && JEU.etat.troll ? JEU.etat.troll / 100 : 1 / 120)) { var pk = packs[0], vic = pk[pk.length - 1]; if (vic && !vic.cosmo && vic.r < 4 && vic.id !== ULTIME) vic.troll = 1 + Math.floor(Math.random() * TROLLS.length); }
+    if (CURSUS && !el.dataset.demo && !d.demo && Math.random() < (JEU.etat && JEU.etat.troll ? JEU.etat.troll / 100 : 1 / 25)) { var pk = packs[0], vic = pk[pk.length - 1]; if (vic && !vic.cosmo && vic.r < 4 && vic.id !== ULTIME) vic.troll = 1 + Math.floor(Math.random() * TROLLS.length); }
     el._tir = { packs: packs, i: 0, tout: tout };
     // rapide : plusieurs boosters → direct au récap (les rares gardent leur animation) ; un seul booster → toutes les cartes d'un coup
     if (packs.length > 1) { montrePack(el); passeFin(el); return; }
@@ -3836,7 +3874,7 @@
     document.body.appendChild(el);
     el.querySelector("[data-fermer]").onclick = function () { el.remove(); };
     var l = el.querySelector(".adm-l");
-    var NIV = [[0, "😇 Normal"], [20, "😈 Un peu"], [50, "😈😈 Beaucoup"], [100, "👹 À chaque fois"]];
+    var NIV = [[0, "😇 Normal"], [20, "😈 Un peu"], [50, "😈😈 Beaucoup"], [99, "👹 À chaque fois"], [100, "😱 Mode enfer (screamers + galères)"]];
     var charge = function () {
       api5("admin", { op: "liste" }).then(function (d) {
         l.innerHTML = d.joueurs.map(function (j) {
