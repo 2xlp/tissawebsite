@@ -2372,6 +2372,17 @@
       if (!avant && d.gagnant && d.gagnant.moi) { toast("🏆 Tu es le premier à tirer une Cosmique : tu gagnes 5 € ! Va voir Hugo 💶"); try { confettis(); } catch (e) {} }
     }).catch(function () {}); }
     var g = PRIME && PRIME.gagnant, m = (PRIME && PRIME.montant) || 5;
+    return primeCosmo(g, m) + primeMyth(PRIME && PRIME.mythiques);
+  }
+  function primeMyth(M) {
+    M = M || { montant: 10, objectif: 10, moi: 0, top: [] };
+    var g = M.gagnant;
+    if (g) return '<div class="prime-2"><b>🏆 ' + (g.moi ? "Bravo, tu as les " + M.objectif + " Mythiques !" : esc(g.pseudo) + " a gagné les " + M.montant + " €") + "</b><small>" + (g.moi ? "Va voir Hugo pour tes " + M.montant + " € 💶" : "Défi des " + M.objectif + " Mythiques terminé.") + "</small></div>";
+    var pr = Math.min(100, (M.moi || 0) / M.objectif * 100);
+    return '<div class="prime-2"><b>💗 ' + M.montant + " € pour le premier à " + M.objectif + " Mythiques différentes</b><small>Seules les Mythiques tirées depuis le lancement du défi comptent. Toi : <b>" + (M.moi || 0) + " / " + M.objectif + "</b>" +
+      (M.top && M.top.length ? " · En tête : " + M.top.map(function (x) { return esc(x.pseudo) + " (" + x.n + ")"; }).join(", ") : "") + '</small><div class="tl-bar"><i style="width:' + pr + '%"></i></div></div>';
+  }
+  function primeCosmo(g, m) {
     if (g) return '<b>🏆 ' + (g.moi ? "Bravo, c'est toi !" : esc(g.pseudo) + " a gagné les " + m + " €") + "</b><small>" + (g.moi ? "Tu as tiré la première Cosmique de la classe : va voir Hugo pour tes " + m + " € 💶" : "Première Cosmique de la classe tirée. Le défi est terminé, merci d'avoir joué !") + "</small>";
     return "<b>💶 " + m + " € pour le premier qui tire une Cosmique 🌌</b><small>Le premier de la classe qui tombe sur une carte Cosmique gagne " + m + " € par virement. Les boosters sont gratuits et illimités : à toi de jouer !</small>";
   }

@@ -1686,3 +1686,6 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 .prime{display:grid;gap:3px;margin:10px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(120deg,#3b1c8f,#0B6B58);border:1.5px solid #FBE88A;color:#fff}
 .prime b{font:800 15px var(--body);color:#FBE88A}
 .prime small{color:#e6fff7;font-size:12.5px;line-height:1.4}
+.prime-2{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(251,232,138,.4)}
+.prime-2 .tl-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden}
+.prime-2 .tl-bar i{display:block;height:100%;background:#FBE88A}
