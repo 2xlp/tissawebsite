@@ -2600,7 +2600,7 @@
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Collection indisponible</b>' + esc(er.message) + "</div>"; });
   }
   /* vitrine : tout le catalogue (2 211 840 cartes), par secteur, métier, édition et série */
-  var VIT = { s: 0, m: "", e: "", n: 0, nb: 60 };
+  var VIT = { s: 0, m: "", e: CURSUS ? 0 : "", n: 0, nb: 60 };
   function renderVitrine(plus) {
     var box = $("#cartes-c"); if (!plus) VIT.nb = 60;
     var spec = VIT.s === "spec", ids = [];
@@ -2613,9 +2613,9 @@
     var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime</b><small>Une seule existe dans tout le jeu : le premier qui l\'obtient la garde pour toujours. Deux façons : 1 chance sur 200 millions par carte, ou forger 5 éclats 💎 (1 chance sur 80 par pack ultime à 100 000 points de score).</small>' +
       '<small class="vt-ult-g">' + (PRIME && PRIME.ultime && PRIME.ultime.gagnant ? "🏆 Tirée par " + esc(PRIME.ultime.gagnant.pseudo) : "Personne ne l'a encore tirée…") + "</small></div></div>" : "";
     if (CURSUS) primeHtml();
-    box.innerHTML = ult + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
-      '<div class="jc-filt">' + sel("vt-s", "Secteur", VIT.s, TC.SECTEURS.map(function (x, i) { return [i, x[1] + " " + x[0]]; }).concat([["spec", "⭐ Cartes spéciales"]])) +
-      (spec ? "" : sel("vt-m", "Métier", VIT.m, [["", "Tous les métiers"]].concat(S[3].map(function (x, i) { return [i, x]; }))) +
+    box.innerHTML = ult + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (" + (CURSUS ? TC.SECTEURS.length + " collections × 72 sujets" : "24 secteurs × 6 métiers × 12 modèles") + " × 8 éditions × 160 séries). " + (CURSUS ? "Choisis une collection : en édition Standard tu vois ses 72 sujets avec leur photo. " : "") + "Touche une carte pour la voir en grand.</p>" +
+      '<div class="jc-filt">' + sel("vt-s", CURSUS ? "Collection" : "Secteur", VIT.s, TC.SECTEURS.map(function (x, i) { return [i, x[1] + " " + x[0]]; }).concat([["spec", "⭐ Cartes spéciales"]])) +
+      (spec ? "" : sel("vt-m", CURSUS ? "Rang" : "Métier", VIT.m, [["", CURSUS ? "Tous les rangs" : "Tous les métiers"]].concat(S[3].map(function (x, i) { return [i, CURSUS ? "Rang " + (i + 1) + (i === 0 ? " (les plus courants)" : i === 5 ? " (les plus rares)" : "") : x]; }))) +
         sel("vt-e", "Édition", VIT.e, [["", "Toutes les éditions"]].concat(TC.EDITIONS.map(function (x, i) { return [i, x + (i === TC.COSMIQUE ? " (10 dans le monde)" : "")]; })))) + "</div>" +
       (spec ? "" : '<div class="vt-n"><label><span>Série <b id="vt-nv">' + (VIT.n + 1) + "</b> / " + TC.NS + '</span><input type="range" id="vt-n" min="0" max="' + (TC.NS - 1) + '" value="' + VIT.n + '"></label><small>Chaque carte existe en ' + TC.NS + " séries : même dessin, stats un peu différentes.</small></div>") +
       '<p class="obj-t">' + fmtN(ids.length) + " carte" + (ids.length > 1 ? "s" : "") + " affichée" + (ids.length > 1 ? "s" : "") + (spec ? "" : " pour ce choix") + "</p>" +
