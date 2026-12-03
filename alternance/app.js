@@ -33,6 +33,8 @@
     AVENT_C.forEach(function (x, i) { TC.SPECIALES[AVENT_ID[i]] = { metier: x[0], modele: x[1], emo: x[2], edition: "Avent · " + (i + 1) + " déc.", noel: true }; });
     TC.SPECIALES[DIPLOME] = { metier: "Major de promo", modele: "Bachelor validé avec mention", emo: "🎓", atk: 980, def: 900, pv: 960, edition: "Promo Cursus", rarete: "Mythique", diplome: true };
     TC.SPECIALES[PERE_NOEL] = { metier: "Le Père Noël", modele: "Directeur commercial du pôle Nord", emo: "🎅", atk: 950, def: 950, pv: 950, edition: "Noël 2026", rarete: "Mythique de Noël", noel: true }; }
+  // Cursus : vraies photos (Wikimedia Commons) selon le sujet de la carte
+  if (CURSUS && window.TC && window.TC_CURSUS && TC_CURSUS.PHOTOS) { var tcC0 = TC.carte; TC.carte = function (id) { var c = tcC0(id); if (c && !c.speciale) { var ph = (TC_CURSUS.PHOTOS[c.s] || [])[c.k]; if (ph && ph[0]) { c.img = ph[0]; c.imgCr = ph[1]; } } return c; }; }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
   var KEY = CURSUS ? "tw-cursus-jeu" : "tw-alt";
   var RELANCE_J = 7;
@@ -2385,7 +2387,7 @@
     opt = opt || {};
     return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (c.perso ? " jc-perso" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '" style="--h:' + (c.s * 15 + c.k * 3) % 360 + '">' +
       '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-pv"><small>PV</small>' + c.pv + "</span></div>" +
-      '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span>' + (c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy">' : '<span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>") + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
+      '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span>' + (c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy" referrerpolicy="no-referrer"' + (c.imgCr ? ' title="Photo : ' + esc(c.imgCr) + '"' : "") + ">" : '<span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>") + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
       '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + (c.cosmique ? '<span class="jc-cnum">' + (opt.cosmo ? "N° " + opt.cosmo + " / 10" : "1 sur 10") + "</span>" : "") + "</div>" +
       '<div class="jc-ty">' + esc(c.secteur) + " · " + esc(c.edition) + "</div>" +
       '<div class="jc-st"><span><i>⚔️</i><b>' + c.atk + '</b><small>ATQ</small></span><span><i>🛡️</i><b>' + c.def + "</b><small>DÉF</small></span></div>" +
@@ -3222,7 +3224,7 @@
   function cbType(id) { var c = TC.carte(id); return TC.TYPES[c.s % 4]; }
   function cbBarre(x) { var p = Math.max(0, Math.round(x.pv / x.max * 100)); return '<div class="cb-pv"><i style="width:' + p + '%" class="' + (p < 25 ? "bas" : p < 55 ? "moy" : "") + '"></i></div><small class="cb-pvt">' + x.pv + " / " + x.max + " PV</small>"; }
   function cbBanc(l, act, moi) {
-    return '<div class="cb-banc">' + l.map(function (x, i) { var c = TC.carte(x.id); return '<span class="cb-b' + (i === act ? " on" : "") + (x.pv <= 0 ? " ko" : "") + '"' + (moi ? ' data-cb-vers="' + i + '"' : "") + ">" + (c.img ? "🤝" : c.emo) + "<i>" + Math.max(0, Math.round(x.pv / x.max * 100)) + "%</i></span>"; }).join("") + "</div>";
+    return '<div class="cb-banc">' + l.map(function (x, i) { var c = TC.carte(x.id); return '<span class="cb-b' + (i === act ? " on" : "") + (x.pv <= 0 ? " ko" : "") + '"' + (moi ? ' data-cb-vers="' + i + '"' : "") + ">" + (c.img && !c.imgCr ? "🤝" : c.emo) + "<i>" + Math.max(0, Math.round(x.pv / x.max * 100)) + "%</i></span>"; }).join("") + "</div>";
   }
   function renderCombat() {
     var box = $("#cartes-c");
