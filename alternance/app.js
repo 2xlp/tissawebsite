@@ -34,7 +34,7 @@
     TC.SPECIALES[DIPLOME] = { metier: "Major de promo", modele: "Bachelor validé avec mention", emo: "🎓", atk: 980, def: 900, pv: 960, edition: "Promo Cursus", rarete: "Mythique", diplome: true };
     TC.SPECIALES[PERE_NOEL] = { metier: "Le Père Noël", modele: "Directeur commercial du pôle Nord", emo: "🎅", atk: 950, def: 950, pv: 950, edition: "Noël 2026", rarete: "Mythique de Noël", noel: true }; }
   // Cursus : 26 collections × 72 sujets, chaque sujet a son nom et sa vraie photo (Wikipédia / Wikimedia Commons)
-  if (CURSUS && window.TC && window.TC_CURSUS) TC.total = function () { return 27 * TC.NM * TC.NK * TC.NE * TC.NS; };
+  if (CURSUS && window.TC && window.TC_CURSUS) TC.total = function () { return 28 * TC.NM * TC.NK * TC.NE * TC.NS; };
   if (CURSUS && window.TC && window.TC_CURSUS && TC_CURSUS.SUJETS) { var tcC0 = TC.carte; TC.carte = function (id) { var c = tcC0(id); if (c && !c.speciale) { var x = (TC_CURSUS.SUJETS[c.s] || [])[c.m * 12 + c.k]; if (x) { c.metier = x[0]; c.modele = c.secteur; if (c.s === 24 && x[2]) { c.ville = (x[2] === "fr" ? "🇫🇷 " : "🇺🇸 ") + (x[3] || ""); } if (x[1]) { c.img = x[1]; c.imgCr = "Wikimedia Commons (licence libre)"; } } } return c; };
     // photo introuvable : on remet l'emoji du thème
     document.addEventListener("error", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("jc-photo")) { var sp = document.createElement("span"); sp.className = "jc-emo"; var k = t.closest("[data-jc]"), c = k ? TC.carte(+k.dataset.jc) : null; sp.textContent = c ? c.emoS : "🃏"; t.replaceWith(sp); } }, true); }
@@ -2394,9 +2394,29 @@
     if (g) api5("bonus", { type: "dore", n: g }).then(function (d) { JEU.etat = d.etat; majPackBtn(); if (d.ajoutes) setTimeout(function () { toast("🌟 +" + d.ajoutes + " booster" + (d.ajoutes > 1 ? "s" : "") + " doré" + (d.ajoutes > 1 ? "s" : "") + " !"); }, 1600); }).catch(function () {});
   }
   /* une carte */
+  // Cursus : carte façon jeu de cartes à collectionner (cadre, type, attaques, faiblesse, illustration)
+  var TG_TY = [["Feu", "🔥", "Flamme express", "Fournaise"], ["Plante", "🌿", "Racine solide", "Tempête de feuilles"], ["Foudre", "⚡", "Décharge", "Orage total"], ["Eau", "💧", "Vague froide", "Raz-de-marée"]];
+  function jcTcg(c, opt) {
+    var t = TG_TY[c.s % 4], fb = TG_TY[(c.s + 3) % 4], sp = Math.round(c.atk * 1.8);
+    return '<div class="jc tcg jr' + c.r + " je" + c.e + " tg-t" + (c.s % 4) + (c.cosmique ? " jc-cosmo" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '">' +
+      '<div class="tg-in">' +
+      '<div class="tg-top"><span class="tg-sub">' + esc(c.secteur) + '</span><b class="tg-nom">' + esc(c.metier) + '</b><span class="tg-pv"><small>PV</small>' + c.pv + '<i>' + t[1] + "</i></span></div>" +
+      '<div class="tg-art">' + (c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="tg-emo">' + c.emo + "</span>") + '<i class="tg-holo"></i>' +
+      (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + (c.cosmique ? '<span class="jc-cnum">' + (opt.cosmo ? "N° " + opt.cosmo + " / 50" : "1 sur 50") + "</span>" : "") + "</div>" +
+      '<div class="tg-bar">' + esc(c.edition) + " · série " + String(c.serie).padStart(3, "0") + "/160</div>" +
+      '<div class="tg-box">' +
+      '<div class="tg-atk"><span class="tg-cost">' + t[1] + '</span><b>' + t[2] + '</b><em>' + c.atk + "</em></div>" +
+      '<div class="tg-atk"><span class="tg-cost">' + t[1] + t[1] + '</span><b>' + t[3] + '</b><em>' + sp + "</em></div>" +
+      '<div class="tg-def">🛡️ Défense <b>' + c.def + "</b></div>" +
+      "</div>" +
+      '<div class="tg-bas"><span>faiblesse ' + fb[1] + '</span><span class="tg-rs">' + (c.cosmique ? "🌌" : "★".repeat(c.r + 1)) + " " + esc(c.rarete) + "</span></div>" +
+      (opt.xl ? '<div class="tg-num">N° ' + fmtN(c.id) + " / " + fmtN(TC.total()) + (c.cosmique ? " · seulement 50 Cosmiques" : "") + "</div>" : "") +
+      "</div></div>";
+  }
   function jc(id, opt) {
     var c = TC.carte(id); if (!c) return "";
     opt = opt || {};
+    if (CURSUS && !c.speciale) return jcTcg(c, opt);
     return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (c.perso ? " jc-perso" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + (CURSUS && !c.speciale ? " jv" + (c.n % 8) : "") + '" data-jc="' + c.id + '" style="--h:' + (c.s * 15 + c.k * 3) % 360 + '">' +
       '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-pv"><small>PV</small>' + c.pv + "</span></div>" +
       '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span>' + (c.ville ? '<span class="jc-ville">🎤 ' + esc(c.ville) + '</span>' : '') + (c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + (c.imgCr ? ' title="Photo : ' + esc(c.imgCr) + '"' : "") + ">" : '<span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>") + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
