@@ -2382,7 +2382,7 @@
       '<div class="jc-ty">' + esc(c.secteur) + " · " + esc(c.edition) + "</div>" +
       '<div class="jc-st"><span><i>⚔️</i><b>' + c.atk + '</b><small>ATQ</small></span><span><i>🛡️</i><b>' + c.def + "</b><small>DÉF</small></span></div>" +
       '<div class="jc-f"><span class="jc-rs">' + (c.cosmique ? "🌌" : "★".repeat(c.r + 1)) + "</span><small>" + esc(c.rarete) + '</small><span class="jc-se">' + String(c.serie).padStart(3, "0") + "/160</span></div>" +
-      (opt.xl && c.cosmique ? '<div class="jc-num">🌌 Seulement 10 Cosmiques existent dans tout le jeu</div>' : "") + (opt.xl ? '<div class="jc-num">N° ' + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
+      (opt.xl && c.cosmique ? '<div class="jc-num">🌌 Seulement 50 Cosmiques existent dans tout le jeu</div>' : "") + (opt.xl ? '<div class="jc-num">N° ' + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
   }
   // Cursus : 5 € pour le premier de la classe qui tire une Cosmique (prime versée à la main par Hugo)
   var PRIME = null, PRIME_T = 0;
@@ -2419,7 +2419,7 @@
   // Cursus : la Cosmique ne tombe plus entière, seulement en 5 morceaux à réunir
   function morceauxHtml(m) {
     var ok = m.every(function (n) { return n > 0; });
-    return '<div class="morc' + (ok ? " morc-ok" : "") + '"><b>🌌 Cosmique en morceaux</b><small>Les Cosmiques ne tombent plus entières : trouve les <b>5 morceaux</b> dans tes boosters, puis assemble-les. Le n°5 est le plus rare. Seulement 10 Cosmiques dans tout le jeu !</small><div class="morc-l">' +
+    return '<div class="morc' + (ok ? " morc-ok" : "") + '"><b>🌌 Cosmique en morceaux</b><small>Les Cosmiques ne tombent plus entières : trouve les <b>5 morceaux</b> dans tes boosters, puis assemble-les. Plus le numéro est grand, plus il est rare : le n°1 tombe souvent, le n°5 presque jamais. 50 Cosmiques dans tout le jeu !</small><div class="morc-l">' +
       m.map(function (n, i) { return '<span class="morc-p' + (n ? " a" : "") + '"><i>🧩</i>n°' + (i + 1) + (n > 1 ? "<em>×" + n + "</em>" : "") + "</span>"; }).join("") + "</div>" +
       (ok ? '<button type="button" class="btn btn-accent btn-wide" data-assembler>✨ Assembler ma Cosmique</button>' : '<p class="morc-k">' + m.filter(function (n) { return n > 0; }).length + " / 5 morceaux</p>") + "</div>";
   }
@@ -2460,7 +2460,7 @@
       '<div class="qt" id="qt"></div>' +
       '<button type="button" class="bst-shop" data-ct="boutique"><span>🛒</span><b>Boutique du jour</b><small>Nouveaux articles chaque jour · tu as ' + fmtN(e.pieces) + " 🪙</small><i>›</i></button>" +
       '<div class="pk-gain"><b>Gagne encore plus de boosters</b><span>📨 1 candidature envoyée = <b>1 booster</b></span><span>🔁 1 relance = <b>1 booster</b></span><span>🎤 1 entretien = <b>1 booster doré</b></span><span>🏆 Alternance trouvée = <b>3 boosters dorés</b></span>' + (S.compte ? "" : "<span>👤 Créer ton compte = <b>2 boosters</b></span>") + "</div>" +
-      '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>10 cartes dans tout le jeu</b>, 10 000 points chacune. " + (CURSUS ? "Ici elles se trouvent en 5 morceaux à assembler." : "Qui les trouvera ?") + "<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
+      '<div class="pk-gain" style="margin-top:10px"><b>Les raretés</b><span>' + JR.map(function (r, i) { return '<i class="jr-dot jr' + i + '"></i>' + r; }).join(" · ") + "</span><small>🌌 <b>Cosmique</b> : seulement <b>50 cartes dans tout le jeu</b>, 10 000 points chacune. " + (CURSUS ? "Ici elles se trouvent en 5 morceaux à assembler." : "Qui les trouvera ?") + "<br>24 secteurs, 6 métiers chacun jusqu'au <b>PDG</b>, 12 modèles par secteur (de la Clio à la Rolls-Royce), 8 éditions (Standard, Brillante, Holo, Or, Arc-en-ciel, Diamant, Cosmique, Signée Tissa) et 160 séries.</small></div>";
     var qb = $("#qt"); if (qb) renderQuetes(qb);
     var db = $("#df"); if (db) renderDefis(db);
     var gb = box.querySelector("[data-garde]"); if (gb) gb.onclick = function () { garderCompte(); };
@@ -2521,7 +2521,7 @@
     api5("classement").then(function (d) {
       JEU.etat = d.etat; var e = d.etat, moiDedans = d.top.some(function (x) { return x.moi; });
       var ligne = function (x, i) { var m = x.meilleure ? TC.carte(x.meilleure) : null; return '<div class="cl-l' + (x.moi ? " moi" : "") + '"><span class="cl-r">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + '</span><div class="cl-n"><b>' + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><small>" + fmtN(x.uniques) + " cartes" + (m ? " · meilleure : " + esc(m.metier) + " " + esc(m.rarete.toLowerCase()) : "") + '</small></div><b class="cl-p">' + fmtN(x.points) + "</b></div>"; };
-      var co = d.cosmiques || { trouvees: 0, max: 10, liste: [] };
+      var co = d.cosmiques || { trouvees: 0, max: 50, liste: [] };
       box.innerHTML = '<div class="cosmo-box"><b>🌌 Cosmiques trouvées : ' + co.trouvees + " / " + co.max + "</b><small>Seulement 10 dans tout le jeu. Une fois toutes trouvées, il faudra les échanger.</small>" +
         (co.liste.length ? '<div class="cosmo-l">' + co.liste.map(function (x) { var c = TC.carte(x.carte); return '<button type="button" class="cosmo-i" data-jc-voir="' + x.carte + '" data-cosmo="' + x.num + '"><b>N° ' + x.num + "</b> " + esc(c ? c.metier + " · " + c.secteur : "") + "<small>" + (x.pseudo === "—" ? "Pas encore attribuée" : esc(x.pseudo) + (x.moi ? " (toi)" : "")) + "</small></button>"; }).join("") + "</div>" : "") + "</div>" +
         '<p class="obj-t">Classement par points : Commune 1 · Rare 4 · Très rare 15 · Épique 60 · Légendaire 300 · Mythique 2 000 · Cosmique 10 000 (chaque carte compte une fois).</p>' +
@@ -2913,7 +2913,7 @@
     return 2700;
   }
   /* grosse animation : Légendaire, Mythique, Cosmique */
-  var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 10 cartes les plus rares du jeu"] };
+  var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 50 cartes les plus rares du jeu"] };
   // 😈 blagues (Cursus, environ 1 ouverture sur 120) : c'est que de l'affichage, la vraie carte reste celle tirée par le serveur
   // [classe, titre avant, texte avant, titre après, texte après]
   var TROLLS = [
