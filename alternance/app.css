@@ -1969,3 +1969,18 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .cursus-jeu .po-new{animation:jcNew 1.2s ease-in-out infinite}
 @keyframes jcNew{50%{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){.cursus-jeu .jc,.cursus-jeu .jc::before,.cursus-jeu .jc::after{animation:none!important}}
+
+/* Cursus : 8 variantes d'illustration selon la série (même sujet, rendu différent) */
+.cursus-jeu .jv1 .jc-photo{filter:sepia(.85) contrast(1.1) brightness(1.05)}
+.cursus-jeu .jv1 .jc-art{box-shadow:inset 0 0 0 3px rgba(120,80,30,.6),inset 0 0 30px rgba(80,50,10,.6)}
+.cursus-jeu .jv2 .jc-photo{filter:grayscale(1) contrast(1.35)}
+.cursus-jeu .jv3 .jc-photo{filter:saturate(2.2) hue-rotate(70deg) contrast(1.2)}
+.cursus-jeu .jv3 .jc-art{box-shadow:inset 0 0 0 2px #22d3ee,inset 0 0 22px rgba(236,72,153,.7)}
+.cursus-jeu .jv4 .jc-photo{filter:saturate(2.6) contrast(1.5) brightness(1.1)}
+.cursus-jeu .jv4 .jc-art::before{background:radial-gradient(rgba(0,0,0,.35) 1px,transparent 1.4px) 0 0/5px 5px;mix-blend-mode:multiply}
+.cursus-jeu .jv5 .jc-photo{filter:brightness(.7) contrast(1.3) saturate(.7) hue-rotate(190deg)}
+.cursus-jeu .jv5 .jc-art::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(30,27,75,.15),rgba(30,27,75,.55));mix-blend-mode:multiply}
+.cursus-jeu .jv6 .jc-photo{transform:scale(1.6);transform-origin:50% 45%}
+.cursus-jeu .jv7 .jc-photo{transform:scaleX(-1)}
+.cursus-jeu .jv7 .jc-art{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.cursus-jeu .jv2 .jc-emo,.cursus-jeu .jv2 .jc-refl{filter:grayscale(1)} .cursus-jeu .jv3 .jc-emo{filter:hue-rotate(90deg) saturate(2)} .cursus-jeu .jv6 .jc-emo{transform:scale(1.5)} .cursus-jeu .jv7 .jc-emo{transform:scaleX(-1)}
