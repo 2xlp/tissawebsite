@@ -2409,7 +2409,7 @@
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
       (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
-      ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
+      ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.cadeau ? '<button type="button" class="bst-perso bst-cadeau" data-pk-cadeau><span class="bp-c">🎁</span><span class="bp-t"><b>PACK EXCLUSIF · ' + esc(JEU.perso.cadeau.nom.toUpperCase()) + '</b><small>Un seul au monde, rien que pour toi · carte photo garantie</small></span><span class="bp-go">Ouvrir</span></button>' : "") +
@@ -2524,7 +2524,7 @@
       return;
     }
     var dm = e.target.closest("[data-demo]");
-    if (dm) { var r = +dm.dataset.demo; ouvrePack(r === 4 ? "leg" : "myth", 1, function () { return Promise.resolve(demoPack(r)); }, "DÉMO " + (r === 4 ? "LÉGENDAIRE" : r === 5 ? "MYTHIQUE" : r === 7 ? "CARTE ULTIME" : "COSMIQUE")); var po = $("#packo"); if (po) po.dataset.demo = "1"; return; }
+    if (dm) { var r = +dm.dataset.demo; ouvrePack(r === 4 ? "leg" : "myth", 1, function () { return Promise.resolve(demoPack(r)); }, "DÉMO " + (r === 4 ? "LÉGENDAIRE" : r === 5 ? "MYTHIQUE" : r === 7 ? "CARTE ULTIME" : r === 8 ? "BLAGUE" : "COSMIQUE")); var po = $("#packo"); if (po) po.dataset.demo = "1"; return; }
     if (e.target.closest("[data-pk-mega]")) { ouvrePack("stock", 1, function () { return api5("pack_perso", { mega: 1 }); }, "MÉGA PACK"); return; }
     if (e.target.closest("[data-pk-cadeau]")) { ouvrePack("myth", 1, function () { return api5("pack_perso", { cadeau: 1 }); }, "PACK EXCLUSIF"); return; }
     if (e.target.closest("[data-pk-perso]")) { ouvrePack("dore", 1, function () { return api5("pack_perso"); }, "PACK " + String((JEU.perso && JEU.perso.nom) || "Sai'").toUpperCase()); return; }
@@ -2558,6 +2558,7 @@
     if (r === 4) p.push({ id: id(R(24), 4, R(12), 4, R(160)), r: 4, neuf: true });
     else if (r === 5) p.push({ id: id(R(24), 5, R(12), 5, R(160)), r: 5, neuf: true });
     else if (r === 7) p.push({ id: ULTIME, r: 5, neuf: true });
+    else if (r === 8) p.push({ id: id(R(24), 1, R(12), 1, R(160)), r: 1, neuf: true, troll: 1 + R(TROLLS.length) });
     else p.push({ id: id(R(24), R(6), R(12), 6, R(160)), r: 5, neuf: true, cosmo: 1 + R(10) });
     return { ok: true, demo: true, packs: [p], etat: JEU.etat };
   }
@@ -2614,7 +2615,7 @@
     var tout = [].concat.apply([], packs);
     tout.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
-    if (CURSUS && !el.dataset.demo && !d.demo && Math.random() < 1 / 150) { var pk = packs[0], vic = pk[pk.length - 1]; if (vic && !vic.cosmo && vic.r < 4 && vic.id !== ULTIME) vic.troll = true; }
+    if (CURSUS && !el.dataset.demo && !d.demo && Math.random() < 1 / 120) { var pk = packs[0], vic = pk[pk.length - 1]; if (vic && !vic.cosmo && vic.r < 4 && vic.id !== ULTIME) vic.troll = 1 + Math.floor(Math.random() * TROLLS.length); }
     el._tir = { packs: packs, i: 0, tout: tout };
     // rapide : plusieurs boosters → direct au récap (les rares gardent leur animation) ; un seul booster → toutes les cartes d'un coup
     if (packs.length > 1) { montrePack(el); passeFin(el); return; }
@@ -2631,7 +2632,7 @@
     $("#po-res").innerHTML = (multi ? '<div class="po-dots">' + T.packs.map(function (p, i) { var best = Math.max.apply(null, p.map(function (x) { return x.cosmo ? 6 : x.r; })); return '<i class="' + (i < T.i ? "fait po-dr" + best : i === T.i ? "cours" : "") + '"></i>'; }).join("") + "</div>" : "") +
       '<div class="po-cards">' + cartes.map(function (x, i) {
         var cz = !!x.cosmo;
-        return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.troll ? 5 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + (x.troll ? ' data-troll="1"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
+        return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.troll ? 5 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + (x.troll ? ' data-troll="' + x.troll + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
       }).join("") + "</div>";
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>' + (multi && T.i < n - 1 ? '<button type="button" class="linklike po-skip" id="po-skip">⏭ Passer à la fin</button>' : "");
     el.dataset.reste = cartes.length;
@@ -2654,7 +2655,7 @@
     var k = 0;
     (function suite() {
       if (k >= gros.length) { recap(el); return; }
-      var x = gros[k++], c = document.createElement("div"); c.dataset.r = x.cosmo ? 6 : x.troll ? 5 : x.r; c.dataset.id = x.id; if (x.cosmo) c.dataset.cosmo = x.cosmo; if (x.troll) c.dataset.troll = "1";
+      var x = gros[k++], c = document.createElement("div"); c.dataset.r = x.cosmo ? 6 : x.troll ? 5 : x.r; c.dataset.id = x.id; if (x.cosmo) c.dataset.cosmo = x.cosmo; if (x.troll) c.dataset.troll = x.troll;
       el.classList.remove("po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(x.cosmo ? "po-cosmo" : x.r >= 5 ? "po-myth" : "po-leg");
       fxCarte(c, el).then(suite);
     })();
@@ -2839,13 +2840,26 @@
   }
   /* grosse animation : Légendaire, Mythique, Cosmique */
   var FX_T = { 4: ["LÉGENDAIRE !", "Une carte d'exception"], 5: ["MYTHIQUE !!", "Presque personne ne l'a"], 6: ["COSMIQUE !!!", "Une des 10 cartes les plus rares du jeu"] };
+  // 😈 blagues (Cursus, environ 1 ouverture sur 120) : c'est que de l'affichage, la vraie carte reste celle tirée par le serveur
+  // [classe, titre avant, texte avant, titre après, texte après]
+  var TROLLS = [
+    ["", "", "", "😈 J'T'AI NIQUÉ !", "C'est pas la bonne… 🤡"],
+    ["", "", "", "😈 J'T'AI NIQUÉ !", "Une Cosmique ? Mdr non 🤡"],
+    ["fx-vol", "🚨 ALERTE VOL !", "Un bot vient de te voler cette carte…", "😂 J'RIGOLE", "Personne t'a rien volé"],
+    ["fx-bug", "💀 ERREUR FATALE", "Ta collection vient d'être effacée…", "😂 T'AS EU PEUR ?", "Rien n'est effacé, tout est là"],
+    ["fx-prof", "📸 GRILLÉ !", "Le prof t'a vu jouer en plein cours…", "😴 MAIS NON", "Il dort. Continue d'ouvrir 🤫"],
+    ["fx-envers", "🙃 OH NON…", "Ta carte s'est retournée à l'envers", "🤪 POISSON D'AVRIL", "(en décembre, oui)"]
+  ];
   function fxCarte(c, el) {
     return new Promise(function (fini) {
       var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = k.perso ? [String(k.edition).toUpperCase(), "Une carte rien qu'à toi"] : FX_T[r], parts = "";
-      var troll = CURSUS && c.dataset.troll === "1", vraie = id; if (troll) { id = ULTIME; k = TC.carte(ULTIME); }
+      var tv = CURSUS ? +c.dataset.troll || 0 : 0, troll = tv > 0, TR = TROLLS[tv - 1] || TROLLS[0], vraie = id;
+      if (tv === 1) { id = ULTIME; k = TC.carte(ULTIME); }
+      if (tv === 2) { id = ((((Math.floor(Math.random() * 24) * 6 + Math.floor(Math.random() * 6)) * 12 + Math.floor(Math.random() * 12)) * 8 + 6) * 160 + Math.floor(Math.random() * 160)) + 1; k = TC.carte(id); r = 6; t = FX_T[6]; }
+      if (tv >= 3) t = [TR[1], TR[2]];
       var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 200 000 000 · la seule du jeu · 35 € pour toi !"]; }
       for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
-      var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
+      var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : "") + (TR && troll && TR[0] ? " " + TR[0] : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
       fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
         '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
@@ -2860,15 +2874,16 @@
           // 😈 la blague : ce n'était pas la vraie
           fx.classList.add("fx-troll");
           var ti = fx.querySelector(".fx-t"), ca = fx.querySelector(".fx-card"), su = fx.querySelector(".fx-s"), kv = TC.carte(vraie);
-          if (ti) ti.textContent = "😈 J'T'AI NIQUÉ !";
+          if (TR[0]) fx.classList.add("fx-revele");
+          if (ti) ti.textContent = TR[3];
           if (ca) ca.innerHTML = jc(vraie, { xl: true });
-          if (su) su.innerHTML = "C'est pas la bonne… 🤡<small>T'as eu « " + esc(kv.metier) + " · " + esc(kv.modele) + " ». La vraie carte ultime t'attend toujours (1 sur 200 millions).</small>";
+          if (su) su.innerHTML = esc(TR[4]) + "<small>T'as eu « " + esc(kv.metier) + " · " + esc(kv.modele) + " », elle est bien dans ta collection." + (tv === 1 ? " La vraie carte ultime t'attend toujours (1 sur 200 millions)." : tv === 2 ? " Il reste toujours de vraies Cosmiques à trouver." : "") + "</small>";
           try { SON.finPack(0); } catch (x) {} if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (x) {}
           setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, 1400);
           return;
         }
         pret = true; fx.classList.add("fx-ok");
-      }, ult ? 2600 : sc ? sc + 300 : r >= 6 ? 1000 : 600);
+      }, ult ? 2600 : troll ? (sc ? sc + 300 : 1000) + 1600 : sc ? sc + 300 : r >= 6 ? 1000 : 600);
       fx.addEventListener("click", function (e) { e.stopPropagation(); if (!pret) return; fx.classList.add("fx-out"); setTimeout(function () { fx.remove(); fini(); }, 260); });
     });
   }
