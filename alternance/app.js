@@ -2153,8 +2153,8 @@
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
     var sc = $(".tc-tabs") ? $(".tc-tabs").scrollLeft : 0;
-    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("combat", "⚔️ Combat") + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else if (CARTE_T === "combat") renderCombat(); else renderMesEntreprises();
+    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (nb ? " (" + nb + ")" : "")) + t("combat", "⚔️ Combat") + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("vitrine", "🖼️ Vitrine") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "vitrine") renderVitrine(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else if (CARTE_T === "combat") renderCombat(); else renderMesEntreprises();
     var tb = $(".tc-tabs"); if (tb) { tb.scrollLeft = sc; var on = tb.querySelector('[aria-pressed="true"]'); if (on && (on.offsetLeft < tb.scrollLeft || on.offsetLeft + on.offsetWidth > tb.scrollLeft + tb.clientWidth)) tb.scrollLeft = on.offsetLeft - 16; }
   }
   function renderMesEntreprises() {
@@ -2229,7 +2229,7 @@
   }
   // le jeu a sa propre page plein écran, avec son adresse (#cartes) : le bouton retour du téléphone la ferme
   /* glisser à gauche / à droite pour changer d'onglet */
-  var ONGLETS = ["boosters", "combat", "boutique", "encheres", "collection", "echanges", "salon", "messages", "classement", "entreprises"];
+  var ONGLETS = ["boosters", "combat", "boutique", "encheres", "collection", "vitrine", "echanges", "salon", "messages", "classement", "entreprises"];
   if (CURSUS) ONGLETS.pop();
   (function () {
     // le contenu suit le doigt, puis l'onglet suivant arrive du côté opposé
@@ -2411,6 +2411,33 @@
           : JEU.dbl ? '<div class="empty"><b>Aucun double ici</b>Ouvre des boosters : les cartes que tu as déjà apparaîtront ici.</div>' : '<div class="empty"><b>Aucune carte ici</b>Ouvre des boosters pour remplir ta collection.</div>');
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Collection indisponible</b>' + esc(er.message) + "</div>"; });
   }
+  /* vitrine : tout le catalogue (2 211 840 cartes), par secteur, métier, édition et série */
+  var VIT = { s: 0, m: "", e: "", n: 0, nb: 60 };
+  function renderVitrine(plus) {
+    var box = $("#cartes-c"); if (!plus) VIT.nb = 60;
+    var spec = VIT.s === "spec", ids = [];
+    if (spec) ids = Object.keys(TC.SPECIALES).map(Number).filter(function (id) { var c = TC.carte(id); return c && !c.perso; });
+    else for (var m = 0; m < TC.NM; m++) { if (VIT.m !== "" && +VIT.m !== m) continue;
+      for (var e = 0; e < TC.NE; e++) { if (VIT.e !== "" && +VIT.e !== e) continue; for (var k = 0; k < TC.NK; k++) ids.push(TC.id(+VIT.s, m, k, e, VIT.n)); } }
+    ids.sort(function (a, b) { var x = TC.carte(a), y = TC.carte(b); return y.r - x.r || y.e - x.e || y.m - x.m || x.k - y.k; });
+    var sel = function (id, lb, val, opts) { return '<select id="' + id + '" aria-label="' + lb + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
+    var S = TC.SECTEURS[spec ? 0 : +VIT.s];
+    box.innerHTML = '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
+      '<div class="jc-filt">' + sel("vt-s", "Secteur", VIT.s, TC.SECTEURS.map(function (x, i) { return [i, x[1] + " " + x[0]]; }).concat([["spec", "⭐ Cartes spéciales"]])) +
+      (spec ? "" : sel("vt-m", "Métier", VIT.m, [["", "Tous les métiers"]].concat(S[3].map(function (x, i) { return [i, x]; }))) +
+        sel("vt-e", "Édition", VIT.e, [["", "Toutes les éditions"]].concat(TC.EDITIONS.map(function (x, i) { return [i, x + (i === TC.COSMIQUE ? " (10 dans le monde)" : "")]; })))) + "</div>" +
+      (spec ? "" : '<div class="vt-n"><label><span>Série <b id="vt-nv">' + (VIT.n + 1) + "</b> / " + TC.NS + '</span><input type="range" id="vt-n" min="0" max="' + (TC.NS - 1) + '" value="' + VIT.n + '"></label><small>Chaque carte existe en ' + TC.NS + " séries : même dessin, stats un peu différentes.</small></div>") +
+      '<p class="obj-t">' + fmtN(ids.length) + " carte" + (ids.length > 1 ? "s" : "") + " affichée" + (ids.length > 1 ? "s" : "") + (spec ? "" : " pour ce choix") + "</p>" +
+      '<div class="jc-grid">' + ids.slice(0, VIT.nb).map(function (id) { return jc(id, {}); }).join("") + "</div>" +
+      (ids.length > VIT.nb ? '<button type="button" class="btn btn-ghost btn-wide" id="vt-plus">Voir plus (' + fmtN(ids.length - VIT.nb) + " restantes)</button>" : "");
+  }
+  $("#cartes-b").addEventListener("change", function (e) {
+    var t = e.target; if (!t.id || t.id.indexOf("vt-") !== 0) return;
+    if (t.id === "vt-s") { VIT.s = t.value === "spec" ? "spec" : +t.value; VIT.m = ""; } else if (t.id === "vt-m") VIT.m = t.value; else if (t.id === "vt-e") VIT.e = t.value; else if (t.id === "vt-n") VIT.n = +t.value;
+    renderVitrine();
+  });
+  $("#cartes-b").addEventListener("input", function (e) { if (e.target.id === "vt-n") { var v = $("#vt-nv"); if (v) v.textContent = +e.target.value + 1; } });
+  $("#cartes-b").addEventListener("click", function (e) { if (e.target.closest("#vt-plus")) { VIT.nb += 60; renderVitrine(true); } });
   function renderClassement() {
     var box = $("#cartes-c"); box.innerHTML = '<p class="obj-t">Chargement du classement…</p>';
     api5("classement").then(function (d) {

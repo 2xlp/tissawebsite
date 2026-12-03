@@ -1671,3 +1671,4 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 .jc-v1:disabled{opacity:.5}
 /* méga pack */
 .bst-mega{border-color:#3FD1A9;background:linear-gradient(120deg,#0B1B33,#0B6B58 55%,#0B1B33)}
+.vt-n{margin:8px 0 4px;display:flex;flex-direction:column;gap:4px}.vt-n label{display:flex;flex-direction:column;gap:6px;font-size:14px}.vt-n input{accent-color:#17B593;width:100%}.vt-n small{opacity:.7;font-size:12px}
