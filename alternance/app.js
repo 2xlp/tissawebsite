@@ -2364,6 +2364,17 @@
       '<div class="jc-f"><span class="jc-rs">' + (c.cosmique ? "🌌" : "★".repeat(c.r + 1)) + "</span><small>" + esc(c.rarete) + '</small><span class="jc-se">' + String(c.serie).padStart(3, "0") + "/160</span></div>" +
       (opt.xl && c.cosmique ? '<div class="jc-num">🌌 Seulement 10 Cosmiques existent dans tout le jeu</div>' : "") + (opt.xl ? '<div class="jc-num">N° ' + fmtN(c.id) + " / " + fmtN(TC.total()) + "</div>" : "") + "</div>";
   }
+  // Cursus : 5 € pour le premier de la classe qui tire une Cosmique (prime versée à la main par Hugo)
+  var PRIME = null, PRIME_T = 0;
+  function primeHtml() {
+    if (Date.now() - PRIME_T > 20000) { PRIME_T = Date.now(); fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-cursus-prime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: jeuTok() }) }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) return; var avant = PRIME && PRIME.gagnant; PRIME = d; var el = $("#prime"); if (el) el.innerHTML = primeHtml();
+      if (!avant && d.gagnant && d.gagnant.moi) { toast("🏆 Tu es le premier à tirer une Cosmique : tu gagnes 5 € ! Va voir Hugo 💶"); try { confettis(); } catch (e) {} }
+    }).catch(function () {}); }
+    var g = PRIME && PRIME.gagnant, m = (PRIME && PRIME.montant) || 5;
+    if (g) return '<b>🏆 ' + (g.moi ? "Bravo, c'est toi !" : esc(g.pseudo) + " a gagné les " + m + " €") + "</b><small>" + (g.moi ? "Tu as tiré la première Cosmique de la classe : va voir Hugo pour tes " + m + " € 💶" : "Première Cosmique de la classe tirée. Le défi est terminé, merci d'avoir joué !") + "</small>";
+    return "<b>💶 " + m + " € pour le premier qui tire une Cosmique 🌌</b><small>Le premier de la classe qui tombe sur une carte Cosmique gagne " + m + " € par virement. Les boosters sont gratuits et illimités : à toi de jouer !</small>";
+  }
   function booster(type, n, lbl, sous, infini) {
     return '<div class="bst-w"><button type="button" class="bst bst-' + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" +
       '<span class="bst-n">' + (infini ? "∞" : "×" + n) + '</span><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="108" height="71"><span class="bst-emo">' + BST_EMO + '</span><b>' + lbl + "</b><small>" + sous + "</small></button>" +
@@ -2375,6 +2386,7 @@
     box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
+      (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button><button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
