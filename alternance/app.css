@@ -1655,7 +1655,7 @@ html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit
 .onl-a{display:flex;gap:4px;flex:none} .onl-a button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
 .sal-onl{justify-self:start;margin:2px 0;padding:3px 10px;border-radius:99px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.12);color:#bbf7d0;font:700 12px var(--body);cursor:pointer}
 /* ---------- Tissa Cards version Cursus (?cursus=1) : couleurs de Cursus, sans achats ni « Mes entreprises » ---------- */
-html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet){display:none!important}
+html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet):not(#packo):not(.packo):not(#reveal):not(.reveal):not(.confetti):not(.heart):not(.annonce):not(.fx):not(#cursus-nom){display:none!important}
 html.cursus-jeu #cartes [data-ct="entreprises"],html.cursus-jeu .bq-or,html.cursus-jeu .bq-ck,html.cursus-jeu .bst-perso{display:none!important}
 html.cursus-jeu #cartes .sheet-in{background:linear-gradient(180deg,#0F3D33 0%,#0B2A24 60%,#081F1A 100%)!important}
 html.cursus-jeu #cartes .sheet-head{background:rgba(11,42,36,.92)!important;border-color:rgba(251,232,138,.25)!important}
@@ -1672,3 +1672,13 @@ html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!
 /* méga pack */
 .bst-mega{border-color:#3FD1A9;background:linear-gradient(120deg,#0B1B33,#0B6B58 55%,#0B1B33)}
 .vt-n{margin:8px 0 4px;display:flex;flex-direction:column;gap:4px}.vt-n label{display:flex;flex-direction:column;gap:6px;font-size:14px}.vt-n input{accent-color:#17B593;width:100%}.vt-n small{opacity:.7;font-size:12px}
+/* Cursus : nom obligatoire */
+.cn-ov{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:18px;background:rgba(4,20,16,.82);backdrop-filter:blur(6px)}
+.cn-box{width:100%;max-width:380px;display:grid;gap:12px;padding:22px;border-radius:20px;background:linear-gradient(180deg,#0F3D33,#0B2A24);border:1.5px solid rgba(251,232,138,.35);color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.cn-box h3{margin:0;font:800 24px var(--body)}
+.cn-box p{margin:0;color:#d6efe7;font-size:14px;line-height:1.45}
+.cn-box .cn-k{color:#FBE88A;font:800 11px var(--body);letter-spacing:.08em}
+.cn-box label{display:grid;gap:5px;font:700 13px var(--body);color:#FBE88A}
+.cn-box input{min-height:46px;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(251,232,138,.3);background:rgba(255,255,255,.08);color:#fff;font:600 16px var(--body)}
+.cn-box input:focus{outline:none;border-color:#FBE88A}
+.cn-err{color:#ffb4b4;font-weight:700}

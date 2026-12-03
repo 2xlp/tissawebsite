@@ -1,0 +1,57 @@
+/* Tissa Cards · version Cursus : autres noms sur les mêmes numéros de cartes (le serveur ne change pas).
+   24 univers du Bachelor × 6 métiers × 12 modèles, même ordre que TC.SECTEURS. */
+var TC_CURSUS = {
+  SECTEURS: [
+    ["Prospection", "📞", ["Fichier Excel", "Appel à froid", "Mail de relance", "Porte-à-porte", "Salon pro", "Carte de visite", "Rendez-vous pris", "Message vocal", "Recommandation", "Lead chaud", "Grand compte", "Contrat signé"], ["Stagiaire prospection", "Téléprospecteur", "Business developer", "Chasseur de clients", "Responsable prospection", "Roi du cold call"]],
+    ["Négociation", "🤝", ["Poignée de main", "Objection", "Contre-offre", "Remise de 5 %", "Café d'affaires", "Silence tactique", "Plan B", "Deal gagnant-gagnant", "Signature au stylo", "Négo de nuit", "Rachat d'entreprise", "Contrat du siècle"], ["Apprenti négociateur", "Commercial terrain", "Négociateur", "Key account manager", "Directeur commercial", "Maître de la négo"]],
+    ["Marketing", "📣", ["Flyer", "Affiche", "Persona", "Slogan", "Étude de marché", "Logo", "Packaging", "Campagne d'affichage", "Spot radio", "Pub télé", "Lancement produit", "Marque culte"], ["Assistant marketing", "Chargé de marketing", "Chef de produit", "Brand manager", "Directeur marketing", "Gourou du marketing"]],
+    ["Réseaux sociaux", "📱", ["Story", "Hashtag", "Selfie pro", "Post carrousel", "Live", "Réel", "Collab influenceur", "Vidéo virale", "Compte certifié", "100 k abonnés", "Trend mondiale", "Million de vues"], ["Stagiaire com", "Community manager", "Social media manager", "Créateur de contenu", "Head of social", "Star des réseaux"]],
+    ["Relation client", "💬", ["Ticket SAV", "Sourire au comptoir", "Appel client", "Avis 5 étoiles", "Geste commercial", "Carte fidélité", "Client fâché", "Client sauvé", "Enquête satisfaction", "Programme VIP", "Client ambassadeur", "Client à vie"], ["Conseiller accueil", "Conseiller client", "Chargé de clientèle", "Responsable SAV", "Directeur expérience client", "Chouchou des clients"]],
+    ["E-commerce", "🛒", ["Panier", "Fiche produit", "Code promo", "Colis", "Livraison express", "Paiement en 1 clic", "Black Friday", "Marketplace", "Site qui cartonne", "Entrepôt géant", "Rupture de stock", "Boutique en ligne n°1"], ["Préparateur de commandes", "Assistant e-commerce", "Chef de projet web", "E-merchandiser", "Directeur e-commerce", "Empereur du clic"]],
+    ["Événementiel", "🎪", ["Badge", "Kakémono", "Stand", "Afterwork", "Buffet", "Conférence", "Soirée de gala", "Salon international", "Lancement VIP", "Tapis rouge", "Festival", "Évènement de l'année"], ["Hôte d'accueil", "Assistant événementiel", "Chef de projet événement", "Régisseur", "Directeur d'agence", "Roi de la soirée"]],
+    ["Communication", "🗞️", ["Communiqué", "Newsletter", "Plaquette", "Interview", "Article de presse", "Conférence de presse", "Photo officielle", "Vidéo corporate", "Une du journal", "Plateau télé", "Crise évitée", "Image parfaite"], ["Stagiaire com", "Chargé de communication", "Attaché de presse", "Responsable com", "Directeur de la com", "Porte-parole star"]],
+    ["Finance & compta", "💶", ["Ticket de caisse", "Facture", "Devis", "Note de frais", "Bilan", "Tableau de bord", "Marge", "Trésorerie", "Levée de fonds", "Coffre-fort", "Bourse", "Licorne"], ["Aide-comptable", "Comptable", "Contrôleur de gestion", "Analyste financier", "Directeur financier", "Banquier légendaire"]],
+    ["Droit des affaires", "⚖️", ["Contrat", "CGV", "Clause", "Tampon officiel", "Kbis", "Marque déposée", "Brevet", "Code du commerce", "Litige gagné", "Tribunal de commerce", "Fusion", "Jurisprudence"], ["Assistant juridique", "Juriste", "Juriste d'affaires", "Avocat d'affaires", "Directeur juridique", "Ténor du barreau"]],
+    ["RH & management", "👥", ["CV", "Lettre de motivation", "Entretien", "Fiche de poste", "Onboarding", "Réunion d'équipe", "Team building", "Prime", "Promotion", "Séminaire", "Équipe de rêve", "Meilleure boîte où bosser"], ["Assistant RH", "Chargé de recrutement", "Manager d'équipe", "Responsable RH", "DRH", "Boss bienveillant"]],
+    ["Export & international", "🌍", ["Passeport", "Valise", "Billet d'avion", "Conteneur", "Douane", "Bureau à Londres", "Salon à Dubaï", "Client au Japon", "Filiale à New York", "Cargo", "Tour du monde", "Leader mondial"], ["Assistant export", "Commercial export", "Responsable zone", "Business developer international", "Directeur export", "Ambassadeur du commerce"]],
+    ["Luxe & retail", "💎", ["Vitrine", "Sac en papier", "Étiquette prix", "Cabine d'essayage", "Parfum", "Montre", "Foulard", "Boutique de luxe", "Défilé", "Pièce unique", "Collection capsule", "Maison de luxe"], ["Vendeur", "Conseiller de vente", "Responsable boutique", "Store manager", "Directeur retail", "Icône du luxe"]],
+    ["Immobilier", "🏠", ["Annonce", "Clés", "Visite", "Studio étudiant", "Appartement", "Maison", "Loft", "Bureau en centre-ville", "Immeuble", "Villa", "Château", "Tour de bureaux"], ["Assistant d'agence", "Négociateur immo", "Agent immobilier", "Chasseur de biens", "Directeur d'agence", "Magnat de l'immobilier"]],
+    ["Banque & assurance", "🏦", ["Chéquier", "Carte bancaire", "Livret", "Crédit étudiant", "Contrat d'assurance", "Prêt immo", "Placement", "Coffre", "Agence", "Salle des marchés", "Fusion bancaire", "Banque centrale"], ["Chargé d'accueil", "Conseiller bancaire", "Conseiller pro", "Gestionnaire de patrimoine", "Directeur d'agence", "Banquier d'affaires"]],
+    ["Startup", "🚀", ["Idée sur un post-it", "Business plan", "Pitch", "Prototype", "Incubateur", "Premier client", "Babyfoot au bureau", "Levée de fonds", "Appli lancée", "Hypercroissance", "Rachat géant", "Licorne"], ["Stagiaire startup", "Growth hacker", "Product owner", "Cofondateur", "CEO", "Serial entrepreneur"]],
+    ["Data & CRM", "📊", ["Tableur", "Fiche client", "Segmentation", "Graphique", "CRM", "Tableau de bord", "Algorithme", "Prédiction des ventes", "Data center", "Intelligence artificielle", "Big data", "Boule de cristal"], ["Assistant data", "Chargé CRM", "Data analyst", "Responsable CRM", "Chief data officer", "Devin des chiffres"]],
+    ["Grande distribution", "🏬", ["Caddie", "Rayon", "Tête de gondole", "Promo 2 + 1", "Caisse", "Drive", "Inventaire", "Supermarché", "Hypermarché", "Centrale d'achat", "Enseigne nationale", "Empire du retail"], ["Employé libre-service", "Chef de rayon", "Manager de secteur", "Directeur de magasin", "Directeur régional", "Patron de l'enseigne"]],
+    ["Vente auto", "🚗", ["Porte-clés", "Essai routier", "Citadine", "Reprise", "Financement", "SUV", "Break familial", "Voiture électrique", "Sportive", "Berline de luxe", "Concession", "Supercar vendue"], ["Apprenti vendeur auto", "Conseiller commercial", "Vendeur VN", "Chef des ventes", "Directeur de concession", "Roi du parc auto"]],
+    ["Tourisme", "🧳", ["Brochure", "Billet de train", "Week-end à Beaune", "Gîte", "Circuit", "Croisière", "Hôtel", "Club vacances", "Voyage de noces", "Palace", "Île privée", "Tour du monde"], ["Conseiller voyage", "Agent de voyage", "Chef de produit tourisme", "Responsable d'agence", "Directeur tourisme", "Globe-trotter pro"]],
+    ["Sport business", "🏟️", ["Ballon", "Maillot", "Billet de match", "Sponsor", "Loge VIP", "Transfert", "Droits télé", "Stade plein", "Finale", "Coupe", "Jeux olympiques", "Club mythique"], ["Vendeur en magasin de sport", "Chargé de billetterie", "Chargé de partenariats", "Manager sportif", "Président de club", "Agent de stars"]],
+    ["Terroir de Bourgogne", "🍷", ["Moutarde", "Pain d'épices", "Cassis", "Gougère", "Escargots", "Époisses", "Cave", "Vignoble", "Grand cru", "Hospices de Beaune", "Domaine viticole", "Climats de Bourgogne"], ["Vendeur au marché", "Caviste", "Commercial vins", "Responsable export vins", "Négociant", "Ambassadeur de Bourgogne"]],
+    ["Vie de campus", "🎓", ["Café de la machine", "Carte étudiante", "Cours du lundi", "Exposé", "Partiel", "Soirée d'intégration", "BDE", "Voyage de promo", "Oral réussi", "Diplôme", "Remise des diplômes", "Major de promo"], ["Nouvel étudiant", "Délégué de classe", "Président du BDE", "Tuteur", "Major de promo", "Légende de l'école"]],
+    ["Alternance", "💼", ["Badge d'entreprise", "Planning école-boîte", "Premier jour", "Tuteur", "Mission", "Réunion client", "Objectif atteint", "Fiche de paie", "Bilan de mi-parcours", "Rapport d'activité", "Soutenance", "CDI décroché"], ["Alternant", "Alternant confirmé", "Bras droit du tuteur", "Commercial junior", "Chargé de développement", "Futur directeur"]]
+  ],
+  EMOS: [
+    ["📊", "📞", "📧", "🚪", "🏢", "📇", "📅", "🎙️", "🗣️", "🔥", "🏙️", "✍️"],
+    ["🤝", "✋", "🔁", "🏷️", "☕", "🤫", "🅱️", "⚖️", "🖋️", "🌙", "🏗️", "📜"],
+    ["📄", "🖼️", "🧑", "💡", "🔎", "🎨", "📦", "🪧", "📻", "📺", "🚀", "🌟"],
+    ["⭕", "#️⃣", "🤳", "🖼️", "🔴", "🎬", "🤝", "📈", "✅", "💯", "🌍", "👀"],
+    ["🎫", "😊", "☎️", "⭐", "🎁", "💳", "😠", "🦸", "📝", "👑", "📣", "💞"],
+    ["🧺", "🏷️", "🎟️", "📦", "🚚", "💳", "🖤", "🏪", "📈", "🏭", "⚠️", "🥇"],
+    ["🪪", "🏳️", "🎪", "🍻", "🍽️", "🎤", "🥂", "🌐", "✨", "🟥", "🎆", "🏆"],
+    ["📰", "✉️", "📘", "🎙️", "🗞️", "📢", "📸", "🎥", "📰", "📺", "🧯", "🌟"],
+    ["🧾", "🧾", "📋", "🍕", "📒", "📊", "💹", "💰", "💸", "🔐", "📈", "🦄"],
+    ["📃", "📑", "🔖", "📮", "🗂️", "®️", "💡", "📕", "🏅", "🏛️", "🔗", "⚖️"],
+    ["📄", "✉️", "🗣️", "📋", "👋", "👥", "🧗", "💶", "⬆️", "🏝️", "⭐", "🏆"],
+    ["🛂", "🧳", "🎫", "🚢", "🛃", "🇬🇧", "🏙️", "🗾", "🗽", "🚢", "🌍", "🥇"],
+    ["🪟", "🛍️", "🏷️", "🚪", "🌸", "⌚", "🧣", "💎", "👠", "💍", "✨", "🏛️"],
+    ["📰", "🔑", "🚶", "🛏️", "🏢", "🏡", "🏭", "🏙️", "🏬", "🏖️", "🏰", "🏙️"],
+    ["📒", "💳", "🐷", "🎓", "📄", "🏠", "📈", "🔐", "🏦", "💹", "🤝", "🏛️"],
+    ["📝", "📘", "🎤", "🛠️", "🐣", "🙌", "⚽", "💸", "📲", "📈", "🐳", "🦄"],
+    ["🧮", "🗂️", "🧩", "📉", "🖥️", "📊", "🤖", "🔮", "🗄️", "🧠", "🌌", "🔮"],
+    ["🛒", "🥫", "🏷️", "🎉", "💳", "🚗", "📋", "🏪", "🏬", "📦", "🏢", "👑"],
+    ["🔑", "🛣️", "🚗", "🔄", "💶", "🚙", "🚗", "🔌", "🏎️", "🚘", "🏢", "🏎️"],
+    ["🗺️", "🚆", "🍇", "🏡", "🚌", "🛳️", "🏨", "🌴", "💍", "🏰", "🏝️", "🌍"],
+    ["⚽", "👕", "🎟️", "🤝", "🥂", "✍️", "📺", "🏟️", "🏁", "🏆", "🏅", "⭐"],
+    ["🟡", "🍞", "🫐", "🧀", "🐌", "🧀", "🍾", "🍇", "🍷", "🏛️", "🏡", "🗺️"],
+    ["☕", "🪪", "📚", "📽️", "📝", "🎉", "🎈", "🚌", "🎤", "📜", "🎓", "🥇"],
+    ["🪪", "🗓️", "👋", "🧑‍🏫", "🎯", "💼", "✅", "💶", "📋", "📑", "🎤", "🏆"]
+  ]
+};
+if (typeof module !== "undefined") module.exports = TC_CURSUS;

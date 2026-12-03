@@ -8,6 +8,9 @@
   /* version Cursus (classe du Bachelor) : ?cursus=1 ouvre seulement Tissa Cards, dans un monde à part (joueurs, classement, salon, enchères) */
   var CURSUS = (function () { var q = /[?&]cursus=1/.test(location.search); try { if (q) sessionStorage.setItem("tw-cursus", "1"); return q || sessionStorage.getItem("tw-cursus") === "1"; } catch (e) { return q; } })();
   if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on");
+  // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
+  if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; }
+  var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
   var KEY = CURSUS ? "tw-cursus-jeu" : "tw-alt";
   var RELANCE_J = 7;
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -2363,7 +2366,7 @@
   }
   function booster(type, n, lbl, sous, infini) {
     return '<div class="bst-w"><button type="button" class="bst bst-' + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" +
-      '<span class="bst-n">' + (infini ? "∞" : "×" + n) + '</span><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="108" height="71"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + lbl + "</b><small>" + sous + "</small></button>" +
+      '<span class="bst-n">' + (infini ? "∞" : "×" + n) + '</span><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="108" height="71"><span class="bst-emo">' + BST_EMO + '</span><b>' + lbl + "</b><small>" + sous + "</small></button>" +
       (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";
   }
   function renderBoosters() {
@@ -2528,7 +2531,7 @@
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
     el.className = "packo"; delete el.dataset.demo; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
-      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">🚗 ✈️ 🥐 💻 🏦 🏗️</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
+      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">' + BST_EMO + '</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
     el.hidden = false; SON.fond(true); SON.apparait();
     var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
@@ -3666,8 +3669,35 @@
       if (d && d.etat) { JEU.etat = d.etat; majPackBtn(); renderCartes(); }
       var m = []; if (d && d.quotidien) m.push("+" + d.quotidien + " boosters du jour"); if (d && d.cours) m.push("+" + d.cours + " booster" + (d.cours > 1 ? "s" : "") + " pour tes cours ouverts");
       if (m.length) { toast("🎁 " + m.join(" · ")); try { SON.victoire(); } catch (e) {} }
+      demandeNomCursus();
     }).catch(function () {});
     return;
+  }
+  // Cursus : chacun met son prénom et son nom pour qu'on se reconnaisse dans la classe (obligatoire)
+  function demandeNomCursus(force) {
+    var e = JEU.etat; if (!e) return;
+    var fait = false; try { fait = localStorage.getItem("tw-cursus-nom") === "1"; } catch (x) {}
+    if (!force && fait && !/^Joueur \d+$/.test(e.pseudo || "")) return;
+    var el = $("#cursus-nom"); if (el) el.remove();
+    el = document.createElement("div"); el.id = "cursus-nom"; el.className = "cn-ov"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    el.innerHTML = '<form class="cn-box"><p class="cn-k">CURSUS · LE JEU DE LA CLASSE</p><h3>Qui es-tu ? 👋</h3><p>Mets ton vrai prénom et ton nom pour que la classe te reconnaisse dans le classement, le salon et les échanges.</p>' +
+      '<label>Prénom<input name="p" required maxlength="20" autocomplete="given-name"></label><label>Nom<input name="n" required maxlength="20" autocomplete="family-name"></label>' +
+      '<small class="cn-err" hidden></small><button class="btn btn-accent btn-wide">C\'est moi, on joue !</button></form>';
+    document.body.appendChild(el);
+    var f = el.querySelector("form"), er = el.querySelector(".cn-err");
+    setTimeout(function () { f.p.focus(); }, 50);
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var maj = function (t) { t = t.trim().replace(/\s+/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
+      var p = maj(f.p.value), n = maj(f.n.value);
+      if (p.length < 2 || n.length < 2) { er.textContent = "Mets ton prénom et ton nom en entier"; er.hidden = false; return; }
+      var ps = (p + " " + n).slice(0, 20); if (ps.length < (p + " " + n).length) ps = (p + " " + n.charAt(0) + ".").slice(0, 20);
+      var bt = f.querySelector("button"); bt.disabled = true;
+      api5("pseudo", { pseudo: ps }).then(function (d) {
+        JEU.etat = d.etat; try { localStorage.setItem("tw-cursus-nom", "1"); } catch (x) {}
+        el.remove(); toast("Salut " + p + " ! 🎴"); renderCartes();
+      }).catch(function (x) { er.textContent = x.message; er.hidden = false; bt.disabled = false; });
+    };
   }
   fillForm(); badge();
   var start = location.hash === "#suivi" ? "suivi" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
