@@ -1886,3 +1886,5 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .alb-case{display:grid;gap:4px}.alb-dots{display:flex;justify-content:center;gap:3px}.alb-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15)}.alb-dots i.on{background:#facc15;box-shadow:0 0 4px #facc15}
 .alb-sil{aspect-ratio:5/7;border-radius:10px;border:2px dashed rgba(255,255,255,.18);background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 8px,transparent 8px 16px);display:grid;place-items:center;align-content:center;gap:4px;padding:6px;text-align:center}
 .alb-sil span{font-size:30px;font-weight:900;opacity:.35}.alb-sil small{font-size:10px;opacity:.55;line-height:1.2}.alb-sil em{font-style:normal;font-size:9px;opacity:.4}
+
+.jc-ville{position:absolute;left:4px;right:4px;bottom:4px;z-index:3;padding:2px 5px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
