@@ -2557,7 +2557,7 @@
     return { ok: true, demo: true, packs: [p], etat: JEU.etat };
   }
   function ouvrePack(type, nb, reqFn, titre) {
-    if (JEU.ouvre && Date.now() - JEU.ouvre < 15000) return; // une ouverture à la fois : on ignore le spam
+    if (JEU.ouvre && Date.now() - JEU.ouvre < 4000) return; // la requête précédente n'est pas finie : on ignore ce clic
     var e = JEU.etat; if (!reqFn && (!e || (!e[type] && !(JEU.admin && type === "stock")))) return;
     JEU.ouvre = Date.now();
     nb = reqFn ? 1 : Math.max(1, Math.min(10, nb || 1, JEU.admin && type === "stock" ? 10 : e[type]));
@@ -2578,7 +2578,7 @@
       if (ev.target.closest("#po-son")) { ev.target.closest("#po-son").textContent = SON.bascule() ? "🔊" : "🔇"; majSonBtn(); return; }
       if (!ouvert && !ev.target.closest("button:not(#po-pack)")) {
         ouvert = true; $("#po-pack").classList.add("dechire"); SON.dechire();
-        Promise.all([req, new Promise(function (ok) { setTimeout(ok, 450); })]).then(function (r) { montreTirage(r[0], el); });
+        Promise.all([req, new Promise(function (ok) { setTimeout(ok, 200); })]).then(function (r) { montreTirage(r[0], el); });
         return;
       }
       var c = ev.target.closest(".po-c");
@@ -2588,6 +2588,10 @@
         var zz = $$(".po-zoom", el); zz.forEach(function (x) { x.classList.remove("po-zoom"); });
         // toucher n'importe où : retourne la carte suivante
         var nx = !zz.length && el.querySelector(".po-c:not(.on):not(.po-charge)"); if (nx && !el.querySelector(".fx")) { retourneC(nx, el); return; }
+        // tout est retourné : toucher n'importe où ouvre le booster suivant (on peut spammer)
+        var enc = !zz.length && !nx && !el.querySelector(".fx") && !el.querySelector(".po-charge") && el.querySelector("#po-encore");
+        if (enc) { enc.click(); return; }
+        var sv = !zz.length && !nx && !el.querySelector(".fx") && el.querySelector("#po-next"); if (sv) { sv.click(); return; }
       }
       if (ev.target.closest("#po-all")) {
         var l = $$(".po-c:not(.on)", el), i = 0; $("#po-a").innerHTML = "";
@@ -2655,7 +2659,7 @@
       '<div class="po-rr">' + nbR.map(function (v, i) { return v ? '<span class="tc-pill ' + (i === 6 ? "jrp6" : "jrp" + i) + '"><b>' + v + "</b> " + noms[i] + "</span>" : ""; }).join("") + "</div>" +
       '<p class="po-rt">🏆 Tes meilleures cartes tirées</p><div class="po-rg po-best">' + best.slice(0, 12).map(function (x, i) { return '<div class="po-rc" style="--i:' + i + '">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div>"; }).join("") + "</div>" + (best.length > 12 ? '<p class="po-rt">+ ' + (best.length - 12) + " autres dans ta collection</p>" : "") + "</div>";
     var n = nbBoost();
-    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
+    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo) · ou touche n'importe où</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
   }
   /* --- sons du jeu (synthétisés, aucun fichier) --- */
   var SON = (function () {
@@ -2869,7 +2873,7 @@
       var nv = T ? T.tout.filter(function (x) { return x.neuf; }) : [];
       el.dataset.resume = nv.length + " nouvelle" + (nv.length > 1 ? "s" : "") + " carte" + (nv.length > 1 ? "s" : "") + " · +" + fmtN(nv.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0)) + " points";
       $("#po-k").textContent = el.dataset.demo ? "Démo terminée · rien n'a été ajouté à ta collection" : el.dataset.resume;
-      $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
+      $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo) · ou touche n'importe où</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
     }
   }
   /* --- échanges entre joueurs (code ami, offres 5 cartes max de chaque côté) --- */
