@@ -2223,47 +2223,46 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .cursus-jeu .bst.pk{aspect-ratio:360/600!important;background-size:100% 100%!important;background-color:transparent!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 14px 18px rgba(0,0,0,.6))}
 .cursus-jeu .pk-corps,.cursus-jeu .pk-haut{background-size:100% 100%!important;background-color:transparent!important;box-shadow:none!important;border-radius:0!important}
 
-/* ===================== CURSUS · SAISON II : « VITRINE DE COLLECTIONNEUR » (velours bordeaux, filets dorés, typo élégante) ===================== */
-html.cursus-jeu #cartes{--v-or:#d9b56f;--v-or2:#f6e3b0;--v-or3:#9c7a3c;--v-vel:#2b0812;--v-vel2:#160308;--v-txt:#f3e7d3;--v-mut:#c4a98a;--v-serif:"Didot","Bodoni 72","Bodoni MT","Playfair Display","Hoefler Text",Georgia,"Times New Roman",serif}
-html.cursus-jeu #cartes .sheet-in{background-color:var(--v-vel2)!important;background-image:radial-gradient(rgba(255,255,255,.025) 1px,transparent 1.5px),radial-gradient(70% 45% at 50% 0,rgba(140,30,52,.55),transparent 70%),radial-gradient(120% 90% at 50% 40%,#3a0c19 0,#1d050c 70%,#0f0206 100%)!important;background-size:3px 3px,auto,auto!important;background-attachment:local,fixed,fixed;color:var(--v-txt)}
+/* ===================== CURSUS · SAISON II : « AVENTURE » (jeu de créatures : ciel, panneaux blancs à gros contour, jaune soleil) ===================== */
+html.cursus-jeu #cartes{--a-nav:#1d2b5c;--a-sky:#5ec8ff;--a-sky2:#2f7fe0;--a-sun:#ffd23f;--a-sun2:#ffb400;--a-red:#ff5a5f;--a-grass:#4cd964;--a-txt:#1d2b5c;--a-mut:#5a6a92;--a-font:"Bricolage Grotesque",var(--display)}
+html.cursus-jeu #cartes .sheet-in{background-color:#4fb8f5!important;background-image:radial-gradient(circle at 20% 12%,rgba(255,255,255,.55) 0 38px,transparent 40px),radial-gradient(circle at 26% 10%,rgba(255,255,255,.5) 0 30px,transparent 32px),radial-gradient(circle at 82% 30%,rgba(255,255,255,.45) 0 34px,transparent 36px),radial-gradient(circle at 88% 28%,rgba(255,255,255,.4) 0 24px,transparent 26px),linear-gradient(180deg,#6fd0ff 0%,#3aa6f0 45%,#2b86de 100%)!important;background-attachment:fixed!important;color:var(--a-txt)}
 html.cursus-jeu #cartes .sheet-in::before{display:none}
-/* en-tête : plaque dorée */
-html.cursus-jeu #cartes .sheet-head{background:linear-gradient(180deg,#14030a,#1c050d)!important;border-bottom:1px solid var(--v-or3)!important;box-shadow:0 3px 0 -2px rgba(217,181,111,.35),0 10px 30px -10px #000!important;backdrop-filter:none!important;gap:8px!important;padding-left:12px!important;padding-right:12px!important}
-html.cursus-jeu #cartes .sheet-head>div{min-width:0;flex:1;text-align:center}
-html.cursus-jeu #cartes .sheet-k{color:var(--v-mut)!important;font:italic 400 12px var(--v-serif)!important;letter-spacing:.18em!important;text-transform:none!important;-webkit-text-fill-color:var(--v-mut);margin:0 0 2px!important}
-html.cursus-jeu #cartes .sheet-k::before,html.cursus-jeu #cartes .sheet-k::after{content:"—";margin:0 .5em;color:var(--v-or3)}
+html.cursus-jeu #cartes .sheet-in::after{content:"";position:fixed;left:0;right:0;bottom:0;height:90px;pointer-events:none;background:radial-gradient(120% 100% at 50% 100%,#4cd964 0 55%,transparent 56%),radial-gradient(80% 90% at 10% 100%,#3cc356 0 55%,transparent 56%),radial-gradient(80% 90% at 95% 100%,#3cc356 0 55%,transparent 56%);opacity:.9;z-index:0}
+html.cursus-jeu #cartes .sheet-body{position:relative;z-index:1}
+/* en-tête : bandeau blanc à gros contour */
+html.cursus-jeu #cartes .sheet-head{background:#fff!important;border-bottom:4px solid var(--a-nav)!important;box-shadow:0 4px 0 rgba(29,43,92,.25)!important;backdrop-filter:none!important;gap:8px!important;padding-left:12px!important;padding-right:12px!important}
+html.cursus-jeu #cartes .sheet-head>div{min-width:0;flex:1}
+html.cursus-jeu #cartes .sheet-k{color:var(--a-mut)!important;-webkit-text-fill-color:var(--a-mut);font:800 11px var(--a-font)!important;letter-spacing:.12em!important;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 2px!important}
 html.cursus-jeu #cartes #cartes-t{font-size:0!important;text-shadow:none!important;line-height:1}
-html.cursus-jeu #cartes #cartes-t::after{content:"TISSA CARDS";font:400 25px/1.05 var(--v-serif);letter-spacing:.22em;background:linear-gradient(180deg,var(--v-or2) 0%,var(--v-or) 45%,var(--v-or3) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block;padding-left:.22em}
-html.cursus-jeu #cartes .tc-retour,html.cursus-jeu #cartes .tc-son,html.cursus-jeu #cartes .tc-onl{width:34px!important;height:34px!important;flex:none;padding:0!important;font-size:14px!important;border-radius:50%!important;background:transparent!important;border:1px solid var(--v-or3)!important;color:var(--v-or2)!important;box-shadow:inset 0 0 0 3px #14030a,inset 0 0 0 4px rgba(217,181,111,.25)!important}
-/* onglets : petites capitales, filet doré sous l'onglet ouvert */
-html.cursus-jeu #cartes .tc-tabs{background:rgba(20,3,10,.92)!important;border-bottom:1px solid rgba(217,181,111,.22)!important;backdrop-filter:blur(8px)!important;gap:4px!important}
-html.cursus-jeu #cartes .tc-tabs button{border-radius:0!important;background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;color:var(--v-mut)!important;font:400 15px var(--v-serif)!important;letter-spacing:.08em;padding:8px 10px!important;box-shadow:none!important}
-html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{color:var(--v-or2)!important;border-bottom-color:var(--v-or)!important;background:linear-gradient(0deg,rgba(217,181,111,.14),transparent)!important}
-/* encadrés : cadres de vitrine (double filet doré) */
-html.cursus-jeu #cartes-b :is(.bst-head>div,.bst-adm,.cle-btn,.prime,.morc,.dipl,.pult,.demo-fx,.pal,.pity,.bst-shop,.pk-gain,.cn-box,.alb-top,.alb-c,.card,.empty,.stat,.bst-perso,.qz-win){border-radius:3px!important;border:1px solid rgba(217,181,111,.55)!important;background:linear-gradient(180deg,rgba(40,8,18,.85),rgba(22,4,10,.85))!important;box-shadow:inset 0 0 0 4px rgba(20,3,10,.9),inset 0 0 0 5px rgba(217,181,111,.22),0 14px 30px -18px #000!important;backdrop-filter:none!important}
-html.cursus-jeu #cartes-b :is(h2,h3,h4,.obj-t){font-family:var(--v-serif)!important;font-weight:400!important;letter-spacing:.04em;color:var(--v-or2)!important}
-html.cursus-jeu #cartes-b .bst-head>div b,html.cursus-jeu #cartes-b .bst-head>div strong{font:400 27px/1 var(--v-serif)!important;color:var(--v-or2)!important}
-html.cursus-jeu #cartes-b .bst-head>div{color:var(--v-mut)!important;font-style:italic}
-html.cursus-jeu #cartes-b .bst-head .bst-pc.bst-pc{background:linear-gradient(180deg,rgba(120,86,28,.55),rgba(60,38,10,.6))!important;border-color:var(--v-or)!important}
-html.cursus-jeu #cartes-b .bst-adm.bst-adm.bst-adm{text-align:center;font:italic 400 16px var(--v-serif)!important;color:var(--v-or2)!important;letter-spacing:.02em}
-html.cursus-jeu #cartes-b .bst-adm *{color:var(--v-or2)!important}
-html.cursus-jeu #cartes-b :is(.cle-btn,.bst-shop,.alb-c) b{font-family:var(--v-serif)!important;font-weight:400!important;letter-spacing:.03em;color:var(--v-or2)!important;font-size:1.08em}
-html.cursus-jeu #cartes-b .pity-bar{background:rgba(0,0,0,.45)!important;border:1px solid rgba(217,181,111,.4);border-radius:0!important}
-html.cursus-jeu #cartes-b .pity-bar i{background:linear-gradient(90deg,var(--v-or3),var(--v-or2))!important;border-radius:0!important}
-/* boutons : laiton poli */
-html.cursus-jeu #cartes-b .btn{border-radius:2px!important;font:400 16px var(--v-serif)!important;letter-spacing:.08em}
-html.cursus-jeu #cartes-b .btn-accent{background:linear-gradient(180deg,var(--v-or2),var(--v-or) 50%,var(--v-or3))!important;color:#2a0710!important;border:1px solid #f9ecc8!important;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 8px 18px -8px rgba(217,181,111,.6)!important}
-html.cursus-jeu #cartes-b .btn-ghost{background:transparent!important;color:var(--v-or2)!important;border:1px solid rgba(217,181,111,.6)!important;box-shadow:none!important}
-html.cursus-jeu #cartes-b .demo-fx button{border-radius:2px!important;border:1px solid rgba(217,181,111,.5)!important;background:transparent!important;color:var(--v-or2)!important;font:italic 400 14px var(--v-serif)!important}
-html.cursus-jeu #cartes-b :is(input,select,textarea){border-radius:2px!important;border:1px solid rgba(217,181,111,.45)!important;background:rgba(14,2,7,.8)!important;color:var(--v-txt)!important;font-family:var(--v-serif)!important}
-html.cursus-jeu #cartes-b :is(.tag,.tc-pill,.chip){border-radius:2px!important;border:1px solid rgba(217,181,111,.35)!important;background:rgba(14,2,7,.6)!important;color:var(--v-txt)!important;font-family:var(--v-serif)!important}
-/* boosters : posés sous un spot, sur un socle */
-html.cursus-jeu #cartes-b .bst-zone::before{background:radial-gradient(ellipse at 50% 30%,rgba(255,226,160,.28),transparent 62%)!important;filter:blur(14px)}
-html.cursus-jeu #cartes-b .bst.pk{filter:drop-shadow(0 22px 16px rgba(0,0,0,.75)) drop-shadow(0 0 14px rgba(217,181,111,.18))!important}
-/* cartes en collection : petite marie-louise dorée */
-html.cursus-jeu #cartes-b .jc-grid{gap:14px!important}
-html.cursus-jeu #cartes-b .jc-grid>.jc{box-shadow:0 0 0 1px rgba(217,181,111,.55),0 0 0 4px #1a040b,0 0 0 5px rgba(217,181,111,.25),0 16px 24px -14px #000}
+html.cursus-jeu #cartes #cartes-t::after{content:"Tissa Cards";font:800 27px/1.05 var(--a-font);color:var(--a-sun);-webkit-text-stroke:5px var(--a-nav);paint-order:stroke fill;letter-spacing:.01em;display:inline-block;white-space:nowrap;text-shadow:0 3px 0 var(--a-nav)}
+html.cursus-jeu #cartes .tc-retour,html.cursus-jeu #cartes .tc-son,html.cursus-jeu #cartes .tc-onl{width:36px!important;height:36px!important;flex:none;padding:0!important;font-size:15px!important;border-radius:12px!important;background:#fff!important;border:3px solid var(--a-nav)!important;color:var(--a-nav)!important;box-shadow:0 3px 0 var(--a-nav)!important}
 html.cursus-jeu #cartes .tc-onl{margin-left:auto}
-html.cursus-jeu #cartes #cartes-t::after{font-size:21px!important;letter-spacing:.16em!important;white-space:nowrap}
-html.cursus-jeu #cartes .sheet-k{font-size:11px!important;letter-spacing:.1em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-html.cursus-jeu #cartes .sheet-k::before,html.cursus-jeu #cartes .sheet-k::after{display:none}
+/* onglets : boutons ronds blancs, l'ouvert en jaune */
+html.cursus-jeu #cartes .tc-tabs{background:transparent!important;border-bottom:0!important;backdrop-filter:none!important;gap:8px!important}
+html.cursus-jeu #cartes .tc-tabs button{border-radius:14px!important;background:#fff!important;border:3px solid var(--a-nav)!important;color:var(--a-nav)!important;font:800 14px var(--a-font)!important;padding:7px 12px!important;box-shadow:0 4px 0 var(--a-nav)!important}
+html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:linear-gradient(180deg,#ffe36b,var(--a-sun2))!important;transform:translateY(-2px);box-shadow:0 6px 0 var(--a-nav)!important}
+/* panneaux : blancs, gros contour bleu nuit, ombre pleine dessous */
+html.cursus-jeu #cartes-b :is(.bst-head>div,.bst-adm,.cle-btn,.prime,.morc,.dipl,.pult,.demo-fx,.pal,.pity,.bst-shop,.pk-gain,.cn-box,.alb-top,.alb-c,.card,.empty,.stat,.bst-perso,.qz-win){border-radius:18px!important;border:3px solid var(--a-nav)!important;background:#fff!important;box-shadow:0 5px 0 var(--a-nav)!important;backdrop-filter:none!important;color:var(--a-txt)!important}
+html.cursus-jeu #cartes-b :is(.bst-head>div,.bst-adm,.cle-btn,.prime,.morc,.dipl,.pult,.demo-fx,.pal,.pity,.bst-shop,.pk-gain,.cn-box,.alb-top,.alb-c,.card,.empty,.stat,.bst-perso,.qz-win) :is(p,span,small,b,strong,em,i,h3,h4,div,label):not(.jc):not(.jc *):not(.btn):not(.btn *){color:var(--a-txt)!important;-webkit-text-fill-color:currentColor}
+html.cursus-jeu #cartes-b :is(.bst-head>div,.cle-btn,.bst-shop,.alb-c) small{color:var(--a-mut)!important}
+html.cursus-jeu #cartes-b .bst-head>div b,html.cursus-jeu #cartes-b .bst-head>div strong{font:800 25px/1 var(--a-font)!important}
+html.cursus-jeu #cartes-b .bst-head .bst-pc.bst-pc{background:linear-gradient(180deg,#ffe36b,var(--a-sun2))!important}
+html.cursus-jeu #cartes-b .bst-adm.bst-adm.bst-adm{background:var(--a-red)!important;text-align:center;font:800 15px var(--a-font)!important}
+html.cursus-jeu #cartes-b .bst-adm.bst-adm.bst-adm *{color:#fff!important}
+html.cursus-jeu #cartes-b .bst-adm.bst-adm.bst-adm{color:#fff!important}
+html.cursus-jeu #cartes-b :is(h2,h3,h4,.obj-t){font-family:var(--a-font)!important;font-weight:800!important}
+html.cursus-jeu #cartes-b>:is(h2,h3,h4,p),html.cursus-jeu #cartes-b>div>:is(h2,h3,h4){color:#fff!important;text-shadow:0 2px 0 var(--a-nav),0 -1px 0 var(--a-nav),1px 0 0 var(--a-nav),-1px 0 0 var(--a-nav)}
+html.cursus-jeu #cartes-b .pity-bar{background:#e3e9f7!important;border:2px solid var(--a-nav);border-radius:99px!important}
+html.cursus-jeu #cartes-b .pity-bar i{background:linear-gradient(90deg,var(--a-grass),#a7f05a)!important}
+/* boutons : gros boutons de jeu */
+html.cursus-jeu #cartes-b .btn{border-radius:14px!important;font:800 16px var(--a-font)!important;border:3px solid var(--a-nav)!important;box-shadow:0 4px 0 var(--a-nav)!important;transition:transform .08s,box-shadow .08s}
+html.cursus-jeu #cartes-b .btn-accent{background:linear-gradient(180deg,#ffe36b,var(--a-sun2))!important;color:var(--a-nav)!important}
+html.cursus-jeu #cartes-b .btn-ghost{background:#fff!important;color:var(--a-nav)!important}
+html.cursus-jeu #cartes-b .btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--a-nav)!important}
+html.cursus-jeu #cartes-b .demo-fx button{border-radius:12px!important;border:2px solid var(--a-nav)!important;background:#eef4ff!important;color:var(--a-nav)!important;font:800 13px var(--a-font)!important}
+html.cursus-jeu #cartes-b :is(input,select,textarea){border-radius:12px!important;border:3px solid var(--a-nav)!important;background:#fff!important;color:var(--a-nav)!important;font-weight:700}
+html.cursus-jeu #cartes-b :is(.tag,.tc-pill,.chip){border-radius:99px!important;border:2px solid var(--a-nav)!important;background:#fff!important;color:var(--a-nav)!important;font-weight:800!important}
+/* boosters : flottent dans le ciel */
+html.cursus-jeu #cartes-b .bst-zone::before{background:radial-gradient(circle,rgba(255,255,255,.7),transparent 65%)!important}
+html.cursus-jeu #cartes-b .bst.pk{filter:drop-shadow(0 6px 0 rgba(29,43,92,.55))!important}
+html.cursus-jeu #cartes-b .jc-grid{gap:12px!important}
