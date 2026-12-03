@@ -1998,3 +1998,14 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .cursus-jeu .je1 .jc-ty,.cursus-jeu .je1 .jc-f{color:#0f172a;text-shadow:none}.cursus-jeu .je1 .jc-ty{background:rgba(255,255,255,.45)}
 .cursus-jeu .je1::after{opacity:1;background-image:radial-gradient(2.5px 2.5px at 10% 15%,#fff,transparent),radial-gradient(2px 2px at 82% 10%,#fff,transparent),radial-gradient(3px 3px at 45% 62%,rgba(255,255,255,.95),transparent),radial-gradient(2px 2px at 90% 55%,#fff,transparent),radial-gradient(2.5px 2.5px at 18% 85%,#fff,transparent),radial-gradient(2px 2px at 65% 35%,#fff,transparent),radial-gradient(2px 2px at 30% 40%,#fff,transparent),radial-gradient(2.5px 2.5px at 75% 88%,#fff,transparent);filter:drop-shadow(0 0 3px #fff)}
 .cursus-jeu .je1.jc-xl::after{animation:jcPaillettes 1.6s ease-in-out infinite}
+
+/* Cursus · allègement mobile (évite le crash de l'onglet sur téléphone : trop d'effets GPU dans les grilles) */
+.cursus-jeu .jc-h{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.cursus-jeu .jc:not(.jc-xl)::after{mix-blend-mode:normal!important;filter:none!important}
+.cursus-jeu .je2:not(.jc-xl)::after{opacity:.28}
+.cursus-jeu .jc:not(.jc-xl) .jc-photo{filter:none}
+.cursus-jeu .jc:not(.jc-xl).jv1 .jc-photo{filter:sepia(.8)}.cursus-jeu .jc:not(.jc-xl).jv2 .jc-photo{filter:grayscale(1)}.cursus-jeu .jc:not(.jc-xl).jv3 .jc-photo{filter:hue-rotate(70deg) saturate(1.8)}.cursus-jeu .jc:not(.jc-xl).jv4 .jc-photo{filter:saturate(2)}.cursus-jeu .jc:not(.jc-xl).jv5 .jc-photo{filter:brightness(.7) hue-rotate(190deg)}
+.cursus-jeu .jv4:not(.jc-xl) .jc-art::before{background:radial-gradient(ellipse at 50% 35%,transparent 55%,rgba(0,0,0,.45));mix-blend-mode:normal}
+.cursus-jeu .jv5:not(.jc-xl) .jc-art::after{mix-blend-mode:normal;background:linear-gradient(180deg,transparent,rgba(30,27,75,.35))}
+.cursus-jeu .jc:not(.jc-xl){transition:none;will-change:auto}
+.cursus-jeu .jr5:not(.jc-cosmo):not(.jc-xl)::before{-webkit-mask:none;mask:none;padding:0;inset:0;border:2.5px solid #ff2d95;background:none;border-radius:14px}
