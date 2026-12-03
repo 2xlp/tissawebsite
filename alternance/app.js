@@ -2186,8 +2186,8 @@
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
     var sc = $(".tc-tabs") ? $(".tc-tabs").scrollLeft : 0;
-    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (JEU.etat && JEU.etat.illimite ? " (∞)" : nb ? " (" + nb + ")" : "")) + t("combat", "⚔️ Combat") + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + (CURSUS ? t("album", "📖 Album") : "") + t("vitrine", "🖼️ Vitrine") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "album") renderAlbum(); else if (CARTE_T === "vitrine") renderVitrine(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else if (CARTE_T === "combat") renderCombat(); else renderMesEntreprises();
+    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (JEU.etat && JEU.etat.illimite ? " (∞)" : nb ? " (" + nb + ")" : "")) + (CURSUS ? t("events", "🎉 Événements") : "") + t("combat", "⚔️ Combat") + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + (CURSUS ? t("album", "📖 Album") : "") + t("vitrine", "🖼️ Vitrine") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "events") renderEvents(); else if (CARTE_T === "album") renderAlbum(); else if (CARTE_T === "vitrine") renderVitrine(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else if (CARTE_T === "combat") renderCombat(); else renderMesEntreprises();
     var tb = $(".tc-tabs"); if (tb) { tb.scrollLeft = sc; var on = tb.querySelector('[aria-pressed="true"]'); if (on && (on.offsetLeft < tb.scrollLeft || on.offsetLeft + on.offsetWidth > tb.scrollLeft + tb.clientWidth)) tb.scrollLeft = on.offsetLeft - 16; }
   }
   function renderMesEntreprises() {
@@ -2399,7 +2399,7 @@
   var TG_TY = [["Feu", "🔥", "Flamme express", "Fournaise"], ["Plante", "🌿", "Racine solide", "Tempête de feuilles"], ["Foudre", "⚡", "Décharge", "Orage total"], ["Eau", "💧", "Vague froide", "Raz-de-marée"]];
   function jcTcg(c, opt) {
     var t = TG_TY[c.s % 4], fb = TG_TY[(c.s + 3) % 4], sp = Math.round(c.atk * 1.8);
-    return '<div class="jc tcg jr' + c.r + " je" + c.e + " tg-t" + (c.s % 4) + (c.cosmique ? " jc-cosmo" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '">' +
+    return '<div class="jc tcg jr' + c.r + " je" + c.e + " tg-t" + (c.s % 4) + (c.n === 159 && !c.cosmique && c.img ? " tg-alt" : "") + (c.cosmique ? " jc-cosmo" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '">' +
       '<div class="tg-in">' +
       '<div class="tg-top"><span class="tg-sub">' + esc(c.secteur) + '</span><b class="tg-nom">' + esc(c.metier) + '</b><span class="tg-pv"><small>PV</small>' + c.pv + '<i>' + t[1] + "</i></span></div>" +
       '<div class="tg-art">' + (c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="tg-emo">' + c.emo + "</span>") + '<i class="tg-holo"></i>' +
@@ -2457,7 +2457,7 @@
   // Cursus : chaque booster est un objet de la vie d'étudiant / d'entreprise
   var PK_TH = { stock: ["", "BOOSTER"], bonus: ["", "BOOSTER BONUS"], dore: ["", "BOOSTER DORÉ"], leg: ["", "BOOSTER LÉGENDAIRE"], myth: ["", "BOOSTER MYTHIQUE"] };
   function pkCorps(type, lbl, sous, n, infini) { var th = PK_TH[type] || PK_TH.stock;
-    return (n != null ? '<span class="bst-n">' + (infini ? "∞" : "×" + n) + "</span>" : "") + '<span class="pk-nom">' + th[1] + '</span><span class="pk-sous">' + (sous || lbl || "") + '</span><span class="pk-dents" aria-hidden="true"></span>'; }
+    return (n != null ? '<span class="bst-n">' + (infini ? "∞" : "×" + n) + "</span>" : "") + '<span class="pk-nom">' + (pkCorps.nom || th[1]) + '</span><span class="pk-sous">' + (sous || lbl || "") + '</span><span class="pk-dents" aria-hidden="true"></span>'; }
   function booster(type, n, lbl, sous, infini) {
     if (CURSUS) return '<div class="bst-w"><button type="button" class="bst pk pk-' + type + " bst-" + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" + pkCorps(type, lbl, sous, n, infini) + "</button>" +
       (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";
@@ -2754,6 +2754,79 @@
   });
   $("#cartes-b").addEventListener("input", function (e) { if (e.target.id === "vt-n") { var v = $("#vt-nv"); if (v) v.textContent = +e.target.value + 1; } });
   $("#cartes-b").addEventListener("click", function (e) { if (e.target.closest("#vt-plus")) { VIT.nb += 60; renderVitrine(true); } });
+
+  /* ===== Cursus : Événements (booster de Noël, happy hour, roue, tournoi, duels en direct, badges, profil) ===== */
+  var EV = { d: null, t: null, duel: null, dt: null };
+  function evPack(action, type, titre) { pkCorps.nom = titre; setTimeout(function () { pkCorps.nom = null; }, 1500); ouvrePack(type, 1, function () { return plusApi(action).then(function (d) { return api5("profil").then(function (p) { d.etat = p.etat; return d; }); }); }, titre); setTimeout(function () { if (CARTE_T === "events") renderEvents(); }, 4000); }
+  function renderEvents() {
+    var box = $("#cartes-c"); if (!box) return;
+    if (!EV.d) box.innerHTML = '<p class="obj-t">Chargement des événements…</p>';
+    Promise.all([plusApi("ev"), plusApi("tournoi"), plusApi("badges"), plusApi("duel_liste")]).then(function (r) {
+      if (CARTE_T !== "events") return;
+      var ev = r[0], to = r[1], bd = r[2], du = r[3]; EV.d = ev;
+      var h = ev.happy, hb = h.active ? (h.pris ? '<div class="ev-happy on pris"><b>⚡ HAPPY HOUR EN COURS</b><small>Tu as déjà pris ton booster · encore ' + h.reste_min + ' min pour les autres</small></div>' : '<button type="button" class="ev-happy on" data-ev-happy><b>⚡ HAPPY HOUR · ' + h.reste_min + ' min restantes</b><small>Ton booster Happy Hour gratuit : 1 Épique minimum, Légendaire 2× plus fréquente</small><i>Ouvrir ›</i></button>')
+        : '<div class="ev-happy"><b>⚡ Happy hour</b><small>' + (h.fini ? "Celle d'aujourd'hui est passée. Demain, une nouvelle heure surprise !" : "Aujourd'hui à " + h.heure + " h, pendant 1 heure. Reviens à ce moment-là !") + "</small></div>";
+      var noel = ev.noel.dispo ? '<div class="ev-noel"><button type="button" class="bst pk pk-dore ev-noel-pk" data-ev-noel' + (ev.noel.pris ? " disabled" : "") + '>' + (pkCorps.nom = "BOOSTER DE NOËL", "") + pkCorps("dore", "BOOSTER DE NOËL", ev.noel.pris ? "Reviens demain 🎄" : "1 par jour · touche pour ouvrir") + (pkCorps.nom = null, "") + '</button><div><b>🎄 Booster de Noël</b><small>1 gratuit par jour jusqu\'au 25 décembre. 1 Épique minimum et 30 % de chance d\'avoir en plus une carte du calendrier de l\'Avent.</small></div></div>' : "";
+      var L = ev.roue.lots, n = L.length, cols = ["#ff4d5a", "#ffd166", "#2ee07a", "#4cc3ff", "#b388ff", "#ff8fd1", "#ff9f43", "#7cf5ff"];
+      var roue = '<div class="ev-roue"><div class="rw"><div class="rw-d" id="rw-d" style="background:conic-gradient(' + L.map(function (x, i) { return cols[i % 8] + " " + (i * 360 / n) + "deg " + ((i + 1) * 360 / n) + "deg"; }).join(",") + ')">' + L.map(function (x, i) { return '<span style="--a:' + ((i + 0.5) * 360 / n) + 'deg">' + esc(x) + "</span>"; }).join("") + '</div><i class="rw-p"></i></div><div><b>🎡 Roue de la chance</b><small>1 tour gratuit par jour : pièces, boosters dorés, légendaires, morceaux de Cosmique… et parfois un booster mythique !</small><button type="button" class="btn btn-accent" data-ev-roue' + (ev.roue.pris ? " disabled" : "") + ">" + (ev.roue.pris ? "Reviens demain" : "Tourner la roue") + "</button></div></div>";
+      var j = Math.floor(to.fin_ms / 86400000), hh = Math.floor(to.fin_ms % 86400000 / 3600000);
+      var tour = '<div class="ev-sec"><h4>🏆 Tournoi de la semaine</h4><small>Celui qui gagne le plus de points d\'ici dimanche minuit remporte 1 000 🪙 et le badge 🥇 Champion. Fin dans ' + j + " j " + hh + ' h.</small><div class="ev-to">' + to.top.slice(0, 15).map(function (x, i) { return '<button type="button" class="ev-tl' + (x.moi ? " moi" : "") + '" data-ev-profil="' + esc(x.code || "") + '"><span>' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + "</span><b>" + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><em>+" + fmtN(x.gain) + "</em></button>"; }).join("") + "</div></div>";
+      var duels = '<div class="ev-sec"><h4>⚔️ Duel en direct</h4><small>Défie quelqu\'un de la classe avec son code joueur : vos 3 meilleures cartes s\'affrontent, chacun joue son tour depuis son téléphone. Le gagnant prend 40 🪙.</small><form class="ev-df" id="ev-df"><input name="c" maxlength="6" placeholder="Code joueur" required autocomplete="off"><button class="btn btn-accent">Défier</button></form>' +
+        (du.duels.length ? du.duels.map(function (x) { return '<div class="ev-du"><span>' + (x.statut === "en_cours" ? "🔴 En cours avec " : x.recu ? "📩 " : "⏳ En attente de ") + "<b>" + esc(x.avec) + "</b>" + (x.recu && x.statut === "attente" ? " te défie !" : "") + "</span>" + (x.statut === "en_cours" ? '<button type="button" class="btn btn-accent" data-ev-duel="' + x.id + '">Jouer</button>' : x.recu ? '<button type="button" class="btn btn-accent" data-ev-acc="' + x.id + '">Accepter</button><button type="button" class="btn btn-ghost" data-ev-ref="' + x.id + '">Non</button>' : "") + "</div>"; }).join("") : "") + "</div>";
+      var bad = '<div class="ev-sec"><h4>🎖️ Badges · ' + bd.liste.filter(function (x) { return x.ok; }).length + " / " + bd.liste.length + '</h4><small>Chaque badge débloqué rapporte des pièces, une seule fois.</small><div class="ev-bd">' + bd.liste.map(function (x) { return '<div class="ev-b' + (x.ok ? " ok" : "") + '"><span>' + x.emo + "</span><b>" + esc(x.nom) + "</b><small>" + esc(x.desc) + " · +" + x.p + " 🪙</small></div>"; }).join("") + "</div></div>";
+      if (bd.neufs && bd.neufs.length) { toast("🎖️ " + bd.neufs.length + " nouveau" + (bd.neufs.length > 1 ? "x badges" : " badge") + " débloqué" + (bd.neufs.length > 1 ? "s" : "") + " ! Pièces ajoutées"); try { confettis(); } catch (x) {} }
+      var prof = '<div class="ev-sec"><h4>👤 Mon profil</h4><small>Choisis ton titre et tes 3 plus belles cartes : les autres les voient en touchant ton pseudo dans le tournoi.</small><button type="button" class="btn btn-ghost btn-wide" data-ev-profil="">Voir et modifier mon profil</button></div>';
+      box.innerHTML = hb + noel + roue + duels + tour + prof + bad;
+    }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Événements indisponibles</b>' + esc(er.message) + "</div>"; });
+  }
+  function evProfil(code) {
+    var m = document.createElement("div"); m.className = "ev-modal"; m.innerHTML = '<div class="ev-mbox"><p class="obj-t">Chargement…</p></div>'; document.body.appendChild(m);
+    m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-ev-x]")) m.remove(); });
+    plusApi("profil_voir", code ? { code: code } : {}).then(function (p) {
+      var b = m.querySelector(".ev-mbox");
+      b.innerHTML = '<button type="button" class="ev-x" data-ev-x>✕</button><div class="ev-ph"><b>' + esc(p.pseudo) + "</b>" + (p.titre ? '<em>« ' + esc(p.titre) + " »</em>" : "") + "<small>" + fmtN(p.points) + " points · " + fmtN(p.uniques) + " cartes · " + fmtN(p.packs) + ' boosters</small></div><div class="ev-p3">' + p.cartes.map(function (id) { return jc(id, {}); }).join("") + "</div>" +
+        (p.badges.length ? '<div class="ev-pb">' + p.badges.map(function (x) { return '<span title="' + esc(x.nom) + '">' + x.emo + " " + esc(x.nom) + "</span>"; }).join("") + "</div>" : '<p class="obj-t">Pas encore de badge.</p>') +
+        (p.moi ? '<div class="ev-pe"><h4>Modifier</h4><label>Titre <select id="ev-tit"><option value="">Aucun</option>' + p.titres.concat(["Fan de Tissa", "Collectionneur fou", "Roi des boosters", "Chasseur de Cosmiques"]).filter(function (x, i, a) { return a.indexOf(x) === i; }).map(function (x) { return "<option" + (x === p.titre ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + '</select></label><p class="obj-t">Touche 3 cartes parmi tes meilleures :</p><div class="ev-pick" id="ev-pick"><p class="obj-t">Chargement…</p></div><button type="button" class="btn btn-accent btn-wide" data-ev-save>Enregistrer mon profil</button></div>' : "");
+      if (p.moi) { var sel = p.cartes.slice(); api5("collection", { tri: "puissance" }).then(function (d) { var pk = m.querySelector("#ev-pick"); if (!pk) return; var ids = d.cartes.slice(0, 24).map(function (x) { return Number(x.carte); }); p.cartes.forEach(function (id) { if (ids.indexOf(id) < 0) ids.unshift(id); });
+        var dessine = function () { pk.innerHTML = ids.map(function (id) { return '<div class="ev-pc' + (sel.indexOf(id) >= 0 ? " on" : "") + '" data-ev-pc="' + id + '">' + jc(id, {}) + "</div>"; }).join(""); }; dessine();
+        pk.addEventListener("click", function (e) { var c = e.target.closest("[data-ev-pc]"); if (!c) return; e.stopPropagation(); var id = +c.dataset.evPc, i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else { if (sel.length >= 3) sel.shift(); sel.push(id); } dessine(); }, true); });
+        b.querySelector("[data-ev-save]").addEventListener("click", function () { plusApi("profil_set", { cartes: sel, titre: b.querySelector("#ev-tit").value }).then(function () { toast("✅ Profil enregistré"); m.remove(); }).catch(function (er) { toast(er.message); }); }); }
+    }).catch(function (er) { m.querySelector(".ev-mbox").innerHTML = '<button type="button" class="ev-x" data-ev-x>✕</button><p>' + esc(er.message) + "</p>"; });
+  }
+  function evDuel(id) {
+    var m = $(".ev-duelm"); if (!m) { m = document.createElement("div"); m.className = "ev-modal ev-duelm"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="ev-mbox"><p class="obj-t">Connexion au duel…</p></div>';
+    var stop = function () { clearInterval(EV.dt); EV.dt = null; m.remove(); };
+    var bar = function (c) { return '<i class="ev-hp"><i style="width:' + Math.max(0, Math.round(c.pv / c.max * 100)) + '%"></i></i>'; };
+    var vue = function (d) {
+      var D = d.duel, M = D.moi[D.i_moi], L = D.lui[D.i_lui], b = m.querySelector(".ev-mbox"); if (!b) return;
+      b.innerHTML = '<button type="button" class="ev-x" data-ev-x>✕</button><div class="ev-dh"><b>⚔️ Duel contre ' + esc(D.adv) + "</b><small>" + (D.statut === "fini" ? (D.gagne ? "🏆 Tu as gagné ! +40 🪙" : "😵 Tu as perdu…") : D.mon_tour ? "🟢 À toi de jouer !" : "⏳ Tour de " + esc(D.adv) + "…") + "</small></div>" +
+        '<div class="ev-arene"><div class="ev-cb lui">' + (L ? jc(L.id, {}) + bar(L) + "<small>" + L.pv + " / " + L.max + " PV</small>" : "") + "</div><div class=\"ev-vs\">VS</div><div class=\"ev-cb moi\">" + (M ? jc(M.id, {}) + bar(M) + "<small>" + M.pv + " / " + M.max + " PV</small>" : "") + "</div></div>" +
+        '<div class="ev-log">' + D.log.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" +
+        (D.statut === "en_cours" ? '<div class="ev-coups"><button type="button" class="btn btn-accent" data-ev-coup="attaque"' + (D.mon_tour ? "" : " disabled") + '>⚔️ Attaque</button><button type="button" class="btn btn-accent" data-ev-coup="special"' + (D.mon_tour && M && M.sp > 0 ? "" : " disabled") + ">💥 Spécial (" + (M ? M.sp : 0) + ')</button><button type="button" class="btn btn-ghost" data-ev-coup="garde"' + (D.mon_tour ? "" : " disabled") + '>🛡️ Garde</button><button type="button" class="btn btn-ghost" data-ev-coup="fuir">🏳️ Abandon</button></div><small class="ev-tip">90 s sans jouer = défaite</small>' : "");
+      if (D.statut === "fini" && EV.dt) { clearInterval(EV.dt); EV.dt = null; if (D.gagne) { try { confettis(); } catch (x) {} } }
+    };
+    var maj = function () { plusApi("duel_etat", { id: id }).then(vue).catch(function () {}); };
+    m.onclick = function (e) { if (e.target === m || e.target.closest("[data-ev-x]")) { stop(); if (CARTE_T === "events") renderEvents(); return; } var c = e.target.closest("[data-ev-coup]"); if (c && !c.disabled) { m.querySelectorAll("[data-ev-coup]").forEach(function (x) { x.disabled = true; }); plusApi("duel_jouer", { id: id, coup: c.dataset.evCoup }).then(vue).catch(function (er) { toast(er.message); maj(); }); } };
+    clearInterval(EV.dt); EV.dt = setInterval(maj, 2000); maj();
+  }
+  $("#cartes-b").addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest("[data-ev-happy]")) return evPack("happy_ouvre", "leg", "BOOSTER HAPPY HOUR");
+    if (t.closest("[data-ev-noel]") && !t.closest("[data-ev-noel]").disabled) return evPack("noel_ouvre", "dore", "BOOSTER DE NOËL");
+    var pr = t.closest("[data-ev-profil]"); if (pr) return evProfil(pr.dataset.evProfil);
+    var du = t.closest("[data-ev-duel]"); if (du) return evDuel(+du.dataset.evDuel);
+    var ac = t.closest("[data-ev-acc]"); if (ac) { plusApi("duel_accepter", { id: +ac.dataset.evAcc }).then(function () { evDuel(+ac.dataset.evAcc); }).catch(function (er) { toast(er.message); renderEvents(); }); return; }
+    var rf = t.closest("[data-ev-ref]"); if (rf) { plusApi("duel_accepter", { id: +rf.dataset.evRef, non: 1 }).then(renderEvents).catch(function (er) { toast(er.message); }); return; }
+    var rw = t.closest("[data-ev-roue]"); if (rw && !rw.disabled) { rw.disabled = true; plusApi("roue").then(function (d) { var n = d.lots.length, dk = $("#rw-d"), fin = 360 * 6 + (360 - (d.k + 0.5) * 360 / n);
+      if (dk) { dk.style.transition = "transform 4.2s cubic-bezier(.15,.85,.2,1)"; dk.style.transform = "rotate(" + fin + "deg)"; }
+      try { SON.apparait(); } catch (x) {}
+      setTimeout(function () { toast("🎡 Tu gagnes : " + d.lot + " !"); try { confettis(); } catch (x) {} jeuProfil().then(function () { if (CARTE_T === "events") renderEvents(); }); }, 4400); }).catch(function (er) { toast(er.message); rw.disabled = false; }); }
+  });
+  $("#cartes-b").addEventListener("submit", function (e) {
+    if (e.target.id !== "ev-df") return; e.preventDefault();
+    plusApi("duel_defier", { code: e.target.c.value }).then(function (d) { toast("⚔️ Défi envoyé ! Le duel commence dès qu'il accepte"); renderEvents(); var att = setInterval(function () { plusApi("duel_etat", { id: d.id }).then(function (x) { if (x.duel.statut === "en_cours") { clearInterval(att); evDuel(d.id); } else if (x.duel.statut !== "attente") clearInterval(att); }).catch(function () { clearInterval(att); }); }, 3000); setTimeout(function () { clearInterval(att); }, 600000); }).catch(function (er) { toast(er.message); });
+  });
   function renderClassement() {
     var box = $("#cartes-c"); box.innerHTML = '<p class="obj-t">Chargement du classement…</p>';
     api5("classement").then(function (d) {
