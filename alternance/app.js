@@ -2089,7 +2089,8 @@
   function ouvre(id) { if (id === "cartes") setTimeout(function () { SON.fond(true); }, 0);
     if (id === "cartes" && !document.documentElement.classList.contains("tc-on")) { TC_Y = scrollY; document.documentElement.classList.add("tc-on"); }
     $("#" + id).hidden = false; document.body.style.overflow = "hidden"; }
-  function ferme(id) { $("#" + id).hidden = true; document.body.style.overflow = ""; if (id === "cartes") SON.fond(false);
+  function ferme(id) { if (id === "cartes" && CURSUS) { location.href = CUR_RET || "https://cursus-pigier-dijon.netlify.app/"; return; } // Cursus : fermer le jeu = retour aux cours (sinon écran vide)
+    $("#" + id).hidden = true; document.body.style.overflow = ""; if (id === "cartes") SON.fond(false);
     if (id === "cartes" && document.documentElement.classList.contains("tc-on")) { document.documentElement.classList.remove("tc-on"); scrollTo(0, TC_Y); } }
   $$("[data-x-close]").forEach(function (b) { b.addEventListener("click", function () { ferme(b.dataset.xClose); }); });
 
@@ -2334,7 +2335,7 @@
   function fermeCartes() { if (location.hash === "#cartes" && history.state && history.state.cartes) history.back(); else { ferme("cartes"); if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search + (PH[PAGE] || "")); } }
   addEventListener("popstate", function () { if (CURSUS && location.hash !== "#cartes") { location.replace(CUR_RET || "https://cursus-pigier-dijon.netlify.app/"); return; } // Cursus : la flèche retour du téléphone ramène aux cours (sinon écran blanc)
     if (location.hash !== "#cartes" && !$("#cartes").hidden) ferme("cartes"); else if (location.hash === "#cartes" && $("#cartes").hidden) ouvreCartes(true); });
-  $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.stopImmediatePropagation(); fermeCartes(); }, true); });
+  $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.stopImmediatePropagation(); if (CURSUS) { e.preventDefault(); location.href = CUR_RET || "https://cursus-pigier-dijon.netlify.app/"; return; } fermeCartes(); }, true); });
   if (location.hash === "#cartes") setTimeout(function () { ouvreCartes(true); }, 300);
   $("#t-cartes").addEventListener("click", function () { ouvreCartes(); });
   /* annonce une seule fois */
