@@ -22,7 +22,7 @@
     } catch (e) { return q; }
   })();
   if (CURSUS) { try { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.href = "manifest-cursus.webmanifest"; } catch (e) {} }
-  if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on");
+  if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on"); if (CURSUS) { var dN = new Date(); if (dN.getMonth() === 11 || (dN.getMonth() === 0 && dN.getDate() <= 6)) document.documentElement.classList.add("tc-noel"); }
   // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
   // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte (ou 5 éclats)
   var ULTIME = 2211361;
