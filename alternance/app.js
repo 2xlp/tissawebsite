@@ -34,7 +34,7 @@
     TC.SPECIALES[DIPLOME] = { metier: "Major de promo", modele: "Bachelor validé avec mention", emo: "🎓", atk: 980, def: 900, pv: 960, edition: "Promo Cursus", rarete: "Mythique", diplome: true };
     TC.SPECIALES[PERE_NOEL] = { metier: "Le Père Noël", modele: "Directeur commercial du pôle Nord", emo: "🎅", atk: 950, def: 950, pv: 950, edition: "Noël 2026", rarete: "Mythique de Noël", noel: true }; }
   // Cursus : 26 collections × 72 sujets, chaque sujet a son nom et sa vraie photo (Wikipédia / Wikimedia Commons)
-  if (CURSUS && window.TC && window.TC_CURSUS && TC_CURSUS.SUJETS) { var tcC0 = TC.carte; TC.carte = function (id) { var c = tcC0(id); if (c && !c.speciale) { var x = (TC_CURSUS.SUJETS[c.s] || [])[c.m * 12 + c.k]; if (x) { c.metier = x[0]; c.modele = c.secteur; if (x[1]) { c.img = x[1]; c.imgCr = "Wikimedia Commons (licence libre)"; } } } return c; };
+  if (CURSUS && window.TC && window.TC_CURSUS && TC_CURSUS.SUJETS) { var tcC0 = TC.carte; TC.carte = function (id) { var c = tcC0(id); if (c && !c.speciale) { var x = (TC_CURSUS.SUJETS[c.s] || [])[c.m * 12 + c.k]; if (x) { c.metier = x[0]; c.modele = c.secteur; if (c.s === 24 && x[2]) { var ini = x[0].replace(/^(The|Lil|Le|La)\s+/i, "").split(/[\s-]+/).filter(Boolean).map(function (w) { return w[0]; }).join("").slice(0, 3).toUpperCase(), hh = 0; for (var q = 0; q < x[0].length; q++) hh = (hh * 31 + x[0].charCodeAt(q)) % 360; c.poch = { ini: ini, h: hh, dr: x[2] === "fr" ? "🇫🇷" : "🇺🇸" }; } if (x[1]) { c.img = x[1]; c.imgCr = "Wikimedia Commons (licence libre)"; } } } return c; };
     // photo introuvable : on remet l'emoji du thème
     document.addEventListener("error", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("jc-photo")) { var sp = document.createElement("span"); sp.className = "jc-emo"; var k = t.closest("[data-jc]"), c = k ? TC.carte(+k.dataset.jc) : null; sp.textContent = c ? c.emoS : "🃏"; t.replaceWith(sp); } }, true); }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
@@ -2184,8 +2184,8 @@
     var t = function (v, lb) { return '<button type="button" data-ct="' + v + '" aria-pressed="' + (CARTE_T === v) + '">' + lb + "</button>"; };
     var nb = nbBoost();
     var sc = $(".tc-tabs") ? $(".tc-tabs").scrollLeft : 0;
-    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (JEU.etat && JEU.etat.illimite ? " (∞)" : nb ? " (" + nb + ")" : "")) + t("combat", "⚔️ Combat") + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + t("vitrine", "🖼️ Vitrine") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
-    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "vitrine") renderVitrine(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else if (CARTE_T === "combat") renderCombat(); else renderMesEntreprises();
+    $("#cartes-b").innerHTML = '<div class="tc-tabs" role="tablist">' + t("boosters", "🎴 Boosters" + (JEU.etat && JEU.etat.illimite ? " (∞)" : nb ? " (" + nb + ")" : "")) + t("combat", "⚔️ Combat") + t("boutique", "🛒 Boutique") + t("encheres", "🔨 Enchères") + t("collection", "📚 Collection") + (CURSUS ? t("album", "📖 Album") : "") + t("vitrine", "🖼️ Vitrine") + t("echanges", "🔄 Échanges") + t("salon", "🌍 Salon") + t("messages", "💬 Messages" + (JEU.etat && JEU.etat.non_lus ? " (" + JEU.etat.non_lus + ")" : "")) + t("classement", "🏆 Classement") + t("entreprises", "🏢 Mes entreprises") + '</div><div id="cartes-c"></div>';
+    if (CARTE_T === "boosters") renderBoosters(); else if (CARTE_T === "album") renderAlbum(); else if (CARTE_T === "vitrine") renderVitrine(); else if (CARTE_T === "collection") renderCollection(); else if (CARTE_T === "classement") renderClassement(); else if (CARTE_T === "echanges") renderEchanges(); else if (CARTE_T === "messages") renderMessages(); else if (CARTE_T === "boutique") renderBoutique(); else if (CARTE_T === "encheres") renderEncheres(); else if (CARTE_T === "salon") renderSalon(); else if (CARTE_T === "combat") renderCombat(); else renderMesEntreprises();
     var tb = $(".tc-tabs"); if (tb) { tb.scrollLeft = sc; var on = tb.querySelector('[aria-pressed="true"]'); if (on && (on.offsetLeft < tb.scrollLeft || on.offsetLeft + on.offsetWidth > tb.scrollLeft + tb.clientWidth)) tb.scrollLeft = on.offsetLeft - 16; }
   }
   function renderMesEntreprises() {
@@ -2263,7 +2263,7 @@
   }
   // le jeu a sa propre page plein écran, avec son adresse (#cartes) : le bouton retour du téléphone la ferme
   /* glisser à gauche / à droite pour changer d'onglet */
-  var ONGLETS = ["boosters", "combat", "boutique", "encheres", "collection", "vitrine", "echanges", "salon", "messages", "classement", "entreprises"];
+  var ONGLETS = ["boosters", "combat", "boutique", "encheres", "collection"].concat(CURSUS ? ["album"] : []).concat(["vitrine", "echanges", "salon", "messages", "classement", "entreprises"]);
   if (CURSUS) ONGLETS.pop();
   (function () {
     // le contenu suit le doigt, puis l'onglet suivant arrive du côté opposé
@@ -2389,7 +2389,7 @@
     opt = opt || {};
     return '<div class="jc jr' + c.r + " je" + c.e + (c.cosmique ? " jc-cosmo" : "") + (c.perso ? " jc-perso" : "") + (opt.xl ? " jc-xl" : "") + (opt.sel ? " jc-sel" : "") + '" data-jc="' + c.id + '" style="--h:' + (c.s * 15 + c.k * 3) % 360 + '">' +
       '<div class="jc-h"><b>' + esc(c.metier) + '</b><span class="jc-pv"><small>PV</small>' + c.pv + "</span></div>" +
-      '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span>' + (c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy" referrerpolicy="no-referrer"' + (c.imgCr ? ' title="Photo : ' + esc(c.imgCr) + '"' : "") + ">" : '<span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>") + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
+      '<div class="jc-art"><span class="jc-bokeh"></span><span class="jc-sol"></span><span class="jc-halo"></span><span class="jc-ombre"></span>' + (c.poch ? '<div class="jc-poch" style="--ph:' + c.poch.h + '"><b>' + esc(c.poch.ini) + '</b><i>🎤</i><span>' + c.poch.dr + '</span></div>' : c.img ? '<img class="jc-photo" src="' + c.img + '" alt="" loading="lazy" referrerpolicy="no-referrer"' + (c.imgCr ? ' title="Photo : ' + esc(c.imgCr) + '"' : "") + ">" : '<span class="jc-emo">' + c.emo + '</span><span class="jc-refl" aria-hidden="true">' + c.emo + "</span>") + (c.e === 7 ? '<img class="jc-sig" src="/img/tissa.webp" alt="" width="46" height="30"><i class="jc-sigt">Tissa</i>' : "") +
       '<span class="jc-mod">' + esc(c.modele) + "</span>" + (opt.n > 1 ? '<span class="tc-x">×' + opt.n + "</span>" : "") + (opt.neuf ? '<span class="po-new">NOUVEAU</span>' : "") + (c.cosmique ? '<span class="jc-cnum">' + (opt.cosmo ? "N° " + opt.cosmo + " / 10" : "1 sur 10") + "</span>" : "") + "</div>" +
       '<div class="jc-ty">' + esc(c.secteur) + " · " + esc(c.edition) + "</div>" +
       '<div class="jc-st"><span><i>⚔️</i><b>' + c.atk + '</b><small>ATQ</small></span><span><i>🛡️</i><b>' + c.def + "</b><small>DÉF</small></span></div>" +
@@ -2599,6 +2599,41 @@
           : JEU.dbl ? '<div class="empty"><b>Aucun double ici</b>Ouvre des boosters : les cartes que tu as déjà apparaîtront ici.</div>' : '<div class="empty"><b>Aucune carte ici</b>Ouvre des boosters pour remplir ta collection.</div>');
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Collection indisponible</b>' + esc(er.message) + "</div>"; });
   }
+  /* Cursus : album de collection — chaque collection se complète sujet par sujet, puis édition par édition (Holo, Or, Diamant, Signée) */
+  var ALB = { s: null, d: null, t: 0 };
+  var ALB_PAL = [["🥉", "Bronze", -1, "les 72 sujets"], ["🥈", "Argent", 2, "les 72 en Holo"], ["🥇", "Or", 3, "les 72 en Or"], ["💎", "Diamant", 5, "les 72 en Diamant"], ["✍️", "Légende", 7, "les 72 Signées Tissa"]];
+  function albCharge(force) {
+    if (ALB.d && !force && Date.now() - ALB.t < 60000) return Promise.resolve(ALB.d);
+    return fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-album", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: jeuTok() }) }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) throw new Error(d.error || "Album indisponible");
+      var m = {}; d.album.forEach(function (v) { m[Math.floor(v / 256)] = v % 256; }); ALB.d = m; ALB.t = Date.now(); return m; });
+  }
+  function albStats(m, s) {
+    var o = { suj: 0, pal: [0, 0, 0, 0, 0] };
+    for (var i = 0; i < 72; i++) { var b = m[s * 72 + i] || 0; if (!b) continue; o.suj++; ALB_PAL.forEach(function (p, j) { if (j && b & (1 << p[2])) o.pal[j]++; }); }
+    o.pal[0] = o.suj; return o;
+  }
+  function renderAlbum() {
+    var box = $("#cartes-c"); box.innerHTML = '<p class="obj-t">📖 Chargement de ton album…</p>';
+    albCharge().then(function (m) {
+      if (CARTE_T !== "album") return;
+      if (ALB.s == null) {
+        var tot = 0, med = [0, 0, 0, 0, 0];
+        var rows = TC.SECTEURS.map(function (S, s) { var st = albStats(m, s); tot += st.suj; st.pal.forEach(function (n, j) { if (n >= 72) med[j]++; });
+          var best = -1; st.pal.forEach(function (n, j) { if (n >= 72) best = j; });
+          return '<button type="button" class="alb-c" data-alb="' + s + '"><span class="alb-e">' + S[1] + '</span><span class="alb-n"><b>' + esc(S[0]) + '</b><small>' + st.suj + ' / 72 sujets' + (best >= 0 ? " · " + ALB_PAL[best][0] + " " + ALB_PAL[best][1] : "") + '</small><i class="alb-bar"><i style="width:' + Math.round(st.suj / 72 * 100) + '%"></i></i></span><span class="alb-m">' + ALB_PAL.map(function (p, j) { return '<em class="' + (st.pal[j] >= 72 ? "on" : "") + '" title="' + p[1] + " : " + p[3] + '">' + p[0] + "</em>"; }).join("") + "</span></button>"; }).join("");
+        box.innerHTML = '<div class="alb-top"><b>📖 Ton album</b><span>' + fmtN(tot) + " / " + fmtN(TC.SECTEURS.length * 72) + ' sujets trouvés</span><small>Complète chaque collection pour gagner ses médailles : ' + ALB_PAL.map(function (p) { return p[0] + " " + p[1] + " (" + p[3] + ")"; }).join(" · ") + '</small><div class="alb-med">' + ALB_PAL.map(function (p, j) { return "<span>" + p[0] + " <b>" + med[j] + "</b></span>"; }).join("") + '</div></div><div class="alb-l">' + rows + "</div>";
+        return;
+      }
+      var s = ALB.s, S = TC.SECTEURS[s], st = albStats(m, s), cases = [];
+      for (var mm = 5; mm >= 0; mm--) for (var k = 0; k < 12; k++) { var i = mm * 12 + k, b = m[s * 72 + i] || 0, e = -1; for (var q = 7; q >= 0; q--) if (b & (1 << q)) { e = q; break; }
+        var x = (TC_CURSUS.SUJETS[s] || [])[i] || ["?"];
+        cases.push(b ? '<div class="alb-case">' + jc(TC.id(s, mm, k, e, 0), {}) + '<div class="alb-dots">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (q) { return '<i class="' + (b & (1 << q) ? "on" : "") + '" title="' + esc(TC.EDITIONS[q]) + '"></i>'; }).join("") + "</div></div>"
+          : '<div class="alb-case alb-vide"><div class="alb-sil"><span>?</span><small>' + esc(x[0]) + "</small><em>Rang " + (mm + 1) + "</em></div></div>"); }
+      box.innerHTML = '<button type="button" class="btn btn-ghost" data-alb="-1">← Toutes les collections</button><div class="alb-top"><b>' + S[1] + " " + esc(S[0]) + "</b><span>" + st.suj + ' / 72 sujets</span><div class="alb-med">' + ALB_PAL.map(function (p, j) { return '<span class="' + (st.pal[j] >= 72 ? "on" : "") + '">' + p[0] + " " + p[1] + " <b>" + st.pal[j] + "/72</b></span>"; }).join("") + '</div><small>Les cases grises : sujets qu\'il te manque. Les petits points sous chaque carte : les éditions que tu as (Standard → Signée).</small></div><div class="alb-g">' + cases.join("") + "</div>";
+    }).catch(function (er) { box.innerHTML = '<p class="obj-t">' + esc(er.message) + "</p>"; });
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-alb]"); if (!b) return; var v = +b.dataset.alb; ALB.s = v < 0 ? null : v; renderAlbum(); var c = $("#cartes-c"); if (c) c.scrollIntoView({ block: "start" }); });
   /* vitrine : tout le catalogue (2 211 840 cartes), par secteur, métier, édition et série */
   var VIT = { s: 0, m: "", e: CURSUS ? 0 : "", n: 0, nb: 60 };
   function renderVitrine(plus) {

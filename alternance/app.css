@@ -1865,3 +1865,24 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .dipl-k{margin:0;color:#acd0ff;font:800 11px var(--body);letter-spacing:.08em}
 .dipl b{display:block;font:800 15px var(--body);color:#fff}
 .dipl small{display:block;opacity:.88;font-size:12.5px;line-height:1.4}
+
+/* Cursus : cartes rappeurs façon pochette (design original, pas de photo de personne) */
+.jc-poch{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,hsl(var(--ph) 90% 62%),hsl(calc(var(--ph) + 40) 70% 28%) 60%,#0b0b14);overflow:hidden}
+.jc-poch::before{content:"";position:absolute;inset:-20%;background:repeating-radial-gradient(circle at 70% 75%,rgba(255,255,255,.10) 0 2px,transparent 2px 9px);mix-blend-mode:overlay}
+.jc-poch b{position:relative;font:900 clamp(18px,34%,48px)/1 system-ui,sans-serif;color:#fff;letter-spacing:-1px;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 18px hsl(var(--ph) 100% 70% / .7)}
+.jc-poch i{position:absolute;left:8%;bottom:8%;font-style:normal;font-size:16px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.jc-poch span{position:absolute;right:8%;top:8%;font-size:14px}
+
+/* Cursus : album de collection */
+.alb-top{display:grid;gap:6px;margin:8px 0 12px;padding:12px;border-radius:14px;background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(14,165,233,.12));border:1px solid rgba(255,255,255,.12)}
+.alb-top>b{font-size:17px}.alb-top>span{font-weight:700}.alb-top small{opacity:.8;font-size:12px;line-height:1.35}
+.alb-med{display:flex;flex-wrap:wrap;gap:6px}.alb-med span{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12px;opacity:.6}.alb-med span.on,.alb-top>.alb-med span{opacity:1}
+.alb-l{display:grid;gap:8px}
+.alb-c{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:inherit;text-align:left;cursor:pointer}
+.alb-e{font-size:28px;text-align:center}.alb-n{display:grid;gap:3px}.alb-n small{opacity:.75;font-size:12px}
+.alb-bar{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.alb-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#facc15)}
+.alb-m{display:flex;gap:2px}.alb-m em{font-style:normal;font-size:15px;filter:grayscale(1);opacity:.3}.alb-m em.on{filter:none;opacity:1}
+.alb-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.alb-case{display:grid;gap:4px}.alb-dots{display:flex;justify-content:center;gap:3px}.alb-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15)}.alb-dots i.on{background:#facc15;box-shadow:0 0 4px #facc15}
+.alb-sil{aspect-ratio:5/7;border-radius:10px;border:2px dashed rgba(255,255,255,.18);background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 8px,transparent 8px 16px);display:grid;place-items:center;align-content:center;gap:4px;padding:6px;text-align:center}
+.alb-sil span{font-size:30px;font-weight:900;opacity:.35}.alb-sil small{font-size:10px;opacity:.55;line-height:1.2}.alb-sil em{font-style:normal;font-size:9px;opacity:.4}
