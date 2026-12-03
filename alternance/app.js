@@ -24,7 +24,7 @@
   if (CURSUS) { try { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.href = "manifest-cursus.webmanifest"; } catch (e) {} }
   if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on");
   // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
-  // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte, 35 € pour celui qui la tire
+  // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte (ou 5 éclats)
   var ULTIME = 2211361;
   if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; TC.SPECIALES[ULTIME] = { metier: "Le Boss de la promo", modele: "Diplôme en or massif", emo: "👑", atk: 1000, def: 1000, pv: 1000, edition: "Unique au monde", rarete: "Mythique ultime", points: 50000 }; }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
@@ -2428,14 +2428,28 @@
   // Cursus : pack ultime (payé en pièces) avec 1 chance sur 80 d'un éclat ; 10 éclats = la carte ultime
   function ultimeHtml(e) {
     var n = e.eclats || 0, max = e.eclats_max || 10, prix = e.prix_ultime || 100000, peut = (e.points || 0) >= prix;
-    return '<div class="pult"><div class="pult-h"><span>👑</span><div><b>PACK ULTIME · ' + fmtN(prix) + ' points</b><small>Payé avec tes <b>points de score</b> (tu redescends au classement). 5 grosses cartes (1 Légendaire garantie) et <b>1 chance sur 80</b> d\'un <b>éclat de la carte ultime</b>. Réunis ' + max + " éclats pour forger LA carte ultime (35 €) avant tout le monde.</small></div></div>" +
-      '<div class="pult-e">' + Array.apply(null, Array(max)).map(function (_, i) { return '<i class="' + (i < n ? "a" : "") + '">💎</i>'; }).join("") + "</div>" +
+    return '<div class="pult"><div class="pult-h"><span>👑</span><div><b>PACK ULTIME · ' + fmtN(prix) + ' points</b><small>Payé avec tes <b>points de score</b> (tu redescends au classement). 5 grosses cartes (1 Légendaire garantie) et <b>1 chance sur ' + (e.chance_eclat || 20) + '</b> d\'un <b>éclat de la carte ultime</b> 💎. Réunis ' + max + " éclats pour forger LA carte ultime avant tout le monde.</small></div></div>" +
+      '<div class="pult-e">' + Array.apply(null, Array(max)).map(function (_, i) { return '<i class="' + (i < n ? "a" : "") + '" style="animation-delay:' + (i * 0.25) + 's">💎</i>'; }).join("") + "</div>" +
       '<p class="morc-k">' + n + " / " + max + " éclats · tu as " + fmtN(e.points || 0) + " points</p>" +
       (n >= max ? '<button type="button" class="btn btn-accent btn-wide" data-forger>👑 Forger la carte ultime</button>' : '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime' + (peut ? "" : " disabled") + ">" + (peut ? "Ouvrir ×1 (−" + fmtN(prix) + " points)" : "Pas assez de points : il t'en faut " + fmtN(prix)) + "</button>" + ((e.points || 0) >= prix * 10 ? '<button type="button" class="btn btn-accent btn-wide" data-pk-ultime="10" style="margin-top:8px">⚡ Ouvrir ×10 (−' + fmtN(prix * 10) + " points)</button>" : "")) + (JEU.admin ? '<p class="morc-k">Compte admin : tu peux ouvrir le pack, mais sans éclat (la carte ultime reste pour la classe).</p>' : "") + "</div>";
   }
   function ouvrePackUltime(nb) {
     nb = nb > 1 ? 10 : 1;
-    ouvrePack("myth", 1, function () { return api5("pack_ultime", { nb: nb }).then(function (d) { toast("👑 −" + fmtN(d.depense || d.etat.prix_ultime || 100000) + " points · il te reste " + fmtN(d.etat.points) + " points"); if (d.eclat) setTimeout(function () { toast("💎 " + (d.eclats_gagnes > 1 ? d.eclats_gagnes + " ÉCLATS" : "ÉCLAT") + " DE LA CARTE ULTIME ! (" + d.etat.eclats + " / " + (d.etat.eclats_max || 10) + ")"); try { SON.victoire(); confettis(); } catch (x) {} }, 1400); return d; }); }, "PACK ULTIME" + (nb > 1 ? " ×" + nb : ""));
+    ouvrePack("myth", 1, function () { return api5("pack_ultime", { nb: nb }).then(function (d) { toast("👑 −" + fmtN(d.depense || d.etat.prix_ultime || 100000) + " points · il te reste " + fmtN(d.etat.points) + " points"); if (d.eclat) ECLAT_FX = { k: d.eclats_gagnes || 1, n: d.etat.eclats, max: d.etat.eclats_max || 5 }; return d; }); }, "PACK ULTIME" + (nb > 1 ? " ×" + nb : ""));
+    var po = $("#packo"); if (po) po.dataset.ult = nb;
+  }
+  // 💎 animation des éclats de la carte ultime (jouée quand on referme le tirage du pack ultime)
+  var ECLAT_FX = null;
+  function eclatFx(o) {
+    if (!o) return; ECLAT_FX = null;
+    var ov = document.createElement("div"); ov.id = "eclat-fx"; ov.setAttribute("role", "dialog");
+    var slots = ""; for (var i = 0; i < o.max; i++) slots += '<i class="' + (i < o.n - o.k ? "a" : i < o.n ? "a nv" : "") + '" style="animation-delay:' + (1.1 + i * 0.12) + 's">💎</i>';
+    var eclats = ""; for (var j = 0; j < 14; j++) eclats += '<b style="--a:' + (j * 360 / 14) + 'deg;--d:' + (90 + Math.random() * 90) + 'px"></b>';
+    ov.innerHTML = '<div class="ef-in"><div class="ef-rayons"></div><div class="ef-cri">💎' + eclats + '</div><p class="ef-t">' + (o.k > 1 ? o.k + " ÉCLATS" : "ÉCLAT") + ' DE LA CARTE ULTIME !</p><div class="ef-slots">' + slots + '</div><p class="ef-s">' + o.n + " / " + o.max + (o.n >= o.max ? " · tu peux forger LA carte ultime 👑" : " · encore " + (o.max - o.n) + " pour la forger") + '</p><button type="button" class="btn btn-accent">Trop bien !</button></div>';
+    document.body.appendChild(ov);
+    try { SON.victoire(); confettis(); } catch (x) {}
+    var fin = function () { ov.classList.add("out"); setTimeout(function () { ov.remove(); renderBoosters(); }, 300); };
+    ov.querySelector("button").onclick = fin; setTimeout(function () { if (ov.isConnected) fin(); }, 9000);
   }
   function forgerUltime(bt) {
     bt.disabled = true; bt.textContent = "Forge en cours…";
@@ -2523,7 +2537,7 @@
     ids.sort(function (a, b) { var x = TC.carte(a), y = TC.carte(b); return y.r - x.r || y.e - x.e || y.m - x.m || x.k - y.k; });
     var sel = function (id, lb, val, opts) { return '<select id="' + id + '" aria-label="' + lb + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
     var S = TC.SECTEURS[spec ? 0 : +VIT.s];
-    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Le premier qui l\'obtient gagne 35 € par virement. Deux façons : 1 chance sur 200 millions par carte, ou forger 10 éclats (1 chance sur 80 par pack ultime à 100 000 points de score).</small>' +
+    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime</b><small>Une seule existe dans tout le jeu : le premier qui l\'obtient la garde pour toujours. Deux façons : 1 chance sur 200 millions par carte, ou forger 5 éclats 💎 (1 chance sur 20 par pack ultime à 100 000 points de score).</small>' +
       '<small class="vt-ult-g">' + (PRIME && PRIME.ultime && PRIME.ultime.gagnant ? "🏆 Tirée par " + esc(PRIME.ultime.gagnant.pseudo) : "Personne ne l'a encore tirée…") + "</small></div></div>" : "";
     if (CURSUS) primeHtml();
     box.innerHTML = ult + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
@@ -2669,7 +2683,7 @@
     nb = reqFn ? 1 : Math.max(1, Math.min(10, nb || 1, JEU.admin && type === "stock" ? 10 : e[type]));
     var el = $("#packo");
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
-    el.className = "packo"; delete el.dataset.demo; document.body.style.overflow = "hidden";
+    el.className = "packo"; delete el.dataset.demo; delete el.dataset.ult; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
       '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">' + BST_EMO + '</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
@@ -2705,8 +2719,9 @@
       }
       if (ev.target.closest("#po-next")) { packSuivant(el); return; }
       if (ev.target.closest("#po-skip")) { passeFin(el); return; }
+      if (ev.target.closest("#po-encore") && el.dataset.ult) { if (ECLAT_FX) { el.hidden = true; eclatFx(ECLAT_FX); return; } var nu = +el.dataset.ult, pu = (JEU.etat.prix_ultime || 100000) * nu; if ((JEU.etat.points || 0) < pu) { toast("Plus assez de points pour un autre pack ultime"); return; } ouvrePackUltime(nu); return; }
       if (ev.target.closest("#po-encore")) { var t = JEU.etat.myth ? "myth" : JEU.etat.leg ? "leg" : JEU.etat.dore ? "dore" : JEU.etat.bonus ? "bonus" : "stock"; ouvrePack(t, JEU.admin && t === "stock" ? 10 : Math.min(10, JEU.etat[t])); return; }
-      if (ev.target.closest("#po-fin")) { if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); }
+      if (ev.target.closest("#po-fin")) { if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; renderCartes(); if (ECLAT_FX) eclatFx(ECLAT_FX); }
     };
   }
   /* tirage : booster par booster (5 cartes), puis récap si plusieurs boosters */
@@ -2771,7 +2786,7 @@
     $("#po-res").innerHTML = '<div class="po-recap"><div class="po-rh"><div><b>' + neuves.length + "</b><small>nouvelles cartes</small></div><div><b>+" + fmtN(pts) + "</b><small>points</small></div></div>" +
       '<div class="po-rr">' + nbR.map(function (v, i) { return v ? '<span class="tc-pill ' + (i === 6 ? "jrp6" : "jrp" + i) + '"><b>' + v + "</b> " + noms[i] + "</span>" : ""; }).join("") + "</div>" +
       '<p class="po-rt">🏆 Tes meilleures cartes tirées</p><div class="po-rg po-best">' + best.slice(0, 12).map(function (x, i) { return '<div class="po-rc" style="--i:' + i + '">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div>"; }).join("") + "</div>" + (best.length > 12 ? '<p class="po-rt">+ ' + (best.length - 12) + " autres dans ta collection</p>" : "") + "</div>";
-    var n = nbBoost();
+    var n = el.dataset.ult ? Math.floor((JEU.etat.points || 0) / ((JEU.etat.prix_ultime || 100000) * (+el.dataset.ult))) : nbBoost();
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo) · ou touche n'importe où</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
   }
   /* --- sons du jeu (synthétisés, aucun fichier) --- */
@@ -2957,7 +2972,7 @@
       if (tv === 1) { id = ULTIME; k = TC.carte(ULTIME); }
       if (tv === 2) { id = ((((Math.floor(Math.random() * 24) * 6 + Math.floor(Math.random() * 6)) * 12 + Math.floor(Math.random() * 12)) * 8 + 6) * 160 + Math.floor(Math.random() * 160)) + 1; k = TC.carte(id); r = 6; t = FX_T[6]; }
       if (tv >= 3) t = [TR[1], TR[2]];
-      var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 200 000 000 · la seule du jeu · 35 € pour toi !"]; }
+      var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 200 000 000 · la seule du jeu · elle est à toi !"]; }
       for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
       var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : "") + (TR && troll && TR[0] ? " " + TR[0] : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
       fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
@@ -3010,7 +3025,7 @@
       return;
     }
     if (!reste) {
-      var n = nbBoost();
+      var n = el.dataset.ult ? Math.floor((JEU.etat.points || 0) / ((JEU.etat.prix_ultime || 100000) * (+el.dataset.ult))) : nbBoost();
       var nv = T ? T.tout.filter(function (x) { return x.neuf; }) : [];
       el.dataset.resume = nv.length + " nouvelle" + (nv.length > 1 ? "s" : "") + " carte" + (nv.length > 1 ? "s" : "") + " · +" + fmtN(nv.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0)) + " points";
       $("#po-k").textContent = el.dataset.demo ? "Démo terminée · rien n'a été ajouté à ta collection" : el.dataset.resume;
