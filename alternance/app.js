@@ -27,10 +27,11 @@
   // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte (ou 5 éclats)
   var ULTIME = 2211361;
   // calendrier de l'Avent (Cursus) : 24 cartes de Noël + la carte Père Noël (10 cadeaux)
-  var AVENT_ID = [2196791, 2198071, 2199351, 2200631, 2201911, 2203191, 2204471, 2205751, 2207031, 2208311, 2209591, 2210871, 2196792, 2198072, 2199352, 2200632, 2201912, 2203192, 2204472, 2205752, 2207032, 2208312, 2209592, 2197111], PERE_NOEL = 2197432;
+  var AVENT_ID = [2196791, 2198071, 2199351, 2200631, 2201911, 2203191, 2204471, 2205751, 2207031, 2208311, 2209591, 2210871, 2196792, 2198072, 2199352, 2200632, 2201912, 2203192, 2204472, 2205752, 2207032, 2208312, 2209592, 2197111], PERE_NOEL = 2197432, DIPLOME = 2198712;
   var AVENT_C = [["Lutin stagiaire", "Premier jour à l'atelier", "🧝"], ["Renne commercial", "Tournée de prospection", "🦌"], ["Bonhomme de neige", "Négo à froid", "⛄"], ["Sapin d'entreprise", "Team building", "🎄"], ["Boule de Noël", "Pitch brillant", "🔴"], ["Saint Nicolas", "Distributeur de bonbons", "🍬"], ["Chocolat chaud", "Pause du lundi", "☕"], ["Guirlande", "Réseau bien branché", "💡"], ["Pain d'épices", "Recette secrète", "🍪"], ["Traîneau", "Livraison express", "🛷"], ["Flocon", "Unique en son genre", "❄️"], ["Chaussette", "Prime de fin d'année", "🧦"], ["Bûche", "Closing du dessert", "🍰"], ["Étoile du sapin", "Employé du mois", "⭐"], ["Cadeau surprise", "Offre irrésistible", "🎁"], ["Cloche", "Relance client", "🔔"], ["Marché de Noël", "Stand de Dijon", "🎪"], ["Marrons chauds", "Vente à la criée", "🌰"], ["Bougie", "Veille commerciale", "🕯️"], ["Papier cadeau", "Packaging premium", "🎀"], ["Pingouin", "Expansion au pôle Sud", "🐧"], ["Calendrier", "Planning de décembre", "📅"], ["Lettre au Père Noël", "Cahier des charges", "✉️"], ["Réveillon", "Objectifs atteints", "🎆"]];
   if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; TC.SPECIALES[ULTIME] = { metier: "Le Boss de la promo", modele: "Diplôme en or massif", emo: "👑", atk: 1000, def: 1000, pv: 1000, edition: "Unique au monde", rarete: "Mythique ultime", points: 50000 };
     AVENT_C.forEach(function (x, i) { TC.SPECIALES[AVENT_ID[i]] = { metier: x[0], modele: x[1], emo: x[2], edition: "Avent · " + (i + 1) + " déc.", noel: true }; });
+    TC.SPECIALES[DIPLOME] = { metier: "Major de promo", modele: "Bachelor validé avec mention", emo: "🎓", atk: 980, def: 900, pv: 960, edition: "Promo Cursus", rarete: "Mythique", diplome: true };
     TC.SPECIALES[PERE_NOEL] = { metier: "Le Père Noël", modele: "Directeur commercial du pôle Nord", emo: "🎅", atk: 950, def: 950, pv: 950, edition: "Noël 2026", rarete: "Mythique de Noël", noel: true }; }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
   var KEY = CURSUS ? "tw-cursus-jeu" : "tw-alt";
@@ -2456,6 +2457,13 @@
     var fin = function () { ov.classList.add("out"); setTimeout(function () { ov.remove(); renderBoosters(); }, 300); };
     ov.querySelector("button").onclick = fin; setTimeout(function () { if (ov.isConnected) fin(); }, 9000);
   }
+  // 🎓 nouvelle carte : le Major de promo (sort le 4 décembre à 9 h)
+  function diplomeHtml(e) {
+    var dt = e.diplome_sortie - Date.now(), sortie = dt <= 0, h = Math.floor(dt / 3600000), m = Math.floor(dt % 3600000 / 60000);
+    if (!sortie) { clearTimeout(diplomeHtml.t); diplomeHtml.t = setTimeout(function () { if (CARTE_T === "boosters" && !$("#cartes").hidden) renderBoosters(); }, Math.min(dt + 500, 60000)); }
+    return '<div class="dipl' + (sortie ? " dipl-on" : "") + '"><div class="dipl-c" data-jc-voir="' + DIPLOME + '">' + (sortie ? jc(DIPLOME, {}) : '<b>🎓</b><span>?</span>') + '</div><div><p class="dipl-k">' + (sortie ? "NOUVELLE CARTE · DISPONIBLE" : "NOUVELLE CARTE · BIENTÔT") + '</p><b>' + (sortie ? "🎓 Le Major de promo" : "🎓 Une carte mystère arrive demain à 9 h") + "</b><small>" +
+      (sortie ? "Elle peut tomber dans n'importe quel booster : 1 chance sur " + fmtN(e.diplome_chance || 5000) + " par booster. Dur, mais pas impossible !" : "Sortie le 4 décembre à 9 h · encore " + h + " h " + (m < 10 ? "0" : "") + m + " min. Ensuite, 1 chance sur " + fmtN(e.diplome_chance || 5000) + " par booster.") + "</small></div></div>";
+  }
   /* ---------- 🎄 calendrier de l'Avent (Cursus) ---------- */
   function ouvreAvent() {
     var ov = $("#avent-ov"); if (ov) ov.remove();
@@ -2539,6 +2547,7 @@
       (CURSUS ? '<button type="button" class="cle-btn avent-btn" data-avent><span>🎄</span><b>Calendrier de l\'Avent</b><small>1 carte de Noël par jour · défi du jour · défi du Père Noël 🎅</small><i>›</i></button>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
       (CURSUS && e.morceaux ? morceauxHtml(e.morceaux) : "") +
+      (CURSUS && e.diplome_sortie ? diplomeHtml(e) : "") +
       (CURSUS && e.eclats != null ? ultimeHtml(e) : "") +
       ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' + (JEU.admin ? '<button type="button" data-demo="8">😈 Blague</button><button type="button" data-scream>😱 Screamer</button>' : "") : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
@@ -3032,6 +3041,7 @@
       if (tv === 1) { id = ULTIME; k = TC.carte(ULTIME); }
       if (tv === 2) { id = ((((Math.floor(Math.random() * 24) * 6 + Math.floor(Math.random() * 6)) * 12 + Math.floor(Math.random() * 12)) * 8 + 6) * 160 + Math.floor(Math.random() * 160)) + 1; k = TC.carte(id); r = 6; t = FX_T[6]; }
       if (tv >= 3) t = [TR[1], TR[2]];
+      if (k.diplome) t = ["🎓 MAJOR DE PROMO 🎓", "1 chance sur 5 000 par booster : bravo !"];
       if (k.noel) t = id === PERE_NOEL ? ["🎅 LE PÈRE NOËL 🎅", "La carte de Noël la plus dure à avoir"] : ["🎄 CARTE DE NOËL 🎄", String(k.edition)];
       var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 200 000 000 · la seule du jeu · elle est à toi !"]; }
       for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';

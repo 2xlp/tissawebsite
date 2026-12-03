@@ -1854,3 +1854,14 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .av-cad i{font-style:normal;font-size:18px;filter:grayscale(1);opacity:.3}
 .av-cad i.a{filter:none;opacity:1}
 @media (prefers-reduced-motion:reduce){.av-case.dispo{animation:none}}
+
+/* 🎓 Major de promo */
+.dipl{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin:0 0 12px;padding:12px 14px;border-radius:16px;border:1.5px solid rgba(140,180,255,.55);background:linear-gradient(135deg,rgba(40,60,140,.45),rgba(10,20,50,.45))}
+.dipl-c{width:84px;height:118px;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,.35);border:1.5px dashed rgba(180,200,255,.5);cursor:pointer;position:relative}
+.dipl-c>b{font-size:40px;filter:brightness(0) drop-shadow(0 0 8px #9cf);animation:ef-brille 2.4s ease-in-out infinite}
+.dipl-c>span{position:absolute;bottom:8px;font:900 22px var(--body);color:#cde}
+.dipl-on .dipl-c{border-style:solid}
+.dipl-on .dipl-c .jc{transform:scale(.5);transform-origin:center}
+.dipl-k{margin:0;color:#acd0ff;font:800 11px var(--body);letter-spacing:.08em}
+.dipl b{display:block;font:800 15px var(--body);color:#fff}
+.dipl small{display:block;opacity:.88;font-size:12.5px;line-height:1.4}
