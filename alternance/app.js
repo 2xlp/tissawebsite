@@ -9,7 +9,7 @@
   var CURSUS = (function () { var q = /[?&]cursus=1/.test(location.search); try { if (q) sessionStorage.setItem("tw-cursus", "1"); return q || sessionStorage.getItem("tw-cursus") === "1"; } catch (e) { return q; } })();
   if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on");
   // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
-  // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 10 millions par carte, 35 € pour celui qui la tire
+  // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte, 35 € pour celui qui la tire
   var ULTIME = 2211361;
   if (CURSUS && window.TC && window.TC_CURSUS) { TC.SECTEURS = TC_CURSUS.SECTEURS; TC.EMOS = TC_CURSUS.EMOS; TC.SPECIALES = {}; TC.SPECIALES[ULTIME] = { metier: "Le Boss de la promo", modele: "Diplôme en or massif", emo: "👑", atk: 1000, def: 1000, pv: 1000, edition: "Unique au monde", rarete: "Mythique ultime", points: 50000 }; }
   var BST_EMO = CURSUS ? "📞 🤝 📣 📱 🎓 💼" : "🚗 ✈️ 🥐 💻 🏦 🏗️";
@@ -2379,7 +2379,7 @@
   function primeUltime(U) {
     U = U || { montant: 35 }; var g = U.gagnant;
     if (g) return '<div class="prime-2"><b>👑 ' + (g.moi ? "C'est toi qui as LA carte ultime !" : esc(g.pseudo) + " a tiré LA carte ultime") + "</b><small>" + (g.moi ? "Va voir Hugo pour tes " + U.montant + " € 💶" : "Les " + U.montant + " € sont gagnés. Elle est visible dans la Vitrine.") + "</small></div>";
-    return '<div class="prime-2 prime-ult"><div class="prime-ult-c" data-jc-voir="' + ULTIME + '">' + jc(ULTIME, {}) + '</div><div><b>👑 ' + U.montant + " € pour celui qui tire LA carte ultime</b><small>Une seule existe dans tout le jeu, 1 chance sur 10 millions par carte. Touche-la pour la voir en grand.</small></div></div>";
+    return '<div class="prime-2 prime-ult"><div class="prime-ult-c" data-jc-voir="' + ULTIME + '">' + jc(ULTIME, {}) + '</div><div><b>👑 ' + U.montant + " € pour celui qui tire LA carte ultime</b><small>Une seule existe dans tout le jeu, 1 chance sur 200 millions par carte. Touche-la pour la voir en grand.</small></div></div>";
   }
   function primeMyth(M) {
     M = M || { montant: 10, objectif: 10, moi: 0, top: [] };
@@ -2456,7 +2456,7 @@
     ids.sort(function (a, b) { var x = TC.carte(a), y = TC.carte(b); return y.r - x.r || y.e - x.e || y.m - x.m || x.k - y.k; });
     var sel = function (id, lb, val, opts) { return '<select id="' + id + '" aria-label="' + lb + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; };
     var S = TC.SECTEURS[spec ? 0 : +VIT.s];
-    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Celui qui la tire gagne 35 € par virement. Chance : 1 sur 10 millions par carte.</small>' +
+    var ult = CURSUS ? '<div class="vt-ult"><div class="vt-ult-c">' + jc(ULTIME, { xl: true }) + '</div><div class="vt-ult-t"><b>👑 LA carte ultime · 35 €</b><small>Une seule existe dans tout le jeu. Celui qui la tire gagne 35 € par virement. Chance : 1 sur 200 millions par carte.</small>' +
       '<small class="vt-ult-g">' + (PRIME && PRIME.ultime && PRIME.ultime.gagnant ? "🏆 Tirée par " + esc(PRIME.ultime.gagnant.pseudo) : "Personne ne l'a encore tirée…") + "</small></div></div>" : "";
     if (CURSUS) primeHtml();
     box.innerHTML = ult + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (24 secteurs × 6 métiers × 12 modèles × 8 éditions × 160 séries). Touche une carte pour la voir en grand.</p>" +
@@ -2838,7 +2838,7 @@
     return new Promise(function (fini) {
       var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = k.perso ? [String(k.edition).toUpperCase(), "Une carte rien qu'à toi"] : FX_T[r], parts = "";
       var troll = CURSUS && c.dataset.troll === "1", vraie = id; if (troll) { id = ULTIME; k = TC.carte(ULTIME); }
-      var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 10 000 000 · la seule du jeu · 35 € pour toi !"]; }
+      var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 200 000 000 · la seule du jeu · 35 € pour toi !"]; }
       for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
       var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
       fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
@@ -2857,7 +2857,7 @@
           var ti = fx.querySelector(".fx-t"), ca = fx.querySelector(".fx-card"), su = fx.querySelector(".fx-s"), kv = TC.carte(vraie);
           if (ti) ti.textContent = "😈 J'T'AI NIQUÉ !";
           if (ca) ca.innerHTML = jc(vraie, { xl: true });
-          if (su) su.innerHTML = "C'est pas la bonne… 🤡<small>T'as eu « " + esc(kv.metier) + " · " + esc(kv.modele) + " ». La vraie carte ultime t'attend toujours (1 sur 10 millions).</small>";
+          if (su) su.innerHTML = "C'est pas la bonne… 🤡<small>T'as eu « " + esc(kv.metier) + " · " + esc(kv.modele) + " ». La vraie carte ultime t'attend toujours (1 sur 200 millions).</small>";
           try { SON.finPack(0); } catch (x) {} if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (x) {}
           setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, 1400);
           return;
