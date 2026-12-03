@@ -2400,3 +2400,17 @@ html.cursus-jeu #cartes #cartes-b .tc-tabs button[aria-pressed="true"]{backgroun
 .cursus-jeu .tg-rs{color:#fff}
 .cursus-jeu .tg-num{color:rgba(255,255,255,.5)}
 .cursus-jeu .jc.tcg.jr0{background:linear-gradient(145deg,#6b7480,#2b3036 50%,#565e68)!important}
+/* ===== Cursus : vitrine hologramme (cartes super rares qui tournent sur elles-mêmes) ===== */
+.cursus-jeu .holo-sc{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end;margin:6px 0 18px;padding:18px 8px 34px;border-radius:16px;background:radial-gradient(90% 70% at 50% 100%,rgba(0,220,255,.16),transparent 70%),#07090d;border:1px solid rgba(80,220,255,.18);overflow:hidden}
+.cursus-jeu .holo-sc::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(120,230,255,.05) 0 1px,transparent 1px 4px)}
+.cursus-jeu .holo-p{position:relative;perspective:700px;display:flex;flex-direction:column;align-items:center}
+.cursus-jeu .holo-c{width:min(100%,150px);transform-style:preserve-3d;animation:holoSpin 7s linear infinite;animation-delay:var(--d,0s);filter:drop-shadow(0 0 10px rgba(0,220,255,.55))}
+.cursus-jeu .holo-c .jc{opacity:.88;pointer-events:auto}
+.cursus-jeu .holo-c .jc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(140,240,255,.16) 0 2px,transparent 2px 5px),linear-gradient(180deg,rgba(0,230,255,.18),transparent 40%,rgba(0,230,255,.12));mix-blend-mode:screen;animation:holoScan 2.4s linear infinite}
+.cursus-jeu .holo-faisceau{position:absolute;left:50%;bottom:-22px;width:120%;height:70%;transform:translateX(-50%);background:linear-gradient(0deg,rgba(0,220,255,.35),transparent);clip-path:polygon(40% 100%,60% 100%,100% 0,0 0);pointer-events:none;filter:blur(2px);opacity:.7;animation:holoBlink 3s ease-in-out infinite}
+.cursus-jeu .holo-socle{position:absolute;bottom:-26px;width:60%;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,230,255,.9),rgba(0,140,255,.25),transparent);box-shadow:0 0 18px rgba(0,220,255,.6)}
+.cursus-jeu .holo-t{position:absolute;left:0;right:0;bottom:6px;margin:0;text-align:center;font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:#7fe6ff;text-shadow:0 0 8px rgba(0,220,255,.7)}
+@keyframes holoSpin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+@keyframes holoScan{from{background-position:0 0,0 0}to{background-position:0 40px,0 0}}
+@keyframes holoBlink{0%,100%{opacity:.55}50%{opacity:.85}92%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.cursus-jeu .holo-c{animation:none}}
