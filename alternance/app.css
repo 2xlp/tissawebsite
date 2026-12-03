@@ -2325,3 +2325,14 @@ html.cursus-jeu #cartes #cartes-b .tc-tabs button[aria-pressed="true"]{backgroun
 .cursus-jeu .packo[data-fond=cristal] .po-fond>i:nth-child(1){background:repeating-linear-gradient(60deg,rgba(255,255,255,.07) 0 2px,transparent 2px 40px);filter:none;opacity:1}
 .cursus-jeu .packo[data-fond=cristal] .po-fond>i:nth-child(n+2){opacity:0}
 @media (prefers-reduced-motion:reduce){.cursus-jeu .po-fond,.cursus-jeu .po-fond>*{animation:none!important}}
+
+/* ===== Cursus : fond de carte par rareté (textures Venice) ===== */
+.cursus-jeu .jc.jr0{--rt:url(/img/rarete/commune.webp)}
+.cursus-jeu .jc.jr1{--rt:url(/img/rarete/tres-rare.webp)}
+.cursus-jeu .jc.jr2{--rt:url(/img/rarete/rare.webp)}
+.cursus-jeu .jc.jr3{--rt:url(/img/rarete/epique.webp)}
+.cursus-jeu .jc.jr4{--rt:url(/img/rarete/legendaire.webp)}
+.cursus-jeu .jc.jr5{--rt:url(/img/rarete/mythique.webp)}
+.cursus-jeu .jc.jc-cosmo{--rt:url(/img/rarete/cosmique.webp)}
+.cursus-jeu .jc:not(.jc-perso){background-image:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.42)),var(--rt)!important;background-size:cover!important;background-position:center!important}
+.cursus-jeu .jc.jr0:not(.jc-perso){background-image:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.55)),var(--rt)!important}
