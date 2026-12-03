@@ -2220,3 +2220,5 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .pk-rayon{left:-10%;right:-10%;bottom:82%;height:150%;border-radius:0;filter:blur(3px);clip-path:polygon(38% 100%,62% 100%,100% 0,0 0);background:linear-gradient(0deg,#fff 0%,var(--c) 25%,transparent 90%)}
 .pk-sort i{background:linear-gradient(160deg,#0b0b12,#1f1f2e);box-shadow:0 0 0 2px var(--c),0 0 18px var(--c),inset 0 0 0 6px rgba(255,255,255,.05)}
 .pk-sort i::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:var(--c);font-size:26px;text-shadow:0 0 10px var(--c)}
+.cursus-jeu .bst.pk{aspect-ratio:360/600!important;background-size:100% 100%!important;background-color:transparent!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 14px 18px rgba(0,0,0,.6))}
+.cursus-jeu .pk-corps,.cursus-jeu .pk-haut{background-size:100% 100%!important;background-color:transparent!important;box-shadow:none!important;border-radius:0!important}
