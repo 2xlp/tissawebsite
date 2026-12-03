@@ -2405,7 +2405,7 @@
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
       (CURSUS ? '<div class="prime" id="prime">' + primeHtml() + "</div>" : "") +
-      ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button><button type="button" data-demo="6">🌌 Cosmique</button></div>') +
+      ('<div class="demo-fx"><span>🎬 Aperçu des animations · faux boosters, rien n\'est ajouté</span><button type="button" data-demo="4">🏆 Légendaire</button><button type="button" data-demo="5">💗 Mythique</button>' + (CURSUS ? '<button type="button" data-demo="7">👑 Ultime</button>' : "") + '<button type="button" data-demo="6">🌌 Cosmique</button></div>') +
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.mega ? '<button type="button" class="bst-perso bst-mega" data-pk-mega' + (JEU.perso.mega.dispo ? "" : " disabled") + '><span class="bp-c">📦</span><span class="bp-t"><b>MÉGA PACK · ' + fmtN(JEU.perso.mega.n || 200) + ' CARTES</b><small>' + (JEU.perso.mega.dispo ? "Plein de petites cartes d'un coup · 1 par jour" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.mega.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.cadeau ? '<button type="button" class="bst-perso bst-cadeau" data-pk-cadeau><span class="bp-c">🎁</span><span class="bp-t"><b>PACK EXCLUSIF · ' + esc(JEU.perso.cadeau.nom.toUpperCase()) + '</b><small>Un seul au monde, rien que pour toi · carte photo garantie</small></span><span class="bp-go">Ouvrir</span></button>' : "") +
@@ -2519,7 +2519,7 @@
       return;
     }
     var dm = e.target.closest("[data-demo]");
-    if (dm) { var r = +dm.dataset.demo; ouvrePack(r === 4 ? "leg" : "myth", 1, function () { return Promise.resolve(demoPack(r)); }, "DÉMO " + (r === 4 ? "LÉGENDAIRE" : r === 5 ? "MYTHIQUE" : "COSMIQUE")); var po = $("#packo"); if (po) po.dataset.demo = "1"; return; }
+    if (dm) { var r = +dm.dataset.demo; ouvrePack(r === 4 ? "leg" : "myth", 1, function () { return Promise.resolve(demoPack(r)); }, "DÉMO " + (r === 4 ? "LÉGENDAIRE" : r === 5 ? "MYTHIQUE" : r === 7 ? "CARTE ULTIME" : "COSMIQUE")); var po = $("#packo"); if (po) po.dataset.demo = "1"; return; }
     if (e.target.closest("[data-pk-mega]")) { ouvrePack("stock", 1, function () { return api5("pack_perso", { mega: 1 }); }, "MÉGA PACK"); return; }
     if (e.target.closest("[data-pk-cadeau]")) { ouvrePack("myth", 1, function () { return api5("pack_perso", { cadeau: 1 }); }, "PACK EXCLUSIF"); return; }
     if (e.target.closest("[data-pk-perso]")) { ouvrePack("dore", 1, function () { return api5("pack_perso"); }, "PACK " + String((JEU.perso && JEU.perso.nom) || "Sai'").toUpperCase()); return; }
@@ -2552,6 +2552,7 @@
     var p = [0, 0, 1, 2].map(function (x) { var m = x ? 1 : 0, e = x === 2 ? 3 : x; return { id: id(R(24), m, R(12), e, R(160)), r: x, neuf: false }; });
     if (r === 4) p.push({ id: id(R(24), 4, R(12), 4, R(160)), r: 4, neuf: true });
     else if (r === 5) p.push({ id: id(R(24), 5, R(12), 5, R(160)), r: 5, neuf: true });
+    else if (r === 7) p.push({ id: ULTIME, r: 5, neuf: true });
     else p.push({ id: id(R(24), R(6), R(12), 6, R(160)), r: 5, neuf: true, cosmo: 1 + R(10) });
     return { ok: true, demo: true, packs: [p], etat: JEU.etat };
   }
@@ -2575,7 +2576,7 @@
     el.dataset.type = type;
     el.onclick = function (ev) {
       if (ev.target.closest("#po-son")) { ev.target.closest("#po-son").textContent = SON.bascule() ? "🔊" : "🔇"; majSonBtn(); return; }
-      if (ev.target.closest("#po-pack") && !ouvert) {
+      if (!ouvert && !ev.target.closest("button:not(#po-pack)")) {
         ouvert = true; $("#po-pack").classList.add("dechire"); SON.dechire();
         Promise.all([req, new Promise(function (ok) { setTimeout(ok, 450); })]).then(function (r) { montreTirage(r[0], el); });
         return;
@@ -2583,7 +2584,11 @@
       var c = ev.target.closest(".po-c");
       if (c && c.classList.contains("on")) { var z = c.classList.contains("po-zoom"); $$(".po-zoom", el).forEach(function (x) { x.classList.remove("po-zoom"); }); if (!z) c.classList.add("po-zoom"); return; }
       if (c) { retourneC(c, el); return; }
-      if (!ev.target.closest("button")) $$(".po-zoom", el).forEach(function (x) { x.classList.remove("po-zoom"); });
+      if (!ev.target.closest("button")) {
+        var zz = $$(".po-zoom", el); zz.forEach(function (x) { x.classList.remove("po-zoom"); });
+        // toucher n'importe où : retourne la carte suivante
+        var nx = !zz.length && el.querySelector(".po-c:not(.on):not(.po-charge)"); if (nx && !el.querySelector(".fx")) { retourneC(nx, el); return; }
+      }
       if (ev.target.closest("#po-all")) {
         var l = $$(".po-c:not(.on)", el), i = 0; $("#po-a").innerHTML = "";
         (function suite() { if (i >= l.length) return; var x = l[i++]; Promise.resolve(retourneC(x, el)).then(function () { setTimeout(suite, l.length > 5 ? 60 : 110); }); })();
@@ -2821,8 +2826,9 @@
   function fxCarte(c, el) {
     return new Promise(function (fini) {
       var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = k.perso ? [String(k.edition).toUpperCase(), "Une carte rien qu'à toi"] : FX_T[r], parts = "";
-      for (var i = 0; i < (r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
-      var fx = document.createElement("div"); fx.className = "fx fx-r" + r; fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
+      var ult = CURSUS && id === ULTIME; if (ult) { r = 6; t = ["👑 LA CARTE ULTIME 👑", "1 chance sur 10 000 000 · la seule du jeu · 35 € pour toi !"]; }
+      for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
+      var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
       fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
         '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
@@ -2831,7 +2837,8 @@
       if (sc) fx.style.setProperty("--sd", sc / 1000 + "s");
       if (r === 4) SON.leg(); else SON.myth(r >= 6);
       if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 50, 60, 50, 300] : r >= 5 ? [50, 60, 200] : [40, 60, 140]); } catch (x) {}
-      var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, sc ? sc + 300 : r >= 6 ? 1000 : 600);
+      if (ult) { fx.insertAdjacentHTML("afterbegin", '<div class="fx-ult-cour">👑</div><div class="fx-ult-pluie">' + ["💶", "✨", "👑", "✨", "💶", "✨", "👑", "✨", "💶", "✨"].map(function (x, i) { return '<i style="--i:' + i + ";left:" + (5 + i * 9) + '%">' + x + "</i>"; }).join("") + "</div>"); try { confettis(); setTimeout(confettis, 900); setTimeout(confettis, 1800); } catch (x) {} if (navigator.vibrate) try { navigator.vibrate([100, 60, 100, 60, 100, 60, 600]); } catch (x) {} }
+      var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, ult ? 2600 : sc ? sc + 300 : r >= 6 ? 1000 : 600);
       fx.addEventListener("click", function (e) { e.stopPropagation(); if (!pret) return; fx.classList.add("fx-out"); setTimeout(function () { fx.remove(); fini(); }, 260); });
     });
   }
