@@ -2261,3 +2261,67 @@ html.cursus-jeu #cartes-b .bst-zone::before{background:radial-gradient(circle,rg
 html.cursus-jeu #cartes-b .bst.pk{filter:drop-shadow(0 16px 20px rgba(0,0,0,.8))!important}
 html.cursus-jeu #cartes-b .jc-grid{gap:12px!important}
 html.cursus-jeu #cartes #cartes-b .tc-tabs button[aria-pressed="true"]{background:transparent!important;color:var(--n-t)!important;border-color:transparent!important;border-bottom:2px solid var(--n-y)!important;box-shadow:none!important;transform:none!important}
+
+/* ===== Cursus : décor qui change à chaque ouverture de booster (8 ambiances animées) ===== */
+.cursus-jeu .packo{isolation:isolate}
+.cursus-jeu .packo>.po-in,.cursus-jeu .packo>.po-son{position:relative;z-index:1}
+.cursus-jeu .po-fond{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#05060a;animation:pfTeinte 14s linear infinite}
+.cursus-jeu .po-fond>*{position:absolute;display:block}
+.cursus-jeu .po-fond>i{inset:-30%;filter:blur(40px);opacity:.85}
+.cursus-jeu .po-fond>i:nth-child(1){animation:pfDerive1 11s ease-in-out infinite alternate}
+.cursus-jeu .po-fond>i:nth-child(2){animation:pfDerive2 13s ease-in-out infinite alternate}
+.cursus-jeu .po-fond>i:nth-child(3){animation:pfDerive3 17s ease-in-out infinite alternate}
+.cursus-jeu .po-fond>b{inset:0}
+@keyframes pfTeinte{0%,100%{filter:hue-rotate(0)}50%{filter:hue-rotate(35deg)}}
+@keyframes pfDerive1{from{transform:translate(-8%,-4%) scale(1)}to{transform:translate(8%,6%) scale(1.15)}}
+@keyframes pfDerive2{from{transform:translate(6%,8%) rotate(0)}to{transform:translate(-6%,-6%) rotate(25deg)}}
+@keyframes pfDerive3{from{transform:scale(1.1) rotate(0)}to{transform:scale(.9) rotate(-30deg)}}
+@keyframes pfTourne{to{transform:rotate(360deg)}}
+@keyframes pfMonte{from{background-position:0 0}to{background-position:0 -600px}}
+@keyframes pfEclair{0%,86%,90%,100%{opacity:0}87%,89%{opacity:.85}88%{opacity:.2}}
+@keyframes pfVague{from{background-position:0 0,0 0}to{background-position:300px 120px,-240px 200px}}
+/* aurore boréale */
+.cursus-jeu .packo[data-fond=aurore] .po-fond{background:linear-gradient(180deg,#020814,#06172a 70%,#0a2236)}
+.cursus-jeu .packo[data-fond=aurore] .po-fond>i:nth-child(1){background:radial-gradient(40% 18% at 30% 30%,#22ffa0,transparent 70%)}
+.cursus-jeu .packo[data-fond=aurore] .po-fond>i:nth-child(2){background:radial-gradient(45% 15% at 65% 25%,#7c3aed,transparent 70%)}
+.cursus-jeu .packo[data-fond=aurore] .po-fond>i:nth-child(3){background:radial-gradient(35% 20% at 50% 45%,#16d6ff,transparent 70%)}
+.cursus-jeu .packo[data-fond=aurore] .po-fond>b{background-image:radial-gradient(1px 1px at 10% 20%,#fff,transparent),radial-gradient(1px 1px at 70% 10%,#fff,transparent),radial-gradient(1px 1px at 40% 70%,#fff,transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 25% 90%,#fff,transparent);background-size:220px 220px;opacity:.7}
+/* nébuleuse */
+.cursus-jeu .packo[data-fond=nebuleuse] .po-fond{background:#07020f}
+.cursus-jeu .packo[data-fond=nebuleuse] .po-fond>i:nth-child(1){background:radial-gradient(35% 35% at 35% 40%,#ff2d95,transparent 70%)}
+.cursus-jeu .packo[data-fond=nebuleuse] .po-fond>i:nth-child(2){background:radial-gradient(40% 30% at 65% 55%,#6d28d9,transparent 70%)}
+.cursus-jeu .packo[data-fond=nebuleuse] .po-fond>i:nth-child(3){background:radial-gradient(25% 25% at 55% 30%,#38bdf8,transparent 70%)}
+.cursus-jeu .packo[data-fond=nebuleuse] .po-fond>b{background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 60% 80%,#fde68a,transparent),radial-gradient(1px 1px at 80% 20%,#fff,transparent);background-size:160px 160px;opacity:.8}
+/* soleil : rayons qui tournent */
+.cursus-jeu .packo[data-fond=soleil] .po-fond{background:radial-gradient(circle at 50% 42%,#ffcc4d 0,#f97316 25%,#7c2d12 60%,#1c0a02 100%)}
+.cursus-jeu .packo[data-fond=soleil] .po-fond>b{inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.18) 0 6deg,transparent 6deg 18deg);animation:pfTourne 40s linear infinite}
+.cursus-jeu .packo[data-fond=soleil] .po-fond>i{opacity:0}
+/* océan profond */
+.cursus-jeu .packo[data-fond=ocean] .po-fond{background:linear-gradient(180deg,#0ea5e9 0%,#0b4a8a 35%,#041a3a 75%,#010814 100%)}
+.cursus-jeu .packo[data-fond=ocean] .po-fond>b{background-image:radial-gradient(60px 20px at 30% 30%,rgba(255,255,255,.18),transparent 70%),radial-gradient(80px 26px at 70% 50%,rgba(255,255,255,.12),transparent 70%);background-size:300px 160px,260px 200px;animation:pfVague 9s linear infinite;mix-blend-mode:screen}
+.cursus-jeu .packo[data-fond=ocean] .po-fond>i:nth-child(1){background:radial-gradient(30% 50% at 50% 0,rgba(186,230,253,.45),transparent 70%)}
+.cursus-jeu .packo[data-fond=ocean] .po-fond>i:nth-child(n+2){opacity:0}
+/* lave */
+.cursus-jeu .packo[data-fond=lave] .po-fond{background:linear-gradient(0deg,#7f1d1d 0%,#2a0505 55%,#0a0202 100%)}
+.cursus-jeu .packo[data-fond=lave] .po-fond>i:nth-child(1){background:radial-gradient(30% 25% at 30% 85%,#f97316,transparent 70%)}
+.cursus-jeu .packo[data-fond=lave] .po-fond>i:nth-child(2){background:radial-gradient(35% 25% at 75% 90%,#ef4444,transparent 70%)}
+.cursus-jeu .packo[data-fond=lave] .po-fond>i:nth-child(3){background:radial-gradient(20% 20% at 50% 70%,#fbbf24,transparent 70%)}
+.cursus-jeu .packo[data-fond=lave] .po-fond>b{background-image:radial-gradient(2px 2px at 20% 80%,#fdba74,transparent),radial-gradient(1.5px 1.5px at 60% 50%,#fb923c,transparent),radial-gradient(2px 2px at 85% 90%,#fde047,transparent);background-size:180px 300px;animation:pfMonte 6s linear infinite}
+/* forêt bioluminescente */
+.cursus-jeu .packo[data-fond=foret] .po-fond{background:linear-gradient(180deg,#021a14,#03241a 60%,#010d09)}
+.cursus-jeu .packo[data-fond=foret] .po-fond>i:nth-child(1){background:radial-gradient(30% 30% at 25% 60%,#10b981,transparent 70%)}
+.cursus-jeu .packo[data-fond=foret] .po-fond>i:nth-child(2){background:radial-gradient(30% 30% at 75% 40%,#2dd4bf,transparent 70%)}
+.cursus-jeu .packo[data-fond=foret] .po-fond>i:nth-child(3){background:radial-gradient(20% 20% at 50% 80%,#a3e635,transparent 70%)}
+.cursus-jeu .packo[data-fond=foret] .po-fond>b{background-image:radial-gradient(2px 2px at 15% 40%,#bef264,transparent),radial-gradient(1.5px 1.5px at 55% 70%,#5eead4,transparent),radial-gradient(2px 2px at 80% 25%,#86efac,transparent);background-size:200px 260px;animation:pfMonte 14s linear infinite;opacity:.9}
+/* tempête : éclairs */
+.cursus-jeu .packo[data-fond=tempete] .po-fond{background:linear-gradient(180deg,#0b1020,#151b30 60%,#05070d)}
+.cursus-jeu .packo[data-fond=tempete] .po-fond>i:nth-child(1){background:radial-gradient(50% 30% at 40% 20%,#334155,transparent 70%)}
+.cursus-jeu .packo[data-fond=tempete] .po-fond>i:nth-child(2){background:radial-gradient(40% 25% at 70% 30%,#1e293b,transparent 70%)}
+.cursus-jeu .packo[data-fond=tempete] .po-fond>i:nth-child(3){background:radial-gradient(30% 20% at 30% 40%,#3b82f6,transparent 70%);opacity:.35}
+.cursus-jeu .packo[data-fond=tempete] .po-fond>b{background:radial-gradient(60% 50% at 60% 20%,rgba(200,220,255,.9),transparent 70%);animation:pfEclair 4.5s linear infinite}
+/* cristal : prismes arc-en-ciel */
+.cursus-jeu .packo[data-fond=cristal] .po-fond{background:#0a0714}
+.cursus-jeu .packo[data-fond=cristal] .po-fond>b{inset:-60%;background:conic-gradient(from 0deg,#f472b6,#a78bfa,#60a5fa,#34d399,#facc15,#fb923c,#f472b6);opacity:.35;filter:blur(30px);animation:pfTourne 18s linear infinite}
+.cursus-jeu .packo[data-fond=cristal] .po-fond>i:nth-child(1){background:repeating-linear-gradient(60deg,rgba(255,255,255,.07) 0 2px,transparent 2px 40px);filter:none;opacity:1}
+.cursus-jeu .packo[data-fond=cristal] .po-fond>i:nth-child(n+2){opacity:0}
+@media (prefers-reduced-motion:reduce){.cursus-jeu .po-fond,.cursus-jeu .po-fond>*{animation:none!important}}
