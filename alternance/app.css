@@ -1888,3 +1888,22 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .alb-sil span{font-size:30px;font-weight:900;opacity:.35}.alb-sil small{font-size:10px;opacity:.55;line-height:1.2}.alb-sil em{font-style:normal;font-size:9px;opacity:.4}
 
 .jc-ville{position:absolute;left:4px;right:4px;bottom:4px;z-index:3;padding:2px 5px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+
+/* Cursus : cartes 3D (gyroscope / souris) + reflet holo */
+.cursus-jeu .rv-one .jc-xl,.cursus-jeu .vt-ult-c .jc-xl,.cursus-jeu .qz-win .jc-xl{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out;will-change:transform}
+.cursus-jeu .rv-one .jc-xl::after,.cursus-jeu .qz-win .jc-xl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;background:radial-gradient(circle at var(--sx,50%) var(--sy,40%),rgba(255,255,255,.45),rgba(255,255,255,0) 45%),linear-gradient(115deg,transparent 30%,rgba(255,0,180,.18) 45%,rgba(0,220,255,.18) 55%,transparent 70%);background-size:100% 100%,250% 250%;background-position:0 0,var(--sx,50%) var(--sy,50%);mix-blend-mode:screen}
+.cursus-jeu .rv-one .jc.jr0.jc-xl::after,.cursus-jeu .rv-one .jc.jr1.jc-xl::after{background:radial-gradient(circle at var(--sx,50%) var(--sy,40%),rgba(255,255,255,.3),rgba(255,255,255,0) 40%)}
+/* fusion */
+.fus-btn{background:linear-gradient(90deg,#f97316,#ef4444)!important;color:#fff!important}
+.fus-fx{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgba(249,115,22,.55),rgba(0,0,0,0) 60%);animation:fusFx 1.2s ease-out forwards}
+.fus-fx b{font-size:120px;animation:fusB 1.2s ease-out forwards}
+@keyframes fusFx{0%{opacity:0}15%{opacity:1}100%{opacity:0}}@keyframes fusB{0%{transform:scale(.2) rotate(-20deg)}40%{transform:scale(1.4) rotate(8deg)}100%{transform:scale(2.2);opacity:0}}
+/* quiz des cours */
+.alb-cours{margin-bottom:10px;background:linear-gradient(135deg,rgba(250,204,21,.18),rgba(34,197,94,.12))!important;border-color:rgba(250,204,21,.4)!important}
+.qz-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.qz-c{display:grid;gap:5px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-align:center}.qz-c small{opacity:.7;font-size:11px}
+.qz-ok{font-size:12px;color:#4ade80;font-weight:700}.qz-att{font-size:12px;opacity:.75}
+.qz-q{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin:0 0 10px;display:grid;gap:6px}.qz-q legend{font-weight:700;padding:0 4px}
+.qz-q label{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:9px;background:rgba(255,255,255,.04);cursor:pointer}.qz-q label:has(input:checked){background:rgba(34,197,94,.18)}
+.qz-res b{font-size:30px}.qz-win{max-width:220px;margin:8px auto}
+.qz-cor{display:grid;gap:6px;margin:10px 0}.qz-cor p{margin:0;padding:8px;border-radius:9px;background:rgba(255,255,255,.04);font-size:13px}.qz-cor p.ko{background:rgba(239,68,68,.12)}.qz-cor small{opacity:.8}
