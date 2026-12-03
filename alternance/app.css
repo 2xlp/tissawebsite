@@ -2101,3 +2101,77 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 @keyframes poF3{0%{transform:scale(.9) rotate(-4deg)}45%{transform:scale(1.1) rotate(3deg);filter:drop-shadow(0 0 22px #a855f7)}100%{transform:none}}
 .cursus-jeu .packo .po-c.po-eclat{animation:poF4 .9s ease-out}
 @keyframes poF4{0%{transform:translateY(0)}25%{transform:translateY(-14px) scale(1.14)}50%{transform:translateY(0) scale(1.05)}100%{transform:none}}
+
+/* ===== Cursus · boosters « objets » (cartable, classeur, coffre, mallette, capsule) ===== */
+.cursus-jeu .bst.pk{padding:18px 10px 16px;gap:6px;justify-content:center;overflow:visible}
+.cursus-jeu .bst.pk::before,.cursus-jeu .bst.pk::after{display:none}
+.cursus-jeu .pk-ico{font-size:58px;line-height:1;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));transform:translateZ(0)}
+.cursus-jeu .pk-nom{font:900 13px/1.1 var(--display);letter-spacing:.08em;text-align:center;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.cursus-jeu .pk-sous{font-size:10.5px;opacity:.9;text-align:center;color:#fff}
+.cursus-jeu .pk .bst-n{z-index:2}
+/* Cartable : toile bleue, sangles */
+.cursus-jeu .pk-stock{border-radius:26px 26px 16px 16px;background:linear-gradient(180deg,#2563eb,#1e3a8a);box-shadow:inset 0 10px 0 -4px #3b82f6,inset 18px 0 0 -12px #1d4ed8,inset -18px 0 0 -12px #1d4ed8,0 16px 28px -14px rgba(37,99,235,.9)}
+.cursus-jeu .pk-stock::before{display:block;content:"";position:absolute;left:24%;right:24%;top:-12px;height:18px;border:5px solid #1e3a8a;border-bottom:0;border-radius:14px 14px 0 0;background:none;mix-blend-mode:normal;opacity:1}
+/* Classeur : anneaux */
+.cursus-jeu .pk-bonus{border-radius:8px 14px 14px 8px;background:linear-gradient(90deg,#065f46 0 16%,#10b981 16% 100%);box-shadow:0 16px 28px -14px rgba(16,185,129,.9)}
+.cursus-jeu .pk-bonus::before{display:block;content:"";position:absolute;left:6%;top:18%;bottom:18%;width:10px;background:radial-gradient(circle,#e5e7eb 4px,transparent 5px) 0 0/10px 33%;mix-blend-mode:normal;opacity:1}
+/* Coffre-fort : acier + molette */
+.cursus-jeu .pk-dore{border-radius:12px;background:linear-gradient(145deg,#d1d5db,#6b7280 50%,#374151);box-shadow:inset 0 0 0 4px #9ca3af,inset 0 0 0 7px #4b5563,0 16px 28px -14px rgba(0,0,0,.9)}
+.cursus-jeu .pk-dore .pk-nom,.cursus-jeu .pk-dore .pk-sous{color:#fef3c7}
+/* Mallette du PDG : cuir + poignée dorée */
+.cursus-jeu .pk-leg{border-radius:14px;background:linear-gradient(180deg,#7c2d12,#431407);box-shadow:inset 0 0 0 3px #b45309,inset 0 -38px 0 -34px #fbbf24,0 0 26px -6px rgba(251,146,60,.8)}
+.cursus-jeu .pk-leg::before{display:block;content:"";position:absolute;left:32%;right:32%;top:-12px;height:16px;border:5px solid #fbbf24;border-bottom:0;border-radius:10px 10px 0 0;background:none;mix-blend-mode:normal;opacity:1}
+/* Capsule : hublot + flammes */
+.cursus-jeu .pk-myth{border-radius:50% 50% 18px 18px/38% 38% 18px 18px;background:linear-gradient(180deg,#f5f3ff,#c4b5fd 30%,#7c3aed 75%,#4c1d95);box-shadow:0 0 30px -6px rgba(167,139,250,.95)}
+.cursus-jeu .pk-myth .pk-ico{background:radial-gradient(circle,#1e1b4b 55%,#e9d5ff 57%,#a78bfa 66%,transparent 68%);border-radius:50%;padding:12px}
+.cursus-jeu .pk-myth::after{display:block;content:"🔥";position:absolute;bottom:-26px;left:50%;transform:translateX(-50%) rotate(180deg);font-size:26px;background:none;inset:auto;height:auto;width:auto}
+/* ouvertures dans l'écran d'ouverture */
+.cursus-jeu .packo .po-bst.pk{animation:poCurFlot 3s ease-in-out infinite!important}
+.cursus-jeu .packo[data-type=stock] .pk.dechire,.cursus-jeu .packo[data-type=bonus] .pk.dechire{animation:pkZip .5s ease-in forwards!important}
+@keyframes pkZip{30%{transform:scaleY(.92) scaleX(1.06)}100%{transform:scaleY(1.3) scaleX(.6) translateY(-30px);opacity:0}}
+.cursus-jeu .packo[data-type=dore] .pk.dechire{animation:pkCoffre .7s ease-in forwards!important}
+.cursus-jeu .packo[data-type=dore] .pk.dechire .pk-ico{animation:pkMolette .5s ease-in-out}
+@keyframes pkMolette{to{transform:rotate(540deg)}}
+@keyframes pkCoffre{0%,60%{transform:perspective(700px) rotateY(0)}100%{transform:perspective(700px) rotateY(-100deg);transform-origin:left center;opacity:0}}
+.cursus-jeu .packo[data-type=leg] .pk.dechire{animation:pkMallette .7s ease-in forwards!important}
+@keyframes pkMallette{0%{transform:translateY(0)}30%{transform:translateY(6px) scaleY(.95)}70%{transform:translateY(-10px) scale(1.08);filter:drop-shadow(0 0 30px #fbbf24)}100%{transform:scale(1.4);opacity:0;filter:drop-shadow(0 0 60px #fbbf24) brightness(2)}}
+.cursus-jeu .packo[data-type=myth] .pk.dechire{animation:pkDecolle .8s cubic-bezier(.6,0,.9,.4) forwards!important}
+@keyframes pkDecolle{0%{transform:translateY(0)}20%{transform:translateY(4px) translateX(-2px)}30%{transform:translateY(4px) translateX(2px)}100%{transform:translateY(-110vh)}}
+
+/* ===== Cursus · scènes de carte (une par rareté) ===== */
+.fxc{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.fxc-fond{position:absolute;inset:0}
+.fxc-in{position:relative;z-index:2;display:grid;justify-items:center;gap:8px;text-align:center;color:#fff}
+.fxc-t{margin:0;font:900 30px/1 var(--display);letter-spacing:.08em}
+.fxc-carte{width:min(62vw,240px);aspect-ratio:63/88}
+.fxc-s{margin:0;font-weight:800;font-size:16px;display:grid;gap:2px}.fxc-s small{font-weight:600;opacity:.8;font-size:12px}
+.fxc-go{margin:0;font-size:12px;opacity:0;transition:opacity .3s}.fx-ok .fxc-go{opacity:.75}
+.fxc-out{animation:fxcOut .22s ease-in forwards}@keyframes fxcOut{to{opacity:0;transform:scale(1.05)}}
+.fxc-deco{position:absolute;inset:0;pointer-events:none}
+/* Légendaire : trésor (rayons dorés + pièces qui tombent, la carte monte) */
+.fxc-leg .fxc-fond{background:radial-gradient(circle at 50% 45%,#78350f,#1c0a00 70%)}
+.fxc-leg .fxc-fond::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,rgba(251,191,36,.28) 0 8deg,transparent 8deg 22deg);animation:fxcRayons 8s linear infinite}
+@keyframes fxcRayons{to{transform:rotate(360deg)}}
+.fxc-leg .fxc-deco i{position:absolute;top:-40px;font-size:24px;font-style:normal;animation:fxcPluie var(--t) ease-in var(--d) both}
+@keyframes fxcPluie{to{transform:translateY(110vh) rotate(260deg)}}
+.fxc-leg .fxc-t{color:#fde68a;text-shadow:0 0 18px #f59e0b}
+.fxc-leg .fxc-carte{animation:fxcMonte .6s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes fxcMonte{from{transform:translateY(60vh) scale(.6)}}
+/* Mythique : portail (vortex qui tourne, éclairs, la carte sort en tournant) */
+.fxc-myth .fxc-fond{background:#12001f}
+.fxc-myth .fxc-fond::before{content:"";position:absolute;left:50%;top:45%;width:160vmax;height:160vmax;margin:-80vmax;border-radius:50%;background:conic-gradient(#ff2d95,#a855f7,#22d3ee,#ff2d95,#a855f7,#22d3ee,#ff2d95);animation:fxcVortex 1.6s linear infinite;-webkit-mask:radial-gradient(circle,transparent 8%,#000 9%,transparent 60%);mask:radial-gradient(circle,transparent 8%,#000 9%,transparent 60%);opacity:.75}
+@keyframes fxcVortex{to{transform:rotate(360deg)}}
+.fxc-myth .fxc-deco i{position:absolute;left:50%;top:45%;font-size:34px;font-style:normal;transform:rotate(var(--a)) translateY(-38vmin);animation:fxcEclair .5s steps(2) infinite}
+@keyframes fxcEclair{50%{opacity:.2}}
+.fxc-myth .fxc-t{background:linear-gradient(90deg,#ff2d95,#fde047,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fxc-myth .fxc-carte{animation:fxcPortail .8s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes fxcPortail{from{transform:scale(0) rotate(-540deg);opacity:0}}
+/* Cosmique : big bang (point blanc qui explose, saut dans l'hyperespace) */
+.fxc-cosmo .fxc-fond{background:#000}
+.fxc-cosmo .fxc-fond::before{content:"";position:absolute;left:50%;top:45%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 60px 30px #fff;animation:fxcBang 1s ease-out forwards}
+@keyframes fxcBang{0%{transform:scale(0)}40%{transform:scale(1)}70%{transform:scale(120);opacity:1}100%{transform:scale(160);opacity:0}}
+.fxc-cosmo .fxc-deco i{position:absolute;left:50%;top:45%;width:2px;height:90px;background:linear-gradient(transparent,#a5f3fc);transform-origin:50% 0;transform:rotate(var(--a)) translateY(0);animation:fxcVitesse var(--t) linear infinite}
+@keyframes fxcVitesse{from{transform:rotate(var(--a)) translateY(10px) scaleY(.2);opacity:0}30%{opacity:1}to{transform:rotate(var(--a)) translateY(70vmax) scaleY(1.5);opacity:0}}
+.fxc-cosmo .fxc-t{color:#e9d5ff;text-shadow:0 0 20px #a855f7,0 0 40px #22d3ee}
+.fxc-cosmo .fxc-carte{animation:fxcApparait .9s ease-out .5s both}
+@keyframes fxcApparait{from{transform:scale(.2);opacity:0;filter:brightness(4)}}

@@ -2433,7 +2433,13 @@
     if (g) return '<b>🏆 ' + (g.moi ? "Bravo, c'est toi !" : esc(g.pseudo) + " a gagné les " + m + " €") + "</b><small>" + (g.moi ? "Tu as tiré la première Cosmique de la classe : va voir Hugo pour tes " + m + " € 💶" : "Première Cosmique de la classe tirée. Le défi est terminé, merci d'avoir joué !") + "</small>";
     return "<b>💶 " + m + " € pour le premier qui tire une Cosmique 🌌</b><small>Le premier de la classe qui tombe sur une carte Cosmique gagne " + m + " € par virement. Les boosters sont gratuits et illimités : à toi de jouer !</small>";
   }
+  // Cursus : chaque booster est un objet de la vie d'étudiant / d'entreprise
+  var PK_TH = { stock: ["🎒", "LE CARTABLE"], bonus: ["📚", "LE CLASSEUR"], dore: ["🔐", "LE COFFRE-FORT"], leg: ["💼", "LA MALLETTE DU PDG"], myth: ["🚀", "LA CAPSULE"] };
+  function pkCorps(type, lbl, sous, n, infini) { var th = PK_TH[type] || PK_TH.stock;
+    return (n != null ? '<span class="bst-n">' + (infini ? "∞" : "×" + n) + "</span>" : "") + '<span class="pk-ico">' + th[0] + '</span><span class="pk-nom">' + th[1] + '</span><span class="pk-sous">' + (sous || lbl || "") + '</span><span class="pk-dents" aria-hidden="true"></span>'; }
   function booster(type, n, lbl, sous, infini) {
+    if (CURSUS) return '<div class="bst-w"><button type="button" class="bst pk pk-' + type + " bst-" + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" + pkCorps(type, lbl, sous, n, infini) + "</button>" +
+      (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";
     return '<div class="bst-w"><button type="button" class="bst bst-' + type + (n ? "" : " bst-vide") + '" data-pk-open="' + type + '"' + (n ? "" : " disabled") + ">" +
       '<span class="bst-n">' + (infini ? "∞" : "×" + n) + '</span><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="108" height="71"><span class="bst-emo">' + BST_EMO + '</span><b>' + lbl + "</b><small>" + sous + "</small></button>" +
       (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";
@@ -2853,7 +2859,7 @@
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
     el.className = "packo"; delete el.dataset.demo; delete el.dataset.ult; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
-      '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">' + BST_EMO + '</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button><i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
+      (CURSUS ? '<button type="button" class="bst pk pk-' + type + " bst-" + type + ' po-bst" id="po-pack" aria-label="Ouvrir">' + pkCorps(type, null, nb > 1 ? "×" + nb + " · touche pour ouvrir" : "touche pour ouvrir") + '<i class="po-tear"></i></button>' : '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">TISSA CARDS</span><img src="/img/tissa.webp" alt="" width="130" height="85"><span class="bst-emo">' + BST_EMO + '</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button>') + '<i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
     el.hidden = false; SON.fond(true); SON.apparait();
     var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) setTimeout(function () { toast("🧩 Morceau de Cosmique n°" + d.morceaux.join(", n°") + " trouvé ! Réunis les 5 pour l'assembler"); try { SON.victoire(); } catch (x) {} }, 1600); if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
@@ -2933,14 +2939,14 @@
   }
   function passeFin(el) {
     var T = el._tir; $("#po-a").innerHTML = "";
-    var gros = [].concat.apply([], T.packs.slice(T.i)).filter(function (x) { return x.cosmo || x.r >= (CURSUS ? 5 : 4) || x.troll; });
+    var gros = [].concat.apply([], T.packs.slice(T.i)).filter(function (x) { return x.cosmo || x.r >= 4 || x.troll; });
     $$(".po-c:not(.on)", el).forEach(function (c) { c.classList.add("on"); });
     var k = 0;
     (function suite() {
       if (k >= gros.length) { recap(el); return; }
       var x = gros[k++], c = document.createElement("div"); c.dataset.r = x.cosmo ? 6 : x.troll ? 5 : x.r; c.dataset.id = x.id; if (x.cosmo) c.dataset.cosmo = x.cosmo; if (x.troll) c.dataset.troll = x.troll;
       el.classList.remove("po-leg", "po-myth", "po-cosmo"); void el.offsetWidth; el.classList.add(x.cosmo ? "po-cosmo" : x.r >= 5 ? "po-myth" : "po-leg");
-      fxCarte(c, el).then(suite);
+      (CURSUS && !x.troll && !(TC.carte(x.id) || {}).speciale ? fxCursus(c, el, x.cosmo ? 6 : x.r) : fxCarte(c, el)).then(suite);
     })();
   }
   function recap(el) {
@@ -3173,11 +3179,29 @@
       fx.addEventListener("click", function (e) { e.stopPropagation(); if (!pret) return; fx.classList.add("fx-out"); setTimeout(function () { fx.remove(); fini(); }, 260); });
     });
   }
+  // Cursus : 3 scènes vraiment différentes (Légendaire = trésor, Mythique = portail, Cosmique = big bang), courtes
+  function fxCursus(c, el, r) {
+    return new Promise(function (fini) {
+      var id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id);
+      var th = r >= 6 ? ["fxc-cosmo", "🌌 COSMIQUE 🌌", "Une des 50 seules cartes du jeu"] : r >= 5 ? ["fxc-myth", "MYTHIQUE", "Presque personne ne l'a"] : ["fxc-leg", "LÉGENDAIRE", "Une carte d'exception"];
+      var deco = "";
+      if (r === 4) for (var i = 0; i < 18; i++) deco += '<i style="left:' + Math.round(Math.random() * 100) + "%;--t:" + (0.6 + Math.random() * 0.9).toFixed(2) + "s;--d:" + (Math.random() * 0.5).toFixed(2) + 's">' + ["🪙", "💰", "✨"][i % 3] + "</i>";
+      if (r === 5) for (var j = 0; j < 6; j++) deco += '<i style="--a:' + j * 60 + 'deg">⚡</i>';
+      if (r >= 6) for (var q = 0; q < 40; q++) deco += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--t:" + (0.4 + Math.random() * 0.6).toFixed(2) + 's"></i>';
+      var fx = document.createElement("div"); fx.className = "fx fxc " + th[0];
+      fx.innerHTML = '<div class="fxc-fond"></div><div class="fxc-deco">' + deco + '</div><div class="fxc-in"><p class="fxc-t">' + th[1] + '</p><div class="fxc-carte">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fxc-s">' + esc(k.metier) + "<small>" + th[2] + " · +" + fmtN(k.points) + ' points</small></p><p class="fxc-go">Touche pour continuer</p></div>';
+      el.appendChild(fx);
+      try { if (r === 4) SON.leg(); else SON.myth(r >= 6); } catch (x) {}
+      if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 40, 60, 40, 200] : r >= 5 ? [40, 50, 150] : [30, 40, 90]); } catch (x) {}
+      var pret = false; setTimeout(function () { pret = true; fx.classList.add("fx-ok"); }, r >= 6 ? 1300 : r >= 5 ? 1000 : 700);
+      fx.addEventListener("click", function (e) { e.stopPropagation(); if (!pret) return; fx.classList.add("fxc-out"); setTimeout(function () { fx.remove(); fini(); }, 220); });
+    });
+  }
   function retourneC(c, el) {
     if (c.classList.contains("on") || c.classList.contains("po-charge")) return;
     var r = +c.dataset.r;
     var kc = TC.carte(+c.dataset.id);
-    if (CURSUS && r === 4 && !c.dataset.troll && !(kc && (kc.speciale || kc.noel || kc.diplome))) { retourneC2(c, el, r); c.classList.add("po-eclat"); try { SON.charge(4); } catch (x) {} if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} return null; }
+    if (CURSUS && r >= 4 && !c.dataset.troll && !(kc && (kc.speciale || kc.noel || kc.diplome))) { c.classList.add("po-charge"); return new Promise(function (ok) { setTimeout(function () { c.classList.remove("po-charge"); ok(); }, 350); }).then(function () { retourneC2(c, el, r); return fxCursus(c, el, r); }); }
     if (r >= 4) {
       c.classList.add("po-charge"); SON.charge(r);
       return new Promise(function (ok) { setTimeout(function () { c.classList.remove("po-charge"); ok(); }, r >= 6 ? 700 : 450); }).then(function () { retourneC2(c, el, r); return fxCarte(c, el); });
