@@ -1655,7 +1655,7 @@ html.tc-on #cartes .sheet-in{overflow-y:auto;overscroll-behavior:contain;-webkit
 .onl-a{display:flex;gap:4px;flex:none} .onl-a button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
 .sal-onl{justify-self:start;margin:2px 0;padding:3px 10px;border-radius:99px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.12);color:#bbf7d0;font:700 12px var(--body);cursor:pointer}
 /* ---------- Tissa Cards version Cursus (?cursus=1) : couleurs de Cursus, sans achats ni « Mes entreprises » ---------- */
-html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet):not(#packo):not(.packo):not(#reveal):not(.reveal):not(.confetti):not(.heart):not(.annonce):not(.fx):not(#cursus-nom):not(#cursus-cle):not(.scream):not(.g-pluie):not(#assemble-fx):not(#eclat-fx):not(#avent-ov){display:none!important}
+html.cursus-jeu body>*:not(#cartes):not(.toast):not(#toast):not(script):not(.tc-ov):not([id^="tc-"]):not(.sheet):not(#packo):not(.packo):not(#reveal):not(.reveal):not(.confetti):not(.heart):not(.annonce):not(.fx):not(#cursus-nom):not(#cursus-cle):not(.scream):not(.g-pluie):not(#assemble-fx):not(#eclat-fx):not(#avent-ov):not(.ev-modal){display:none!important}
 html.cursus-jeu #cartes [data-ct="entreprises"],html.cursus-jeu .bq-or,html.cursus-jeu .bq-ck,html.cursus-jeu .bst-perso{display:none!important}
 html.cursus-jeu #cartes .sheet-in{background:linear-gradient(180deg,#0F3D33 0%,#0B2A24 60%,#081F1A 100%)!important}
 html.cursus-jeu #cartes .sheet-head{background:rgba(11,42,36,.92)!important;border-color:rgba(251,232,138,.25)!important}
@@ -2487,7 +2487,7 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .cursus-jeu .ev-du .btn{padding:6px 12px;min-height:0}
 .cursus-jeu .ev-bd{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .cursus-jeu .ev-b{display:grid;gap:2px;padding:10px;border-radius:12px;background:#1c1f1c;filter:grayscale(1);opacity:.45}
-.cursus-jeu .ev-b.ok{filter:none;opacity:1;box-shadow:inset 0 0 0 1px rgba(251,232,138,.5)}
+.cursus-jeu .ev-b.on{filter:none;opacity:1;box-shadow:inset 0 0 0 1px rgba(251,232,138,.5)}
 .cursus-jeu .ev-b span{font-size:24px}
 .cursus-jeu .ev-b b{color:#fff;font-size:13px}
 .cursus-jeu .ev-b small{color:#9aa;font-size:11px}
@@ -2545,3 +2545,5 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .ev-st>div{padding:8px;border-radius:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:2px}
 .ev-st span{font-size:11px;opacity:.7}.ev-st small{font-size:10px;opacity:.6}
 .ev-notif{margin-bottom:10px}
+.cursus-jeu .ev-b{min-width:0;align-content:start}
+.cursus-jeu .ev-b b,.cursus-jeu .ev-b small{overflow-wrap:anywhere;line-height:1.25}
