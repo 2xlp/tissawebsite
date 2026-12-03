@@ -2020,3 +2020,9 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
   .cursus-jeu .jc:not(.jc-xl){box-shadow:0 8px 16px -12px rgba(0,0,0,.9)}
   .cursus-jeu .jr4:not(.jc-xl){box-shadow:0 0 0 1.5px #fbbf24}
 }
+
+/* Cursus : plus de bande « carrée » qui passe sur les cartes Or ; l'or brille par son cadre */
+.cursus-jeu .je3::after{display:none!important}
+.cursus-jeu .je3{background:linear-gradient(120deg,#8a5a00,#d4a017 20%,#fff3b0 32%,#d4a017 44%,#8a5a00 60%,#f5c542 80%,#fff3b0);background-size:220% 220%}
+.cursus-jeu .je3.jc-xl{animation:jcOr 4s ease-in-out infinite}
+@keyframes jcOr{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
