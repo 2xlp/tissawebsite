@@ -1661,3 +1661,13 @@ html.cursus-jeu #cartes .sheet-in{background:linear-gradient(180deg,#0F3D33 0%,#
 html.cursus-jeu #cartes .sheet-head{background:rgba(11,42,36,.92)!important;border-color:rgba(251,232,138,.25)!important}
 html.cursus-jeu #cartes .sheet-k{color:#FBE88A!important}
 html.cursus-jeu #cartes .tc-tabs button[aria-pressed="true"]{background:#FBE88A!important;color:#0F3D33!important;border-color:#FBE88A!important}
+/* doubles : filtre + vente carte par carte */
+.jc-dbl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 2px}
+.jc-dbl-bar .chip.on{background:linear-gradient(135deg,#0E9476,#17B593);border-color:transparent;color:#fff}
+.jc-dbl-bar small{color:var(--ink-2);font-size:12.5px}
+.jc-dw{display:flex;flex-direction:column;gap:6px;transition:opacity .3s,transform .3s}
+.jc-dw.jc-vendu{opacity:0;transform:scale(.85)}
+.jc-v1{appearance:none;border:0;border-radius:99px;padding:6px 8px;background:linear-gradient(135deg,#0E9476,#17B593);color:#fff;font:800 12px var(--body);cursor:pointer;white-space:nowrap}
+.jc-v1:disabled{opacity:.5}
+/* méga pack */
+.bst-mega{border-color:#3FD1A9;background:linear-gradient(120deg,#0B1B33,#0B6B58 55%,#0B1B33)}
