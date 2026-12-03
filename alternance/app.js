@@ -5,7 +5,10 @@
 (function () {
   "use strict";
   var API = "https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alternance";
-  var KEY = "tw-alt";
+  /* version Cursus (classe du Bachelor) : ?cursus=1 ouvre seulement Tissa Cards, dans un monde à part (joueurs, classement, salon, enchères) */
+  var CURSUS = (function () { var q = /[?&]cursus=1/.test(location.search); try { if (q) sessionStorage.setItem("tw-cursus", "1"); return q || sessionStorage.getItem("tw-cursus") === "1"; } catch (e) { return q; } })();
+  if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on");
+  var KEY = CURSUS ? "tw-cursus-jeu" : "tw-alt";
   var RELANCE_J = 7;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -2209,7 +2212,7 @@
   var JR = ["Commune", "Rare", "Très rare", "Épique", "Légendaire", "Mythique"];
   function jeuTok() { if (!S.jeuTok) { S.jeuTok = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (x) { return "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 56]; }).join(""); save(); } return S.jeuTok; }
   function api5(action, body) {
-    return fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-jeu?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ token: jeuTok() }, S.compte && S.compte.cj ? { cjeton: S.compte.cj } : {}, body || {})) })
+    return fetch("https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-jeu?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ token: jeuTok() }, CURSUS ? { monde: "cursus" } : S.compte && S.compte.cj ? { cjeton: S.compte.cj } : {}, body || {})) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
   }
   function jeuProfil() {
@@ -2227,6 +2230,7 @@
   // le jeu a sa propre page plein écran, avec son adresse (#cartes) : le bouton retour du téléphone la ferme
   /* glisser à gauche / à droite pour changer d'onglet */
   var ONGLETS = ["boosters", "combat", "boutique", "encheres", "collection", "echanges", "salon", "messages", "classement", "entreprises"];
+  if (CURSUS) ONGLETS.pop();
   (function () {
     // le contenu suit le doigt, puis l'onglet suivant arrive du côté opposé
     var x0 = 0, y0 = 0, t0 = 0, etat = 0, dx = 0, c = null, zone = $("#cartes-b"), W = 1;
@@ -2371,7 +2375,7 @@
       (JEU.perso ? '<button type="button" class="bst-perso" data-pk-perso' + (JEU.perso.dispo ? "" : " disabled") + '><span class="bp-c">' + (JEU.perso.emo || "👑") + '</span><span class="bp-t"><b>PACK ' + esc((JEU.perso.nom || "Sai'").toUpperCase()) + '</b><small>' + (JEU.perso.dispo ? "Ton pack perso du jour est prêt · 35 % de chance d'une carte de ta collection" : "Déjà ouvert aujourd'hui · reviens demain") + '</small></span><span class="bp-go">' + (JEU.perso.dispo ? "Ouvrir" : "✓") + "</span></button>" : "") +
       (JEU.perso && JEU.perso.cadeau ? '<button type="button" class="bst-perso bst-cadeau" data-pk-cadeau><span class="bp-c">🎁</span><span class="bp-t"><b>PACK EXCLUSIF · ' + esc(JEU.perso.cadeau.nom.toUpperCase()) + '</b><small>Un seul au monde, rien que pour toi · carte photo garantie</small></span><span class="bp-go">Ouvrir</span></button>' : "") +
       '<div class="bst-zone">' + (JEU.admin ? booster("stock", 10, "BOOSTER ADMIN", "Illimité · taux durs") : booster("stock", e.stock, "BOOSTER GRATUIT", e.stock + " / 10 · +1 toutes les 15 min")) +
-      (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") +
+      (e.bonus ? booster("bonus", e.bonus, "BOOSTER GAGNÉ", CURSUS ? "Grâce à tes cours sur Cursus" : "Grâce à tes candidatures") : "") + (e.dore ? booster("dore", e.dore, "BOOSTER DORÉ", "1 Épique minimum") : "") +
       (e.leg ? booster("leg", e.leg, "BOOSTER LÉGENDAIRE", "1 Légendaire garantie") : "") + (e.myth ? booster("myth", e.myth, "BOOSTER MYTHIQUE", "1 Mythique garantie") : "") + "</div>" +
       (e.paliers ? '<div class="pal"><b>🎁 Paliers de boosters</b>' +
         '<div class="pal-i"><span>🎴</span><small>Booster légendaire dans <b>' + e.paliers.norm + "</b> booster" + (e.paliers.norm > 1 ? "s" : "") + ' normaux</small><i style="--p:' + (150 - e.paliers.norm) * 100 / 150 + '%"></i></div>' +
@@ -3601,6 +3605,23 @@
   });
 
   /* ---------- démarrage ---------- */
+  if (CURSUS) {
+    document.title = "Tissa Cards · Cursus";
+    var CUR_RET = "https://cursus-pigier-dijon.netlify.app/";
+    var vus = (location.search.match(/[?&]vus=([^&#]*)/) || [])[1];
+    vus = vus ? decodeURIComponent(vus).split(",").filter(function (x) { return /^[\w-]{1,40}$/.test(x); }).slice(0, 200) : [];
+    if (location.search) history.replaceState(null, "", location.pathname + "#cartes");
+    $(".tc-retour").setAttribute("aria-label", "Retour à Cursus");
+    $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); e.stopImmediatePropagation(); location.href = CUR_RET; }, true); });
+    var h3 = $("#cartes-t"); if (h3) h3.textContent = "🎴 Tissa Cards"; var sk = $("#cartes .sheet-k"); if (sk) sk.textContent = "Cursus · le jeu de la classe";
+    ouvreCartes(true);
+    (JEU.etat ? Promise.resolve() : jeuProfil()).then(function () { return api5("cursus", { vus: vus }); }).then(function (d) {
+      if (d && d.etat) { JEU.etat = d.etat; majPackBtn(); renderCartes(); }
+      var m = []; if (d && d.quotidien) m.push("+" + d.quotidien + " boosters du jour"); if (d && d.cours) m.push("+" + d.cours + " booster" + (d.cours > 1 ? "s" : "") + " pour tes cours ouverts");
+      if (m.length) { toast("🎁 " + m.join(" · ")); try { SON.victoire(); } catch (e) {} }
+    }).catch(function () {});
+    return;
+  }
   fillForm(); badge();
   var start = location.hash === "#suivi" ? "suivi" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
   if (location.hash === "#cv" && !S.profil) toast("Remplis d'abord ton profil, ensuite on fait ton CV");
