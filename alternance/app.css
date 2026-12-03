@@ -1784,3 +1784,5 @@ html.g-flou body{filter:blur(4px);transition:filter .6s}
 .morc-k{margin:0;text-align:center;font:700 13px var(--body);opacity:.8}
 .morc-ok{animation:clePuls 1.6s ease-in-out infinite;border-color:#d4b6ff}
 #assemble-fx{position:fixed;inset:0;z-index:9000}
+/* compteur de boosters ouverts : 5 cases dans l'en-tête */
+.bst-head{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))!important}
