@@ -2547,3 +2547,6 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .ev-notif{margin-bottom:10px}
 .cursus-jeu .ev-b{min-width:0;align-content:start}
 .cursus-jeu .ev-b b,.cursus-jeu .ev-b small{overflow-wrap:anywhere;line-height:1.25}
+.av-case.rate .jc{filter:grayscale(1) brightness(.45)}
+.av-case.rate em{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);background:#c62828;color:#fff;font:800 10px/1 sans-serif;padding:3px 6px;border-radius:4px;font-style:normal;letter-spacing:.04em}
+.av-case{position:relative}
