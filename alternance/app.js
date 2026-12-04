@@ -2485,6 +2485,7 @@
     plusApi("ev2").then(function (d) {
       var l = ((d.stats || {}).totaux || []).map(function (x) { return { p: x.p, t: Number(x.total), moi: x.moi }; }).sort(function (a, b) { return b.t - a.t; });
       var mi = l.findIndex(function (x) { return x.moi; }), aff = l.slice(0, 5); if (mi >= 5) aff.push(l[mi]);
+      if (mi >= 0) { JEU.ptsTot = l[mi].t; var bt = $("#bst-tot"); if (bt) bt.textContent = fmtN(Math.max(JEU.ptsTot, (JEU.etat && JEU.etat.points) || 0)); }
       JEU.bcl = '<div class="bcl-h"><b>💰 Classement · total gagné</b><button type="button" data-ct="classement">Tout voir ›</button></div>' + aff.map(function (x) { var i = l.indexOf(x); return '<div class="bcl-l' + (x.moi ? " moi" : "") + '"><span>' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + "</span><b>" + esc(x.p) + (x.moi ? " (toi)" : "") + "</b><em>" + fmtN(x.t) + "</em></div>"; }).join("");
       var b = $("#bcl"); if (b) b.innerHTML = JEU.bcl;
     }).catch(function () { var b = $("#bcl"); if (b && !JEU.bcl) b.remove(); });
@@ -2624,7 +2625,7 @@
     var e = JEU.etat, box = $("#cartes-c");
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     majBcl();
-    box.innerHTML = (CURSUS ? '<button type="button" class="gr-btn" data-guide-rar>💎 Comprendre les raretés</button>' : "") + '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div><b>🎴 ' + fmtN(e.packs) + '</b><small>boosters ouverts</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
+    box.innerHTML = (CURSUS ? '<button type="button" class="gr-btn" data-guide-rar>💎 Comprendre les raretés</button>' : "") + '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points' + (CURSUS ? " actuels" : "") + '</small></div>' + (CURSUS ? '<div class="bst-tot"><b id="bst-tot">' + fmtN(JEU.ptsTot != null ? Math.max(JEU.ptsTot, e.points) : e.points) + '</b><small>points total gagnés</small></div>' : "") + '<div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div><b>🎴 ' + fmtN(e.packs) + '</b><small>boosters ouverts</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       (CURSUS && JEU.admin ? '<button type="button" class="mode-sw" data-mode-sw="joueur">👤 Passer en mode joueur<small>Ton compte normal, comme les autres : vrais taux, classement, équipes</small></button>' : "") +
       (CURSUS && !JEU.admin && S.jeuTokAdmin && S.jeuTokAdmin !== S.jeuTok ? '<button type="button" class="mode-sw adm" data-mode-sw="admin">🛠️ Repasser en mode admin<small>Tu es sur ton compte joueur</small></button>' : "") +
