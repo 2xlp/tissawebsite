@@ -2550,3 +2550,23 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .av-case.rate .jc{filter:grayscale(1) brightness(.45)}
 .av-case.rate em{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);background:#c62828;color:#fff;font:800 10px/1 sans-serif;padding:3px 6px;border-radius:4px;font-style:normal;letter-spacing:.04em}
 .av-case{position:relative}
+/* ===== Cartes ULTIMES (légendes) ===== */
+@property --ua{syntax:"<angle>";inherits:false;initial-value:0deg}
+.cursus-jeu .jc.tcg.tg-ult{background:conic-gradient(from var(--ua),#fff4c2,#f5b301,#7a4a00,#ffe27a,#fff,#c58a00,#fff4c2)!important;animation:tgUlt 4s linear infinite;box-shadow:0 0 0 1px #ffe27a,0 0 22px -2px rgba(255,200,40,.75),0 14px 30px -14px #000!important}
+@keyframes tgUlt{to{--ua:360deg}}
+.cursus-jeu .tg-ult .tg-in{background:radial-gradient(120% 55% at 50% 0,rgba(255,210,80,.35),transparent 60%),linear-gradient(180deg,#1b1406,#070604 78%)!important;color:#fff3cf}
+.cursus-jeu .tg-ult .tg-sub{color:#ffd76a;letter-spacing:.18em;font-weight:900}
+.cursus-jeu .tg-ult .tg-nom{color:#fff;text-shadow:0 0 10px rgba(255,200,60,.7)}
+.cursus-jeu .tg-ult .tg-pv{color:#ffd76a}
+.cursus-jeu .tg-ult .tg-art{border-color:#ffd76a!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.6),0 0 14px -4px rgba(255,200,60,.8)}
+.cursus-jeu .tg-ult .tg-art .jc-photo{object-position:50% 22%;filter:saturate(1.15) contrast(1.05)}
+.cursus-jeu .tg-ult .tg-holo{opacity:.7!important;mix-blend-mode:color-dodge;background:linear-gradient(115deg,transparent 20%,rgba(255,220,120,.65) 38%,rgba(255,120,220,.45) 50%,rgba(120,220,255,.5) 62%,transparent 80%)!important;background-size:250% 250%!important;animation:tgReflet 3s ease-in-out infinite!important}
+.cursus-jeu .tg-ult .tg-bar{background:linear-gradient(90deg,#7a4a00,#ffd76a,#7a4a00)!important;color:#1b1406!important;font-weight:900}
+.cursus-jeu .tg-ult .tg-atk,.cursus-jeu .tg-ult .tg-def{background:rgba(255,215,106,.08)!important;border-color:rgba(255,215,106,.25)!important;color:#fff3cf}
+.cursus-jeu .tg-ult .tg-atk em,.cursus-jeu .tg-ult .tg-def b{color:#ffd76a}
+.cursus-jeu .tg-ult .tg-rs{color:#ffd76a;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.holo-p{transition:opacity .35s,transform .35s}
+.holo-p.holo-sw{opacity:0;transform:scale(.85)}
+.cursus-jeu .holo-sc{padding-bottom:96px}
+.cursus-jeu .holo-l small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cursus-jeu .holo-t{font-size:10.5px;letter-spacing:.08em}
