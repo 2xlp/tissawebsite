@@ -2703,3 +2703,12 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .mf-n{margin:14px 0 6px;font:800 15px var(--body);color:#e5d8ff;opacity:0;transition:opacity .4s}
 #tc-morc .btn{opacity:0;transition:opacity .4s}
 #tc-morc.fin .mf-n,#tc-morc.fin .btn{opacity:1}
+/* morceau de Cosmique dans un booster */
+.mc-c{position:relative;width:100%;aspect-ratio:5/7;display:block}
+.mc-p{position:absolute;inset:6% 6% 16%;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #f3eee0) drop-shadow(0 0 14px rgba(185,140,255,.8));animation:mcFlot 2.6s ease-in-out infinite}
+.mc-c.xl{width:min(240px,62vw)}
+@keyframes mcFlot{50%{transform:translateY(-4px) rotate(-3deg) scale(1.03)}}
+.mc-p .dc-i{position:absolute;inset:0;transform:translate(calc(50% - var(--cx)),calc(50% - var(--cy))) scale(1.5);transform-origin:var(--cx) var(--cy)}
+.mc-n{position:absolute;left:0;right:0;bottom:2%;text-align:center;font:900 10px var(--body);letter-spacing:.06em;color:#bdf3ff;text-shadow:0 0 8px #7ef0ff}
+.mc-c.xl .mc-n{font-size:15px}
+.po-morc .po-face{background:radial-gradient(70% 60% at 50% 45%,rgba(120,60,220,.45),transparent 70%),#0b0718;border-radius:10px}

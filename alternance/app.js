@@ -2479,6 +2479,7 @@
     "40% 64%,50% 69%,60% 66%,70% 72%,80% 65%,90% 70%,100% 67%,100% 100%,41% 100%,46% 91%,38% 82%,45% 74%"];
   var DECAL = [[-7, -6, -4], [7, -6, 4], [0, 0, 0], [-7, 7, 3], [7, 7, -3]];
   /* animation quand on trouve un nouveau morceau : il arrive en tournoyant et se colle à sa place dans la carte */
+  function morcCarte(k, xl) { var face = '<span class="dc-face"><em>🌌 COSMIQUE</em><i>?</i><small>N° ? / 50</small></span>'; var cc = [[25, 18], [75, 18], [50, 51], [22, 83], [74, 83]][k - 1]; return '<div class="mc-c' + (xl ? " xl" : "") + '"><span class="mc-p"><span class="dc-i" style="--cx:' + cc[0] + '%;--cy:' + cc[1] + '%;clip-path:polygon(' + DECHIR[k - 1] + ')">' + face + '</span></span><b class="mc-n">🧩 MORCEAU N°' + k + "</b></div>"; }
   function morcFx(nv, m) {
     var po = $("#packo"); if (po && !po.hidden) { setTimeout(function () { morcFx(nv, m); }, 600); return; }
     m = (m || JEU.cri || [0, 0, 0, 0, 0]).slice(); var nb = m.filter(function (n) { return n > 0; }).length;
@@ -3142,7 +3143,7 @@
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
     if (CURSUS) { var FONDS = ["aurore", "nebuleuse", "soleil", "ocean", "lave", "foret", "tempete", "cristal"], fd; do { fd = FONDS[Math.floor(Math.random() * FONDS.length)]; } while (FONDS.length > 1 && fd === window.__poFond); window.__poFond = fd; el.dataset.fond = fd; el.insertAdjacentHTML("afterbegin", '<div class="po-fond" aria-hidden="true"><i></i><i></i><i></i><b></b></div>'); }
     el.hidden = false; SON.fond(true); SON.apparait();
-    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) { var avant = (JEU.cri || [0, 0, 0, 0, 0]), nv = d.morceaux.filter(function (k, i, a) { return !avant[k - 1] && a.indexOf(k) === i; }); if (nv.length) morcFx(nv, (d.etat && d.etat.morceaux) || null); } if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) { var avant = (JEU.cri || [0, 0, 0, 0, 0]), nv = d.morceaux.filter(function (k, i, a) { return !avant[k - 1] && a.indexOf(k) === i; }); if (nv.length) { d._morc = nv; d._morcN = ((d.etat && d.etat.morceaux) || []).filter(function (n) { return n > 0; }).length; } } if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
       if (d.gains && (d.gains.leg || d.gains.myth)) setTimeout(function () { toast(d.gains.myth ? "💗 Palier atteint : booster MYTHIQUE gagné !" : "🏆 Palier atteint : booster LÉGENDAIRE gagné !"); }, 1500); CNT("alt_pack"); return d; });
     req.then(function () { JEU.ouvre = 0; }, function () { JEU.ouvre = 0; });
     req.catch(function (er) { if (!/doucement/i.test(er.message)) toast(er.message); if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = ""; });
@@ -3181,6 +3182,8 @@
   /* tirage : booster par booster (5 cartes), puis récap si plusieurs boosters */
   function montreTirage(d, el) {
     var packs = d.packs.map(function (p) { return p.slice().sort(function (a, b) { return (a.cosmo ? 6 : a.r) - (b.cosmo ? 6 : b.r); }); });
+    // morceau de Cosmique trouvé : il apparaît dans le booster comme une carte, avec l'animation Cosmique
+    if (CURSUS && d._morc && packs.length) d._morc.forEach(function (k) { packs[packs.length - 1].push({ id: 0, r: 5, morc: k, morcN: d._morcN }); });
     var tout = [].concat.apply([], packs);
     tout.forEach(function (x) { if (x.cosmo) JEU.cosmo[x.id] = x.cosmo; });
     $("#po-pack").hidden = true; var ha = el.querySelector(".po-halo"); if (ha) ha.hidden = true; el.classList.add("po-ouvert");
@@ -3201,6 +3204,7 @@
     $("#po-res").innerHTML = (multi ? '<div class="po-dots">' + T.packs.map(function (p, i) { var best = Math.max.apply(null, p.map(function (x) { return x.cosmo ? 6 : x.r; })); return '<i class="' + (i < T.i ? "fait po-dr" + best : i === T.i ? "cours" : "") + '"></i>'; }).join("") + "</div>" : "") +
       '<div class="po-cards">' + cartes.map(function (x, i) {
         var cz = !!x.cosmo;
+        if (x.morc) return '<div class="po-c po-r5 po-cz po-morc" style="--i:' + i + '" data-r="6" data-id="0" data-morc="' + x.morc + '" data-morcn="' + (x.morcN || 0) + '"><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + morcCarte(x.morc) + "</div></div>";
         return '<div class="po-c po-r' + x.r + (cz ? " po-cz" : "") + '" style="--i:' + i + '" data-r="' + (cz ? 6 : x.troll ? 5 : x.r) + '" data-id="' + x.id + '"' + (cz ? ' data-cosmo="' + x.cosmo + '"' : "") + (x.troll ? ' data-troll="' + x.troll + '"' : "") + '><div class="po-dos"><img src="/img/tissa.webp" alt="" width="54" height="35"></div><div class="po-face">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div></div>";
       }).join("") + "</div>";
     $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-all">Tout retourner</button>' + (multi && T.i < n - 1 ? '<button type="button" class="linklike po-skip" id="po-skip">⏭ Passer à la fin</button>' : "");
@@ -3230,7 +3234,7 @@
     })();
   }
   function recap(el) {
-    var T = el._tir, tout = T.tout, nbR = [0, 0, 0, 0, 0, 0, 0];
+    var T = el._tir, tout = T.tout.filter(function (x) { return !x.morc; }), nbR = [0, 0, 0, 0, 0, 0, 0];
     tout.forEach(function (x) { nbR[x.cosmo ? 6 : x.r]++; });
     var neuves = tout.filter(function (x) { return x.neuf; }), pts = neuves.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0);
     var tri = tout.slice().sort(function (a, b) { return (b.cosmo ? 6 : b.r) - (a.cosmo ? 6 : a.r) || (b.neuf ? 1 : 0) - (a.neuf ? 1 : 0); });
@@ -3448,7 +3452,7 @@
   ];
   function fxCarte(c, el) {
     return new Promise(function (fini) {
-      var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id), t = k.perso ? [String(k.edition).toUpperCase(), "Une carte rien qu'à toi"] : FX_T[r], parts = "";
+      var r = +c.dataset.r, id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, morc = +c.dataset.morc || 0, k = morc ? { metier: "Morceau n°" + morc, modele: "Cosmique déchirée", points: 0, perso: true, edition: "" } : TC.carte(id), t = morc ? ["🧩 MORCEAU DE COSMIQUE 🧩", (+c.dataset.morcn >= 5 ? "Les 5 morceaux sont réunis : recolle ta Cosmique !" : "Encore " + (5 - (+c.dataset.morcn || 0)) + (5 - (+c.dataset.morcn || 0) > 1 ? " morceaux" : " morceau") + " pour recoller ta Cosmique")] : k.perso ? [String(k.edition).toUpperCase(), "Une carte rien qu'à toi"] : FX_T[r], parts = "";
       var tv = CURSUS ? +c.dataset.troll || 0 : 0, troll = tv > 0, TR = TROLLS[tv - 1] || TROLLS[0], vraie = id;
       if (tv === 1) { id = ULTIME; k = TC.carte(ULTIME); }
       if (tv === 2) { id = ((((Math.floor(Math.random() * 24) * 6 + Math.floor(Math.random() * 6)) * 12 + Math.floor(Math.random() * 12)) * 8 + 6) * 160 + Math.floor(Math.random() * 160)) + 1; k = TC.carte(id); r = 6; t = FX_T[6]; }
@@ -3459,7 +3463,7 @@
       for (var i = 0; i < (ult ? 90 : r >= 6 ? 46 : r >= 5 ? 36 : 26); i++) parts += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--d:" + Math.round(120 + Math.random() * 260) + "px;--s:" + (4 + Math.round(Math.random() * 7)) + "px;--t:" + (0.7 + Math.random() * 0.9).toFixed(2) + "s;--w:" + (Math.random() * 0.25).toFixed(2) + 's"></i>';
       var fx = document.createElement("div"); fx.className = "fx fx-r" + r + (ult ? " fx-ult" : "") + (TR && troll && TR[0] ? " " + TR[0] : ""); fx.setAttribute("role", "dialog"); fx.setAttribute("aria-label", t[0]);
       fx.innerHTML = '<div class="fx-flash"></div><div class="fx-rays"></div><div class="fx-glow"></div>' + (r >= 6 ? '<div class="fx-stars"></div>' : "") + '<div class="fx-parts">' + parts + "</div>" +
-        '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
+        '<div class="fx-in"><p class="fx-t">' + t[0] + '</p><div class="fx-card">' + (morc ? morcCarte(morc, true) : jc(id, { xl: true, cosmo: cosmo })) + '</div><p class="fx-s">' + esc(k.metier) + " · " + esc(k.modele) + "<small>" + esc(t[1]) + (k.perso ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fx-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
       var sc = 0, red = matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (CURSUS && !ult) red = true;
@@ -3489,14 +3493,14 @@
   // Cursus : 3 scènes vraiment différentes (Légendaire = trésor, Mythique = portail, Cosmique = big bang), courtes
   function fxCursus(c, el, r) {
     return new Promise(function (fini) {
-      var id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, k = TC.carte(id);
-      var th = r >= 6 ? ["fxc-cosmo", "🌌 COSMIQUE 🌌", "Une des 50 seules cartes du jeu"] : r >= 5 ? ["fxc-myth", "MYTHIQUE", "Presque personne ne l'a"] : ["fxc-leg", "LÉGENDAIRE", "Une carte d'exception"];
+      var id = +c.dataset.id, cosmo = +c.dataset.cosmo || 0, morc = +c.dataset.morc || 0, mn = +c.dataset.morcn || 0, k = morc ? { metier: "Morceau n°" + morc + " de la Cosmique", points: 0 } : TC.carte(id);
+      var th = morc ? ["fxc-cosmo", "🧩 MORCEAU DE COSMIQUE 🧩", mn >= 5 ? "Les 5 morceaux sont réunis : recolle ta Cosmique !" : mn + " / 5 · encore " + (5 - mn) + (5 - mn > 1 ? " morceaux" : " morceau") + " pour recoller ta Cosmique"] : r >= 6 ? ["fxc-cosmo", "🌌 COSMIQUE 🌌", "Une des 50 seules cartes du jeu"] : r >= 5 ? ["fxc-myth", "MYTHIQUE", "Presque personne ne l'a"] : ["fxc-leg", "LÉGENDAIRE", "Une carte d'exception"];
       var deco = "";
       if (r === 4) for (var i = 0; i < 18; i++) deco += '<i style="left:' + Math.round(Math.random() * 100) + "%;--t:" + (0.6 + Math.random() * 0.9).toFixed(2) + "s;--d:" + (Math.random() * 0.5).toFixed(2) + 's">' + ["🪙", "💰", "✨"][i % 3] + "</i>";
       if (r === 5) for (var j = 0; j < 6; j++) deco += '<i style="--a:' + j * 60 + 'deg">⚡</i>';
       if (r >= 6) for (var q = 0; q < 40; q++) deco += '<i style="--a:' + Math.round(Math.random() * 360) + "deg;--t:" + (0.4 + Math.random() * 0.6).toFixed(2) + 's"></i>';
       var fx = document.createElement("div"); fx.className = "fx fxc " + th[0];
-      fx.innerHTML = '<div class="fxc-fond"></div><div class="fxc-deco">' + deco + '</div><div class="fxc-in"><p class="fxc-t">' + th[1] + '</p><div class="fxc-carte">' + jc(id, { xl: true, cosmo: cosmo }) + '</div><p class="fxc-s">' + esc(k.metier) + "<small>" + th[2] + " · +" + fmtN(k.points) + ' points</small></p><p class="fxc-go">Touche pour continuer</p></div>';
+      fx.innerHTML = '<div class="fxc-fond"></div><div class="fxc-deco">' + deco + '</div><div class="fxc-in"><p class="fxc-t">' + th[1] + '</p><div class="fxc-carte">' + (morc ? morcCarte(morc, true) : jc(id, { xl: true, cosmo: cosmo })) + '</div><p class="fxc-s">' + esc(k.metier) + "<small>" + th[2] + (morc ? "" : " · +" + fmtN(k.points) + " points") + '</small></p><p class="fxc-go">Touche pour continuer</p></div>';
       el.appendChild(fx);
       try { if (r === 4) SON.leg(); else SON.myth(r >= 6); } catch (x) {}
       if (navigator.vibrate) try { navigator.vibrate(r >= 6 ? [60, 40, 60, 40, 200] : r >= 5 ? [40, 50, 150] : [30, 40, 90]); } catch (x) {}
