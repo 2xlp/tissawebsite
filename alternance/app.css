@@ -2603,3 +2603,8 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .cursus-jeu .jc.tcg.jr0 .tg-rs{color:#c3cad2}.cursus-jeu .jc.tcg.jr1 .tg-rs{color:#4cc38a}.cursus-jeu .jc.tcg.jr2 .tg-rs{color:#4aa8ff}.cursus-jeu .jc.tcg.jr3 .tg-rs{color:#c08bff}.cursus-jeu .jc.tcg.jr4 .tg-rs{color:#ffb020}.cursus-jeu .jc.tcg.jr5 .tg-rs{color:#ff5fae}
 .cursus-jeu .jc.tcg.jc-cosmo .tg-rs{color:#22d3ee}.cursus-jeu .jc.tcg.tg-ult .tg-rs{color:#ffd76a}.cursus-jeu .jc.tcg.tg-eter .tg-rs{color:#fff}
 .bst-logo{display:grid;place-items:center;width:var(--w,90px);aspect-ratio:1.5;font-size:calc(var(--w,90px)*.48);line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.cursus-jeu .vt-nav{display:flex;gap:8px;margin:0 0 10px}
+.cursus-jeu .vt-fab{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;padding:11px 18px;border-radius:99px;border:0;background:var(--n-y,#FBE88A);color:#111;font:900 14px var(--body);box-shadow:0 8px 24px rgba(0,0,0,.55);cursor:pointer}
+.cursus-jeu .vt-nav button{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(20,22,20,.92);backdrop-filter:blur(6px);color:#fff;font:800 13px var(--body);cursor:pointer}
+.cursus-jeu .vt-nav button:first-child{background:var(--n-y,#FBE88A);color:#111;border-color:transparent}
+.cursus-jeu .pk.pk-ult,#packo .pk.pk-ult.po-bst{filter:sepia(.9) saturate(2.6) hue-rotate(8deg) brightness(1.05) drop-shadow(0 0 18px rgba(255,200,60,.75))!important}

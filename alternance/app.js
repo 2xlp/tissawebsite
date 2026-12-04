@@ -2209,7 +2209,7 @@
   $("#s-cartes").addEventListener("click", function () { ouvreCartes(); });
   $("#cartes-b").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cf]"); if (b) { CARTE_F = b.dataset.cf; renderCartes(); return; }
-    if ((b = e.target.closest("[data-ct]"))) { CARTE_T = b.dataset.ct; renderCartes(); return; }
+    if ((b = e.target.closest("[data-ct]"))) { if (CURSUS && b.dataset.ct !== CARTE_T) { try { history.pushState({ tcb: 1, ct: b.dataset.ct }, "", location.pathname + location.search + "#cartes"); } catch (x) {} } CARTE_T = b.dataset.ct; renderCartes(); var sh = $("#cartes .sheet-in"); if (sh && !b.closest(".tc-tabs")) sh.scrollTop = 0; return; }
     if ((b = e.target.closest("[data-pk-open]"))) { ouvrePack(b.dataset.pkOpen, +(b.dataset.nb || 1)); return; }
     var c = e.target.closest(".tc[data-carte]"); if (c) { var x = cartes().filter(function (y) { return y.k === c.dataset.carte; })[0]; if (x) revele([{ c: x, vue: true }]); }
   });
@@ -2746,7 +2746,7 @@
       var hc = function (x) { return '<div class="holo-c">' + jc(x[0], {}) + '</div><i class="holo-faisceau"></i><i class="holo-socle"></i><b class="holo-l">' + esc(x[1]) + "<small>" + esc(x[2]) + "</small></b>"; };
       holo = '<div class="holo-sc" aria-label="Hologramme : cartes ultimes et cosmiques">' + [0, 1, 2].map(function (i) { return '<div class="holo-p" data-hp="' + i + '" style="--d:' + (i * -2.3) + 's">' + hc(HL[i]) + "</div>"; }).join("") + '<p class="holo-t">👑 Ultimes & 🌌 Cosmiques</p></div>';
       clearInterval(renderVitrine.ht); var hk = 0; renderVitrine.ht = setInterval(function () { var sc = $(".holo-sc"); if (!sc) { clearInterval(renderVitrine.ht); return; } hk++; var p = sc.querySelector('[data-hp="' + (hk % 3) + '"]'); if (!p) return; p.classList.add("holo-sw"); setTimeout(function () { p.innerHTML = hc(HL[(hk + 2) % HL.length]); p.classList.remove("holo-sw"); }, 350); }, 2600); }
-    box.innerHTML = (CURSUS ? '<button type="button" class="gr-btn" data-guide-rar>💎 Comprendre les raretés</button>' : "") + ult + holo + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans ' + (CURSUS ? "Cursus Cards" : "Tissa Cards") + ', ' + fmtN(TC.total()) + " en tout (" + (CURSUS ? TC.SECTEURS.length + " collections × 72 sujets" : "24 secteurs × 6 métiers × 12 modèles") + " × 8 éditions × 160 séries). " + (CURSUS ? "Choisis une collection : en édition Standard tu vois ses 72 sujets avec leur photo. " : "") + "Touche une carte pour la voir en grand.</p>" +
+    box.innerHTML = (CURSUS ? '<div class="vt-nav"><button type="button" data-ct="collection">← Mes cartes</button><button type="button" data-ct="boosters">🎴 Boosters</button></div><button type="button" class="gr-btn" data-guide-rar>💎 Comprendre les raretés</button><button type="button" class="vt-fab" data-ct="collection">← Retour à mes cartes</button>' : "") + ult + holo + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans ' + (CURSUS ? "Cursus Cards" : "Tissa Cards") + ', ' + fmtN(TC.total()) + " en tout (" + (CURSUS ? TC.SECTEURS.length + " collections × 72 sujets" : "24 secteurs × 6 métiers × 12 modèles") + " × 8 éditions × 160 séries). " + (CURSUS ? "Choisis une collection : en édition Standard tu vois ses 72 sujets avec leur photo. " : "") + "Touche une carte pour la voir en grand.</p>" +
       '<div class="jc-filt">' + sel("vt-s", CURSUS ? "Collection" : "Secteur", VIT.s, TC.SECTEURS.slice(0, CURSUS ? 28 : 99).map(function (x, i) { return [i, x[1] + " " + x[0]]; }).filter(function (o) { return !(CURSUS && o[0] === 26); }).concat([["spec", "⭐ Cartes spéciales"]])) +
       (spec ? "" : sel("vt-m", CURSUS ? "Rang" : "Métier", VIT.m, [["", CURSUS ? "Tous les rangs" : "Tous les métiers"]].concat(S[3].map(function (x, i) { return [i, CURSUS ? "Rang " + (i + 1) + (i === 0 ? " (les plus courants)" : i === 5 ? " (les plus rares)" : "") : x]; }))) +
         sel("vt-e", "Édition", VIT.e, [["", "Toutes les éditions"]].concat(TC.EDITIONS.map(function (x, i) { return [i, x + (i === TC.COSMIQUE ? " (10 dans le monde)" : "")]; })))) + "</div>" +
@@ -3046,7 +3046,7 @@
     if (!el) { el = document.createElement("div"); el.id = "packo"; el.className = "packo"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
     el.className = "packo"; delete el.dataset.demo; delete el.dataset.ult; document.body.style.overflow = "hidden";
     el.innerHTML = '<div class="po-in"><p class="rv-k" id="po-k">' + (nb > 1 ? nb + " boosters · touche pour tout ouvrir" : "Touche le booster pour l'ouvrir") + '</p>' +
-      (CURSUS ? '<button type="button" class="bst pk pk-' + type + " bst-" + type + ' po-bst" id="po-pack" aria-label="Ouvrir">' + pkCorps(type, null, nb > 1 ? "×" + nb + " · touche pour ouvrir" : "touche pour ouvrir") + '<i class="po-tear"></i></button>' : '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">' + (CURSUS ? "CURSUS CARDS" : "TISSA CARDS") + '</span>' + (CURSUS ? '<span class="bst-logo" style="--w:130px">🎓</span>' : '<img src="/img/tissa.webp" alt="" width="130" height="85">') + '<span class="bst-emo">' + BST_EMO + '</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button>') + '<i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
+      (CURSUS ? '<button type="button" class="bst pk pk-' + type + " bst-" + type + (titre && /ULTIME/.test(titre) ? " pk-ult" : "") + ' po-bst" id="po-pack" aria-label="Ouvrir">' + (function () { var o = pkCorps.nom; if (titre) pkCorps.nom = titre; var h = pkCorps(type, null, nb > 1 ? "×" + nb + " · touche pour ouvrir" : "touche pour ouvrir"); pkCorps.nom = o; return h; })() + '<i class="po-tear"></i></button>' : '<button type="button" class="bst bst-' + type + ' po-bst" id="po-pack" aria-label="Ouvrir"><span class="bst-top">' + (CURSUS ? "CURSUS CARDS" : "TISSA CARDS") + '</span>' + (CURSUS ? '<span class="bst-logo" style="--w:130px">🎓</span>' : '<img src="/img/tissa.webp" alt="" width="130" height="85">') + '<span class="bst-emo">' + BST_EMO + '</span><b>' + esc(titre || ({ dore: "BOOSTER DORÉ", leg: "BOOSTER LÉGENDAIRE", myth: "BOOSTER MYTHIQUE" }[type] || "BOOSTER")) + (nb > 1 ? " ×" + nb : "") + '</b><i class="po-tear"></i></button>') + '<i class="po-halo" aria-hidden="true"></i><div id="po-res"></div><div class="rv-a" id="po-a"></div></div><div class="po-ciel" aria-hidden="true"></div>';
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
     if (CURSUS) { var FONDS = ["aurore", "nebuleuse", "soleil", "ocean", "lave", "foret", "tempete", "cristal"], fd; do { fd = FONDS[Math.floor(Math.random() * FONDS.length)]; } while (FONDS.length > 1 && fd === window.__poFond); window.__poFond = fd; el.dataset.fond = fd; el.insertAdjacentHTML("afterbegin", '<div class="po-fond" aria-hidden="true"><i></i><i></i><i></i><b></b></div>'); }
     el.hidden = false; SON.fond(true); SON.apparait();
@@ -3071,7 +3071,7 @@
         // toucher n'importe où : retourne la carte suivante
         var nx = !zz.length && el.querySelector(".po-c:not(.on):not(.po-charge)"); if (nx && !el.querySelector(".fx")) { retourneC(nx, el); return; }
         // tout est retourné : toucher n'importe où ouvre le booster suivant (on peut spammer)
-        var enc = !zz.length && !nx && !el.querySelector(".fx") && !el.querySelector(".po-charge") && el.querySelector("#po-encore");
+        var enc = !el.dataset.ult && !zz.length && !nx && !el.querySelector(".fx") && !el.querySelector(".po-charge") && el.querySelector("#po-encore");
         if (enc) { enc.click(); return; }
         var sv = !zz.length && !nx && !el.querySelector(".fx") && el.querySelector("#po-next"); if (sv) { sv.click(); return; }
       }
@@ -3149,7 +3149,7 @@
       '<div class="po-rr">' + nbR.map(function (v, i) { return v ? '<span class="tc-pill ' + (i === 6 ? "jrp6" : "jrp" + i) + '"><b>' + v + "</b> " + noms[i] + "</span>" : ""; }).join("") + "</div>" +
       '<p class="po-rt">🏆 Tes meilleures cartes tirées</p><div class="po-rg po-best">' + best.slice(0, 12).map(function (x, i) { return '<div class="po-rc" style="--i:' + i + '">' + jc(x.id, { neuf: x.neuf, cosmo: x.cosmo }) + "</div>"; }).join("") + "</div>" + (best.length > 12 ? '<p class="po-rt">+ ' + (best.length - 12) + " autres dans ta collection</p>" : "") + "</div>";
     var n = el.dataset.ult ? Math.floor((JEU.etat.points || 0) / ((JEU.etat.prix_ultime || 100000) * (+el.dataset.ult))) : nbBoost();
-    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo) · ou touche n'importe où</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
+    $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)" + (el.dataset.ult ? "" : " · ou touche n'importe où") + "</button>" : '<p class="rv-k">Prochain booster ' + esc(dans(JEU.etat.recharge)) + "</p>");
   }
   /* --- sons du jeu (synthétisés, aucun fichier) --- */
   var SON = (function () {
@@ -3441,7 +3441,7 @@
       var nv = T ? T.tout.filter(function (x) { return x.neuf; }) : [];
       el.dataset.resume = nv.length + " nouvelle" + (nv.length > 1 ? "s" : "") + " carte" + (nv.length > 1 ? "s" : "") + " · +" + fmtN(nv.reduce(function (a, x) { return a + TC.carte(x.id).points; }, 0)) + " points";
       $("#po-k").textContent = el.dataset.demo ? "Démo terminée · rien n'a été ajouté à ta collection" : el.dataset.resume;
-      $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo) · ou touche n'importe où</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
+      $("#po-a").innerHTML = '<button type="button" class="btn btn-accent" id="po-fin">' + (el.dataset.demo ? "Fermer la démo" : "Ajouter à ma collection") + "</button>" + (n && !el.dataset.demo ? '<button type="button" class="linklike" id="po-encore" style="color:#cfe">Ouvrir encore (' + n + " dispo)" + (el.dataset.ult ? "" : " · ou touche n'importe où") + "</button>" : '<p class="rv-k">Prochains boosters ' + esc(dans(JEU.etat.recharge)) + "</p>");
     }
   }
   /* --- échanges entre joueurs (code ami, offres 5 cartes max de chaque côté) --- */
@@ -4273,7 +4273,9 @@
     var vus = (location.search.match(/[?&]vus=([^&#]*)/) || [])[1];
     vus = vus ? decodeURIComponent(vus).split(",").filter(function (x) { return /^[\w-]{1,40}$/.test(x); }).slice(0, 200) : [];
     // on garde ?cursus=1 dans l'adresse : recharger la page ou l'ajouter à l'écran d'accueil reste sur Cursus
-    history.replaceState(null, "", location.pathname + "?cursus=1#cartes");
+    history.replaceState({ tcb: 1, ct: "boosters" }, "", location.pathname + "?cursus=1#cartes");
+    // flèche retour du téléphone : revient à l'onglet précédent du jeu au lieu de quitter
+    window.addEventListener("popstate", function (e) { if (!e.state || !e.state.tcb) return; e.stopImmediatePropagation(); var po = $("#packo"); if (po && !po.hidden) return; $$(".ev-modal").forEach(function (m) { m.remove(); }); CARTE_T = e.state.ct || "boosters"; renderCartes(); }, true);
     $(".tc-retour").setAttribute("aria-label", "Retour à Cursus");
     $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); e.stopImmediatePropagation(); location.href = CUR_RET; }, true); });
     var h3 = $("#cartes-t"); if (h3) h3.textContent = "🎴 Cursus Cards"; var sk = $("#cartes .sheet-k"); if (sk) sk.textContent = "Cursus · le jeu de la classe";
