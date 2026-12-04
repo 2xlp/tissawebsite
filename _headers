@@ -16,10 +16,10 @@
   X-Robots-Tag: noindex, nofollow
 
 /ergolia/*
-  X-Robots-Tag: noindex, nofollow
+  X-Robots-Tag: noindex
 
 /ergolia
-  X-Robots-Tag: noindex, nofollow
+  X-Robots-Tag: noindex
 
 /admin/*
   X-Robots-Tag: noindex, nofollow
