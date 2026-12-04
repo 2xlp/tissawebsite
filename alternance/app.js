@@ -2781,7 +2781,28 @@
     plusApi("ev2").then(function (d) { if (d.marche && d.marche.actif) alerte("marche" + j, "🕶️ Marché noir ouvert", "3 cartes rares, un seul exemplaire chacune"); (d.cadeaux || []).forEach(function (c) { alerte("cad" + c.id, "🎁 Pack mystère", c.de + " t'a offert un pack !"); }); }).catch(function () {});
     plusApi("duel_liste").then(function (d) { (d.duels || []).forEach(function (x) { if (x.recu && x.statut === "attente") alerte("duel" + x.id, "⚔️ Défi en duel", x.avec + " te défie ! Va dans Événements"); }); }).catch(function () {});
   }
-  if (CURSUS) { setTimeout(function () { chargeClasse(); verifAlertes(); }, 4000); ALERTE.t = setInterval(verifAlertes, 60000); }
+  /* nouveau message privé : bannière cliquable + vibration + notification du téléphone si l'appli est en arrière-plan */
+  function bannMsg(titre, texte, code) {
+    var b = $("#tc-notif"); if (b) b.remove();
+    b = document.createElement("button"); b.type = "button"; b.id = "tc-notif"; b.innerHTML = "<b>" + esc(titre) + "</b><small>" + esc(texte) + "</small><i>Ouvrir ›</i>"; document.body.appendChild(b);
+    b.addEventListener("click", function () { b.remove(); if ($("#cartes").hidden) ouvreCartes(true); CARTE_T = "messages"; renderCartes(); if (code) setTimeout(function () { try { ouvreMsg(code); } catch (x) {} }, 300); });
+    clearTimeout(bannMsg.t); bannMsg.t = setTimeout(function () { b.remove(); }, 9000);
+    try { SON.apparait(); navigator.vibrate && navigator.vibrate([90, 50, 90]); } catch (x) {}
+    if (window.Notification && Notification.permission === "granted" && document.hidden) { try { navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(function (r) { r.showNotification(titre, { body: texte, icon: "/alternance/icon-192.png", tag: "msg-" + code, data: { u: "/alternance/?cursus=1#cartes" } }); }) : new Notification(titre, { body: texte }); } catch (x) {} }
+  }
+  function verifMessages() {
+    if (!CURSUS || !jeuTok()) return;
+    api5("convs").then(function (d) {
+      var nl = 0; (d.convs || []).forEach(function (c) {
+        if (!c.non_lus || c.de_moi) return; nl += c.non_lus; var cle = "tw-msg-" + c.code + "-" + c.at;
+        try { if (localStorage.getItem(cle)) return; localStorage.setItem(cle, "1"); } catch (x) {}
+        if (CARTE_T === "messages" && !$("#cartes").hidden && !document.hidden) return;
+        bannMsg("💬 Message de " + c.pseudo, String(c.texte || "").slice(0, 90), c.code);
+      });
+      if (JEU.etat && JEU.etat.non_lus !== nl) { JEU.etat.non_lus = nl; var tb = document.querySelector('.tc-tabs [data-ct="messages"]'); if (tb) tb.textContent = "💬 Messages" + (nl ? " (" + nl + ")" : ""); }
+    }).catch(function () {});
+  }
+  if (CURSUS) { setTimeout(function () { chargeClasse(); verifAlertes(); verifMessages(); }, 4000); ALERTE.t = setInterval(verifAlertes, 60000); setInterval(function () { if (!document.hidden) verifMessages(); }, 25000); document.addEventListener("visibilitychange", function () { if (!document.hidden) verifMessages(); }); }
   /* ===== Cursus : Événements (booster de Noël, happy hour, roue, tournoi, duels en direct, badges, profil) ===== */
   var EV = { d: null, t: null, duel: null, dt: null };
   function evPack(action, type, titre) { pkCorps.nom = titre; setTimeout(function () { pkCorps.nom = null; }, 1500); ouvrePack(type, 1, function () { return plusApi(action).then(function (d) { return api5("profil").then(function (p) { d.etat = p.etat; return d; }); }); }, titre); setTimeout(function () { if (CARTE_T === "events") renderEvents(); }, 4000); }
@@ -2817,7 +2838,7 @@
       var chance = ((sm[3] + sm[4] + sm[5]) / tm) / (((scl[3] + scl[4] + scl[5]) / tc) || 1);
       var stats = '<div class="ev-sec"><h4>📊 Mes stats</h4><small>Ta chance : <b>' + (chance >= 1 ? "×" + chance.toFixed(2) + " par rapport à la classe 🍀" : "×" + chance.toFixed(2) + " (un peu moins que la moyenne)") + '</b></small><div class="ev-st">' + NOMS.map(function (n, i) { return '<div><span>' + n + "</span><b>" + fmtN(sm[i]) + "</b><small>" + (sm[i] / tm * 100).toFixed(1) + " % · classe " + (scl[i] / tc * 100).toFixed(1) + " %</small></div>"; }).join("") + "</div></div>";
       var xp = '<div class="ev-sec"><h4>🐣 Cartes vétéranes</h4><small>Tes cartes gagnent 1 XP à chaque duel gagné. Tous les 3 XP, elles montent d\'un niveau : +5 % d\'attaque, de défense et de PV en duel.</small>' + (e2.xp.length ? '<div class="ev-xp">' + e2.xp.map(function (x) { return '<div>' + jc(x.carte, {}) + "<b>Niv. " + x.niv + "</b><small>" + x.xp + " XP</small></div>"; }).join("") + "</div>" : '<p class="obj-t">Gagne un duel pour faire évoluer tes cartes.</p>') + "</div>";
-      var notif = window.Notification && Notification.permission !== "granted" ? '<button type="button" class="btn btn-ghost btn-wide ev-notif" data-ev-notif>🔔 Activer les alertes (happy hour, marché noir, défis)</button>' : "";
+      var notif = window.Notification && Notification.permission !== "granted" ? '<button type="button" class="btn btn-ghost btn-wide ev-notif" data-ev-notif>🔔 Activer les alertes (messages, happy hour, marché noir, défis)</button>' : "";
       var et5 = r[5], libres = et5.cartes.filter(function (x) { return !x.a; }).length;
       var coffre = '<div class="ev-sec ev-eter"><h4>♾️ Coffre éternel</h4><small>1 essai gratuit par jour. Une toute petite chance de trouver une des <b>' + libres + ' cartes Éternelles</b> encore libres : chacune n\'existe qu\'en 1 seul exemplaire au monde. Sinon, quelques pièces.</small><div class="ev-eterl">' + et5.cartes.map(function (x) { return '<span class="' + (x.a ? "prise" : "") + '" data-jc-voir="' + x.id + '">' + esc(TC.carte(x.id).metier) + "<em>" + (x.a ? (x.moi ? "✅ à toi" : "🔒 " + esc(x.a)) : "libre") + "</em></span>"; }).join("") + '</div>' + (et5.coffre_pris ? '<p class="obj-t">Déjà ouvert aujourd\'hui, reviens demain ♾️</p>' : '<button type="button" class="btn btn-accent btn-wide" data-ev-coffre>♾️ Ouvrir le coffre éternel</button>') + "</div>";
       box.innerHTML = notif + hb + coffre + marche + noel + roue + serie + cad + duels + tour + equipes + defis + carteC + code + prof + xp + stats + bad;
