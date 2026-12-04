@@ -2646,3 +2646,8 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .cf-pieces i{position:absolute;top:50%;left:50%;font-size:28px;font-style:normal;animation:cfPiece 1.2s cubic-bezier(.2,.8,.3,1) calc(var(--i)*.05s) both}
 @keyframes cfPiece{from{transform:translate(-50%,40px) scale(.3);opacity:0}to{transform:translate(calc(-50% + var(--x)),-70px) rotate(360deg);opacity:0}}
 .cf-pieces b{font:900 42px var(--display,var(--body));color:#ffd76a;text-shadow:0 0 20px rgba(255,200,60,.8)}
+.ev-eqm{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
+.ev-eqm li{display:flex;justify-content:space-between;gap:6px;font-size:12px;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.04)}
+.ev-eqm li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-eqm li b{color:var(--c);font-weight:800}
+.ev-eqm li.moi{box-shadow:inset 0 0 0 1px var(--c)}
