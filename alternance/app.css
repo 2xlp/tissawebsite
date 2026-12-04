@@ -2570,3 +2570,22 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .cursus-jeu .holo-sc{padding-bottom:96px}
 .cursus-jeu .holo-l small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cursus-jeu .holo-t{font-size:10.5px;letter-spacing:.08em}
+/* ===== Rareté ÉTERNELLE (cartes uniques au monde) ===== */
+@property --ea{syntax:"<angle>";inherits:false;initial-value:0deg}
+.cursus-jeu .jc.tcg.tg-eter{background:conic-gradient(from var(--ea),#fff,#b8f3ff,#ffd1f7,#fff7c2,#c9ffd9,#e2d4ff,#fff)!important;animation:tgEter 3s linear infinite;box-shadow:0 0 0 1px #fff,0 0 26px 0 rgba(200,230,255,.85),0 0 60px -10px rgba(255,180,255,.7),0 14px 30px -14px #000!important}
+@keyframes tgEter{to{--ea:360deg}}
+.cursus-jeu .tg-eter .tg-in{background:radial-gradient(130% 60% at 50% 0,rgba(255,255,255,.28),transparent 60%),radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 75% 65%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 85%,#dff,transparent),linear-gradient(180deg,#0c0f1c,#020208 80%)!important;color:#f4f8ff}
+.cursus-jeu .tg-eter .tg-sub{color:#bdf3ff;letter-spacing:.2em;font-weight:900}
+.cursus-jeu .tg-eter .tg-nom{color:#fff;text-shadow:0 0 8px #b8f3ff,0 0 16px #ffd1f7}
+.cursus-jeu .tg-eter .tg-pv{color:#fff}
+.cursus-jeu .tg-eter .tg-art{border-color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 0 18px -2px rgba(190,240,255,.9)}
+.cursus-jeu .tg-eter .tg-holo{opacity:.85!important;mix-blend-mode:color-dodge;background:linear-gradient(120deg,transparent 15%,rgba(255,120,200,.6) 30%,rgba(120,230,255,.65) 45%,rgba(255,240,140,.6) 60%,rgba(160,255,190,.55) 72%,transparent 88%)!important;background-size:300% 300%!important;animation:tgReflet 2.4s ease-in-out infinite!important}
+.cursus-jeu .tg-eter .tg-bar{background:linear-gradient(90deg,#b8f3ff,#ffd1f7,#fff7c2,#c9ffd9,#b8f3ff)!important;background-size:200% 100%!important;animation:tgReflet 4s linear infinite;color:#0c0f1c!important;font-weight:900}
+.cursus-jeu .tg-eter .tg-atk,.cursus-jeu .tg-eter .tg-def{background:rgba(255,255,255,.07)!important;border-color:rgba(200,235,255,.3)!important;color:#f4f8ff}
+.cursus-jeu .tg-eter .tg-atk em,.cursus-jeu .tg-eter .tg-def b{color:#bdf3ff}
+.cursus-jeu .tg-eter .tg-rs{color:#fff;font-weight:900;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 0 6px #ffd1f7}
+.cursus-jeu .ev-eter{background:radial-gradient(120% 80% at 50% 0,rgba(190,240,255,.14),transparent 60%),#0d0f18!important;border-color:rgba(200,230,255,.35)!important}
+.ev-eterl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.ev-eterl span{flex:1 1 30%;min-width:0;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(200,235,255,.3);font:800 11.5px/1.2 var(--body);color:#eaf6ff;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.ev-eterl span em{font-style:normal;font-weight:600;font-size:10px;color:#9fe8ff}
+.ev-eterl span.prise{opacity:.55}
