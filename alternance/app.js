@@ -2996,15 +2996,18 @@
     var box = $("#cartes-c"); box.innerHTML = '<p class="obj-t">Chargement du classement…</p>';
     api5("classement").then(function (d) {
       JEU.etat = d.etat; var e = d.etat, moiDedans = d.top.some(function (x) { return x.moi; });
-      var ligne = function (x, i) { var m = x.meilleure ? TC.carte(x.meilleure) : null; return '<div class="cl-l' + (x.moi ? " moi" : "") + '"><span class="cl-r">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + '</span><div class="cl-n"><b>' + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><small>" + fmtN(x.uniques) + " cartes" + (m ? " · meilleure : " + esc(m.metier) + " " + esc(m.rarete.toLowerCase()) : "") + '</small></div><b class="cl-p">' + fmtN(x.points) + "</b></div>"; };
+      var ligne = function (x, i) { var m = x.meilleure ? TC.carte(x.meilleure) : null; return '<div class="cl-l' + (x.moi ? " moi" : "") + '"><span class="cl-r">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + '</span><div class="cl-n"><b>' + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><small>" + fmtN(x.uniques) + " cartes" + (m ? " · meilleure : " + esc(m.metier) + " " + esc(m.rarete.toLowerCase()) : "") + '</small></div><b class="cl-p">' + (JEU.clT === "cartes" ? fmtN(x.uniques) + "<small>cartes</small>" : fmtN(x.points) + "<small>points</small>") + "</b></div>"; };
+      var top = d.top.slice(); if (JEU.clT === "cartes") top.sort(function (a, b) { return (b.uniques || 0) - (a.uniques || 0) || (b.points || 0) - (a.points || 0); });
       var co = d.cosmiques || { trouvees: 0, max: 50, liste: [] };
       box.innerHTML = '<div class="cosmo-box"><b>🌌 Cosmiques trouvées : ' + co.trouvees + " / " + co.max + "</b><small>Seulement 50 dans tout le jeu. Une fois toutes trouvées, il faudra les échanger.</small>" +
         (co.liste.length ? '<div class="cosmo-l">' + co.liste.map(function (x) { var c = TC.carte(x.carte); return '<button type="button" class="cosmo-i" data-jc-voir="' + x.carte + '" data-cosmo="' + x.num + '"><b>N° ' + x.num + "</b> " + esc(c ? c.metier + " · " + c.secteur : "") + "<small>" + (x.pseudo === "—" ? "Pas encore attribuée" : esc(x.pseudo) + (x.moi ? " (toi)" : "")) + "</small></button>"; }).join("") + "</div>" : "") + "</div>" +
-        '<p class="obj-t">Classement par points : Commune 1 · Rare 4 · Très rare 15 · Épique 60 · Légendaire 300 · Mythique 2 000 · Cosmique 10 000 (chaque carte compte une fois).</p>' +
-        '<div class="cl">' + d.top.map(ligne).join("") + (moiDedans ? "" : '<div class="cl-sep">…</div>' + ligne({ pseudo: e.pseudo, points: e.points, uniques: e.uniques, meilleure: e.meilleure, moi: true }, e.rang - 1)) + "</div>" +
+        '<div class="cl-tabs" role="tablist"><button type="button" data-cl-t="points" aria-pressed="' + (JEU.clT !== "cartes") + '">🏆 Points</button><button type="button" data-cl-t="cartes" aria-pressed="' + (JEU.clT === "cartes") + '">🃏 Nombre de cartes</button></div>' +
+        (JEU.clT === "cartes" ? '<p class="obj-t">Classement par nombre de cartes différentes (les doubles ne comptent pas).</p>' : '<p class="obj-t">Classement par points : Commune 1 · Rare 4 · Très rare 15 · Épique 60 · Légendaire 300 · Mythique 2 000 · Cosmique 10 000 · Ultime 10 000 · Éternelle 75 000 (chaque carte compte une fois).</p>') +
+        '<div class="cl">' + top.map(ligne).join("") + (moiDedans ? "" : '<div class="cl-sep">…</div>' + ligne({ pseudo: e.pseudo, points: e.points, uniques: e.uniques, meilleure: e.meilleure, moi: true }, JEU.clT === "cartes" ? top.length : e.rang - 1)) + "</div>" +
         '<form class="pr-f" id="cl-ps" style="margin-top:14px"><h4>Ton pseudo dans le classement</h4><input name="p" maxlength="20" value="' + esc(e.pseudo) + '" required><button class="btn btn-ghost">Changer</button></form>';
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Classement indisponible</b>' + esc(er.message) + "</div>"; });
   }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-cl-t]"); if (b) { JEU.clT = b.dataset.clT; renderClassement(); } });
   $("#cartes-b").addEventListener("change", function (e) {
     if (e.target.id === "jc-fr") { JEU.fr = e.target.value; renderCollection(); }
     if (e.target.id === "jc-fs") { JEU.fs = e.target.value; renderCollection(); }

@@ -2712,3 +2712,11 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .mc-n{position:absolute;left:0;right:0;bottom:2%;text-align:center;font:900 10px var(--body);letter-spacing:.06em;color:#bdf3ff;text-shadow:0 0 8px #7ef0ff}
 .mc-c.xl .mc-n{font-size:15px}
 .po-morc .po-face{background:radial-gradient(70% 60% at 50% 45%,rgba(120,60,220,.45),transparent 70%),#0b0718;border-radius:10px}
+.cl-tabs{display:flex;gap:6px;margin:12px 0 4px}
+.cl-tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#fff;font:800 13.5px var(--body);cursor:pointer}
+.cl-tabs button[aria-pressed="true"]{background:var(--n-y,#FBE88A);color:#111;border-color:transparent}
+.cl-p small{display:block;font:600 10px var(--body);opacity:.65;text-align:right}
+.cl-tabs{display:flex;gap:6px;margin:12px 0 4px}
+.cl-tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#fff;font:800 13.5px var(--body);cursor:pointer}
+.cl-tabs button[aria-pressed="true"]{background:var(--n-y,#FBE88A);color:#111;border-color:transparent}
+.cl-p small{display:block;font:600 10px var(--body);opacity:.65;text-align:right}
