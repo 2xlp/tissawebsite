@@ -2590,6 +2590,8 @@
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
     box.innerHTML = (CURSUS ? '<button type="button" class="gr-btn" data-guide-rar>💎 Comprendre les raretés</button>' : "") + '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div><b>🎴 ' + fmtN(e.packs) + '</b><small>boosters ouverts</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
+      (CURSUS && JEU.admin ? '<button type="button" class="mode-sw" data-mode-sw="joueur">👤 Passer en mode joueur<small>Ton compte normal, comme les autres : vrais taux, classement, équipes</small></button>' : "") +
+      (CURSUS && !JEU.admin && S.jeuTokAdmin && S.jeuTokAdmin !== S.jeuTok ? '<button type="button" class="mode-sw adm" data-mode-sw="admin">🛠️ Repasser en mode admin<small>Tu es sur ton compte joueur</small></button>' : "") +
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
       (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
       (CURSUS && JEU.admin ? '<button type="button" class="cle-btn adm-btn" data-adm><span>🛠️</span><b>Panneau admin</b><small>Joueurs, blagues, boosters, suppression</small><i>›</i></button>' : "") +
@@ -2782,6 +2784,20 @@
     plusApi("duel_liste").then(function (d) { (d.duels || []).forEach(function (x) { if (x.recu && x.statut === "attente") alerte("duel" + x.id, "⚔️ Défi en duel", x.avec + " te défie ! Va dans Événements"); }); }).catch(function () {});
   }
   /* nouveau message privé : bannière cliquable + vibration + notification du téléphone si l'appli est en arrière-plan */
+  /* ===== admin : bascule entre le compte admin et un compte joueur normal (2 comptes séparés sur ce téléphone) ===== */
+  function changeMode(vers) {
+    var nouveauTok = function () { return Array.from(crypto.getRandomValues(new Uint8Array(24)), function (x) { return "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 56]; }).join(""); };
+    var bascule = function (t) { S.jeuTok = t; store(); jeuTok.c = 0; cookieCle(t); toast(vers === "joueur" ? "👤 Mode joueur…" : "🛠️ Mode admin…"); setTimeout(function () { location.reload(); }, 700); };
+    if (vers === "admin") { if (S.jeuTokAdmin) bascule(S.jeuTokAdmin); return; }
+    if (!JEU.admin) return;
+    var ps = (JEU.etat && JEU.etat.pseudo) || "Joueur";
+    S.jeuTokAdmin = S.jeuTok; store();
+    if (S.jeuTokJoueur) return bascule(S.jeuTokJoueur);
+    var t = nouveauTok(), old = S.jeuTok; S.jeuTok = t; jeuTok.c = 1;
+    api5("profil", { pseudo: ps }).then(function () { return api5("pseudo", { pseudo: ps }).catch(function () { return api5("pseudo", { pseudo: ps + " ⭐" }).catch(function () {}); }); }).then(function () { S.jeuTokJoueur = t; bascule(t); })
+      .catch(function (er) { S.jeuTok = old; store(); toast(er.message || "Impossible de créer le compte joueur"); });
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-mode-sw]"); if (b) { b.disabled = true; changeMode(b.dataset.modeSw); } });
   function bannMsg(titre, texte, code) {
     var b = $("#tc-notif"); if (b) b.remove();
     b = document.createElement("button"); b.type = "button"; b.id = "tc-notif"; b.innerHTML = "<b>" + esc(titre) + "</b><small>" + esc(texte) + "</small><i>Ouvrir ›</i>"; document.body.appendChild(b);
