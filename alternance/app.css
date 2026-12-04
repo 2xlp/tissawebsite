@@ -2659,3 +2659,37 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .mode-sw small{font:600 12px var(--body);color:#c9cfc9}
 .mode-sw.adm{border-color:rgba(255,77,90,.5);background:rgba(255,77,90,.1)}
 .qz-cor p.qz-bon{background:rgba(34,197,94,.1)}
+/* ===== Cristaux cosmiques : 5 gemmes différentes, chacune son animation ===== */
+.cri .morc-l{gap:6px}
+.cri-p{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px 8px;border-radius:14px;border:1px dashed rgba(255,255,255,.14);background:rgba(255,255,255,.03)}
+.cri-p b{font:800 11.5px var(--body);color:#cfd3cf}.cri-p small{font-size:10px;opacity:.6}
+.cri-g{position:relative;width:38px;height:44px;display:block}
+.cri-g svg{width:100%;height:100%;overflow:visible}
+.cri-g polygon{fill:#3a3d3a;stroke:rgba(255,255,255,.12);stroke-width:1}
+.cri-p:not(.a) .cri-g{opacity:.45}
+.cri-p.a{border-style:solid;border-color:var(--c);background:radial-gradient(80% 70% at 50% 35%,color-mix(in srgb,var(--c) 22%,transparent),rgba(255,255,255,.03));box-shadow:0 0 14px -4px var(--c)}
+.cri-p.a b{color:#fff}.cri-p.a small{color:var(--c);opacity:1;font-weight:800}
+.cri-p.a .g0{fill:var(--c)}.cri-p.a .g1{fill:var(--c2)}.cri-p.a .g2{fill:var(--c3)}.cri-p.a .g3{fill:#fff;opacity:.55}.cri-p.a .g4{fill:var(--c3);opacity:.8}
+.cri-p.a polygon{stroke:rgba(255,255,255,.5)}
+.cri-rubis{--c:#ff2d55;--c2:#ff7a90;--c3:#9e0026}.cri-saphir{--c:#2f7bff;--c2:#8ab8ff;--c3:#0b2f8a}.cri-emer{--c:#16d97a;--c2:#7cffbc;--c3:#05703c}.cri-ame{--c:#a855f7;--c2:#dcb6ff;--c3:#52158f}.cri-diam{--c:#d9f6ff;--c2:#ffffff;--c3:#7fb6d6}
+/* Rubis : bat comme un cœur */
+.cri-rubis.a .cri-g{animation:criBat 1.3s ease-in-out infinite;filter:drop-shadow(0 0 8px #ff2d55)}
+@keyframes criBat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(.96)}45%{transform:scale(1.1)}}
+/* Saphir : tourne sur lui-même */
+.cri-saphir.a .cri-g{animation:criTourne 3.2s linear infinite;filter:drop-shadow(0 0 8px #2f7bff)}
+@keyframes criTourne{to{transform:rotateY(360deg)}}
+/* Émeraude : flotte en lévitation */
+.cri-emer.a .cri-g{animation:criFlotte 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 8px #16d97a)}
+@keyframes criFlotte{50%{transform:translateY(-6px) rotate(6deg)}}
+/* Améthyste : scintille avec des éclats */
+.cri-ame.a .cri-g{animation:criScint 1.8s ease-in-out infinite}
+@keyframes criScint{0%,100%{filter:drop-shadow(0 0 4px #a855f7) brightness(1)}50%{filter:drop-shadow(0 0 16px #e3c2ff) brightness(1.35)}}
+.cri-ame.a .cri-g::before,.cri-ame.a .cri-g::after{content:"✦";position:absolute;color:#fff;font-size:11px;animation:criEtin 1.8s ease-in-out infinite}
+.cri-ame.a .cri-g::before{top:-4px;right:-6px}.cri-ame.a .cri-g::after{bottom:4px;left:-8px;animation-delay:.9s;font-size:8px}
+@keyframes criEtin{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}}
+/* Diamant : reflets arc-en-ciel */
+.cri-diam.a .cri-g{animation:criPrisme 2.6s linear infinite}
+@keyframes criPrisme{0%{filter:drop-shadow(0 0 8px #ff6fd8) hue-rotate(0)}33%{filter:drop-shadow(0 0 10px #6fe7ff)}66%{filter:drop-shadow(0 0 10px #fff36f)}100%{filter:drop-shadow(0 0 8px #ff6fd8)}}
+.cri-diam.a .g3{animation:criEclat 2.6s ease-in-out infinite}
+@keyframes criEclat{0%,100%{opacity:.3}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cri-p .cri-g,.cri-p .cri-g::before,.cri-p .cri-g::after{animation:none!important}}
