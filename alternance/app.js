@@ -2721,7 +2721,7 @@
         var box = $("#cartes-c"); ALB.d = null;
         box.innerHTML = '<div class="alb-top qz-res"><b>' + (d.score >= 5 ? "🏆 " : d.score >= 4 ? "🎉 " : "📚 ") + d.score + "/" + d.sur + "</b><small>" + (d.carte ? "Tu gagnes la carte du cours en " + TC.carte(d.carte).edition + " !" : d.score >= 4 ? "Tu as déjà mieux sur ce cours." : "Il faut 4/5 pour gagner la carte. Révise et réessaie dans 1 h.") + "</small></div>" +
           (d.carte ? '<div class="rv-one qz-win">' + jc(d.carte, { xl: true }) + "</div>" : "") +
-          '<div class="qz-cor"><b>Les bonnes réponses</b>' + QZ.q.questions.map(function (q, i) { var bon = rep[i] === d.corrige[i]; return '<p class="' + (bon ? "ok" : "ko") + '">' + (bon ? "✅ " : "❌ ") + esc(q.q) + "<br><small>" + esc(d.corrige[i]) + "</small></p>"; }).join("") + '</div><button type="button" class="btn btn-ghost btn-wide" data-quiz>← Les cours</button>';
+          '<div class="qz-cor"><b>Les bonnes réponses</b>' + QZ.q.questions.map(function (q, i) { var bon = rep[i] === d.corrige[i]; return '<p class="' + (bon ? "qz-bon" : "ko") + '">' + (bon ? "✅ " : "❌ ") + esc(q.q) + "<br><small>" + esc(d.corrige[i]) + "</small></p>"; }).join("") + '</div><button type="button" class="btn btn-ghost btn-wide" data-quiz>← Les cours</button>';
         if (d.carte) fusFx();
       }).catch(function (er) { toast(er.message); ok.disabled = false; });
     }
