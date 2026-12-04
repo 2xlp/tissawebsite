@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ergolia · Plan d'action commercial</title>
+<meta name="robots" content="noindex, nofollow">
+<style>@font-face{font-family:Archivo;font-weight:100 900;font-display:swap;src:url(fonts/archivo.woff2) format('woff2')}@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-400.woff2) format('woff2')}@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-600.woff2) format('woff2')}@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(fonts/inter-700.woff2) format('woff2')}</style>
+<style>
+/* VOICE: oral de Bachelor, net et professionnel, phrases courtes
+   IDEA: un classeur de projet posé sur un bureau, chaque diapo est une fiche blanche qui glisse
+   PICTURE: fiches blanches à bandeau de couleur sur fond bleu nuit, chiffres très grands, graphiques simples
+   COLOUR and TYPE: bleu nuit #0F2742, blanc, teal #0E8F7E, bleu #2563C9, ambre #D98A00, corail #E0503A ; Archivo + Inter
+   LAYOUT: fiche fixe 1100x640 mise à l'échelle, glissement latéral, barre de navigation en bas */
+:root{color-scheme:light;--bg:#0F2742;--ink:#0F2742;--mute:#5B6B7D;--m:#0E8F7E;--ml:#5FE0C8;--g:#0E8F7E}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.05;text-wrap:balance;font-weight:800}
+h2{font-size:42px;margin-bottom:22px;letter-spacing:-.5px}h3{font-size:20px;margin-bottom:6px}p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;overflow:hidden;background:radial-gradient(120% 80% at 50% 120%,#1B3D63,transparent 60%),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 64px),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 64px),var(--bg);touch-action:pan-y}
+#stage{position:absolute;left:50%;top:calc(50% - 26px);transform-origin:0 0;perspective:2400px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.step{position:absolute;left:0;top:0;width:1100px;height:640px;padding:44px 56px 40px 68px;border-radius:20px;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.45);overflow:hidden;transform:translate(-50%,-50%) translateX(115%) scale(.86) rotateY(-14deg);opacity:0;transition:transform .8s cubic-bezier(.65,0,.35,1),opacity .8s;pointer-events:none}
+.step::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:var(--m)}
+.step.before{transform:translate(-50%,-50%) translateX(-115%) scale(.86) rotateY(14deg)}
+.step.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+.step .foot{position:absolute;left:68px;right:56px;bottom:16px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+.step.dark{background:linear-gradient(135deg,rgba(15,39,66,.72),rgba(23,58,94,.55));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);color:#fff;--mute:#B7C6D6}
+.step.dark::before{background:linear-gradient(var(--ml),var(--m))}
+.step.dark .k{color:var(--ml)}
+.step.on .anim{animation:rise .7s cubic-bezier(.2,.8,.2,1) both calc(var(--d,0ms) + 250ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.k{color:var(--m);font-weight:700;font-size:15px;margin-bottom:10px}
+.mute{color:var(--mute)}
+.row{display:grid;gap:16px}.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.card{background:#F3F6F9;border:1px solid #E3E9EF;border-radius:16px;padding:16px 20px}
+.card.hi{background:var(--ink);border-color:var(--ink);color:#fff;--mute:#B7C6D6}
+.card.hi .num{color:var(--ml)}
+.num{flex:none;font-family:Archivo,sans-serif;font-weight:800;font-size:46px;line-height:1;color:var(--m);white-space:nowrap;letter-spacing:-1px}
+.dot{width:42px;height:42px;border-radius:12px;background:var(--m);display:grid;place-items:center;font:800 18px Archivo,sans-serif;color:#fff;flex:none}
+.li{display:flex;gap:14px;align-items:flex-start}
+.say{margin-top:18px;padding:14px 20px;border-radius:12px;background:color-mix(in srgb,var(--m) 10%,#fff);border:1px solid color-mix(in srgb,var(--m) 30%,#fff);font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 12px;border-bottom:1px solid #E3E9EF;text-align:left;vertical-align:top}
+th{font-family:Archivo,sans-serif;font-size:14px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
+table.tight td,table.tight th{padding:5px 10px}
+td.r,th.r{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--c,var(--m)) 14%,#fff);color:var(--c,var(--m));white-space:nowrap}
+.bar{height:12px;border-radius:6px;background:var(--m);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1) .6s}
+.step.on .bar{width:var(--w)}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:30px;align-items:center;height:100%}
+.title3d{font-size:110px;letter-spacing:-4px;line-height:.9;color:#fff}
+.btn{font:700 17px Inter;color:#0F2742;background:var(--ml);border:0;border-radius:12px;min-height:48px;padding:0 26px;cursor:pointer}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.scene svg{width:100%;height:auto;display:block}
+.floaty{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-10px)}}
+.tile{display:block;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:132px;padding:12px 14px;font-size:15px}
+.tile:hover,.tile:focus-visible{border-color:var(--m);outline:none;background:color-mix(in srgb,var(--m) 8%,#fff)}
+.tile b{display:block;font-size:26px;font-family:Archivo,sans-serif;color:var(--m);margin-bottom:6px}
+.gantt .j{color:var(--ink)!important}
+.gauge div{background:rgba(255,255,255,.15)!important}.gauge .a{background:var(--ml)!important}
+.hud{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;align-items:center;gap:8px;z-index:5;flex-wrap:wrap;padding:0 10px}
+.hud button{font:600 14px Inter,sans-serif;color:#fff;background:rgba(15,39,66,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:10px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
+.hud button:hover,.hud button:focus-visible{background:rgba(255,255,255,.18);outline:none}
+#dots{display:flex;gap:5px;align-items:center;padding:0 8px}
+#dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.25);transition:width .4s,background .4s;cursor:pointer}
+#dots i.on{width:22px;background:var(--ml)}
+@media(max-width:700px){#dots{display:none}}
+/* immersion : panorama isométrique en parallaxe, fiche qui s'incline, reflet */
+#pano{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lay{position:absolute;left:0;bottom:0;height:100%;width:5200px;will-change:transform;transition:transform 1.4s cubic-bezier(.65,0,.35,1)}
+.lay svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lay.l1{opacity:.22;filter:blur(2px)}.lay.l2{opacity:.4}.lay.l3{opacity:.6}
+.lay g.f{animation:bob 7s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{50%{transform:translateY(-14px)}}
+.glow{position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(40px);opacity:.35;pointer-events:none;transition:background 1.2s;animation:drift 18s ease-in-out infinite alternate}
+.glow.a{left:-20vmax;top:-30vmax;background:radial-gradient(closest-side,var(--ml),transparent)}
+.glow.b{right:-25vmax;bottom:-35vmax;background:radial-gradient(closest-side,var(--m),transparent);animation-duration:24s}
+@keyframes drift{to{transform:translate3d(6vmax,4vmax,0) scale(1.12)}}
+#tilt{position:absolute;left:0;top:0;transform-style:preserve-3d;transition:transform .5s ease-out}
+.step::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(600px circle at var(--gx,30%) var(--gy,0%),rgba(255,255,255,.55),transparent 45%);mix-blend-mode:soft-light;opacity:0;transition:opacity .6s}
+.step.on::after{opacity:1}
+.step:not(.dark).on{box-shadow:0 50px 120px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.6),0 0 80px -20px var(--ml)}
+.wm{position:absolute;right:34px;bottom:-40px;font:800 300px/1 Archivo,sans-serif;color:transparent;-webkit-text-stroke:2px var(--m);opacity:.09;pointer-events:none;letter-spacing:-10px}
+.divider{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--m) 50%,transparent),rgba(15,39,66,.6) 60%)}
+.dv{display:grid;grid-template-columns:330px minmax(0,1fr);gap:40px;align-items:center;height:100%}
+.big{font:800 360px/.8 Archivo,sans-serif;letter-spacing:-16px;background:linear-gradient(180deg,#fff,var(--ml) 70%,transparent);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 20px 40px rgba(0,0,0,.35));text-align:center}
+.step.on .big{animation:bigin 1.1s cubic-bezier(.2,.8,.2,1) both .3s}
+@keyframes bigin{from{opacity:0;transform:translateY(60px) scale(.8)}}
+.dvh{font-size:58px;color:#fff;letter-spacing:-1px;margin-bottom:26px}
+.dvl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.dvl li{font-size:20px;padding:12px 18px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.step.on .dvl li{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}.step.on .dvl li:nth-child(2){animation-delay:.1s}.step.on .dvl li:nth-child(3){animation-delay:.2s}.step.on .dvl li:nth-child(4){animation-delay:.3s}
+.ptl,.itl{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;cursor:pointer;color:var(--ink);border-radius:8px;padding:6px 8px;min-height:40px}
+.ptl{font:800 19px/1.15 Archivo,sans-serif;margin-bottom:6px}.ptl b{display:block;font-size:44px;line-height:1;margin-bottom:4px}
+.itl{font-size:15px;color:var(--mute)}
+.ptl:hover,.itl:hover,.ptl:focus-visible,.itl:focus-visible{background:#EEF3F7;outline:none;color:var(--ink)}
+.tag3{display:inline-flex}
+</style>
+<div id="view"><div id="pano" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div><div class="lay l1"></div><div class="lay l2"></div><div class="lay l3"></div></div><div id="stage"><div id="tilt">
+
+
+<style>
+.intro{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:30px;align-items:center;height:100%}
+.title3d{font-size:96px;letter-spacing:-2px;line-height:.95}
+.title3d span{display:inline-block;background:linear-gradient(180deg,#fff 20%,#d8fff9 60%,var(--m));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--m) 40%,transparent))}
+.step.on .title3d span{animation:letter .9s cubic-bezier(.2,.8,.2,1) both calc(var(--i)*60ms)}
+@keyframes letter{from{opacity:0;transform:translateY(40px) rotateX(70deg)}}
+.btn{font:700 17px Inter;color:#04211d;background:var(--m);border:0;border-radius:99px;min-height:48px;padding:0 26px;cursor:pointer;box-shadow:0 10px 30px color-mix(in srgb,var(--m) 40%,transparent)}
+.scene svg{width:100%;height:auto;display:block}
+.floaty{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-10px)}}
+</style>
+<section class="step dark" data-id="accueil" data-c="teal" data-name="Accueil" data-p=""><div class="intro">
+  <div><div class="k">Bachelor CDC · Étude de cas · Hugo Thirion</div>
+  <h1 class="title3d">Ergolia</h1>
+  <p style="font-size:27px;color:var(--m);margin:18px 0 10px;font-family:Archivo">De la stratégie au plan d'action commercial</p>
+  <p class="mute" style="font-size:18px;margin-bottom:30px">Mobilier de bureau ergonomique · B2B · Année N+1</p>
+  <button class="btn" data-go="1">Entrer dans la présentation →</button></div>
+  <div class="scene floaty"><svg viewBox="0 0 380 360" aria-hidden="true">
+   <defs><linearGradient id="dk" x1="0" x2="1"><stop offset="0" stop-color="#14B8A0"/><stop offset="1" stop-color="#0C7A6C"/></linearGradient><linearGradient id="dk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#C77A12"/></linearGradient></defs>
+   <ellipse cx="190" cy="330" rx="150" ry="18" fill="#000" opacity=".4"/>
+   <path d="M60 170 L190 110 L320 170 L190 230 Z" fill="url(#dk2)"/>
+   <path d="M60 170 L190 230 L190 244 L60 184 Z" fill="#9A5A06"/><path d="M190 230 L320 170 L320 184 L190 244 Z" fill="#7A4604"/>
+   <rect x="92" y="186" width="10" height="130" fill="#7aa" opacity=".7"/><rect x="278" y="186" width="10" height="130" fill="#7aa" opacity=".7"/><rect x="184" y="242" width="12" height="80" fill="#9cc"/>
+   <rect x="86" y="300" width="22" height="8" rx="3" fill="#cde"/><rect x="272" y="300" width="22" height="8" rx="3" fill="#cde"/>
+   <path d="M150 118 L230 82 L230 30 L150 66 Z" fill="#0b1b22" stroke="url(#dk)" stroke-width="4"/>
+   <path d="M160 70 L220 43 M160 84 L205 64" stroke="#0E8F7E" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+   <rect x="186" y="104" width="10" height="18" fill="#5c7"/>
+   <path d="M245 180 q20 -30 35 -18" fill="none" stroke="#0E8F7E" stroke-width="3" stroke-dasharray="3 6"/>
+   <circle cx="104" cy="150" r="22" fill="#0E8F7E" opacity=".9"/><path d="M96 150 l6 6 12 -12" stroke="#04211d" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </svg></div>
+</div></section>
+
+
+<section class="step" data-id="sommaire" data-c="teal" data-name="Sommaire" data-p="">
+  <div class="k">Sommaire</div><h2>Le plan de l'oral</h2>
+  <div class="row c4" id="tiles"></div>
+</section>
+
+<section class="step" data-id="contexte" data-c="teal" data-name="Le cas en bref" data-p="">
+  <div class="k">Le cas en bref</div><h2>Une PME solide, mais mal outillée</h2>
+  <div class="row c4">
+    <div class="card"><div class="num" data-n="38" data-s=" M€">38 M€</div><p class="mute" style="margin-top:8px">de chiffre d'affaires</p></div>
+    <div class="card"><div class="num" data-n="640">640</div><p class="mute" style="margin-top:8px">clients actifs</p></div>
+    <div class="card"><div class="num" data-n="120">120</div><p class="mute" style="margin-top:8px">salariés</p></div>
+    <div class="card"><div class="num" data-n="41" data-s=" %">41 %</div><p class="mute" style="margin-top:8px">du CA fait par 20 clients</p></div>
+  </div>
+  <div class="row c3" style="margin-top:18px">
+    <div class="card"><h3>L'équipe</h3><p class="mute">12 commerciaux terrain, 2 sédentaires, 1 marketing, 1 assistante.</p></div>
+    <div class="card"><h3>Les points faibles</h3><p class="mute">CRM rempli à 50 %, 35 % du temps en administratif, site e-commerce à 4 % du CA.</p></div>
+    <div class="card hi"><h3>Mon rôle</h3><p>Responsable du développement commercial : transformer la stratégie en plan d'action N+1.</p></div>
+  </div>
+</section>
+
+<section class="step" data-id="objectifs" data-c="teal" data-name="La stratégie" data-p="">
+  <div class="k">La stratégie</div><h2>Conquérir les PME, garder les grands comptes</h2>
+  <p class="mute" style="font-size:19px;margin:-6px 0 24px">Le télétravail hybride pousse les entreprises à réaménager leurs bureaux. Ergolia veut devenir la marque du « bien-être au travail ».</p>
+  <div class="row c4">
+    <div class="card"><div class="num">+9 %</div><p style="margin-top:10px">de chiffre d'affaires</p></div>
+    <div class="card"><div class="num" data-n="100">100</div><p style="margin-top:10px">nouveaux clients <span class="mute">(70 en N)</span></p></div>
+    <div class="card"><div class="num" data-n="85" data-s=" %">85 %</div><p style="margin-top:10px">de fidélisation <span class="mute">(78 % en N)</span></p></div>
+    <div class="card"><div class="num">+5 %</div><p style="margin-top:10px">de panier moyen</p></div>
+  </div>
+  <div class="say">Contraintes : pas de recrutement avant le S2, un alternant en septembre, budget maximum <b>286 000 €</b>.</div>
+</section>
+
+<style>.casc{display:flex;align-items:stretch;gap:10px;margin-top:6px}.casc .card{flex:1;text-align:center;padding:16px 12px}.casc i{align-self:center;color:var(--m);font-style:normal;font-size:26px}</style>
+<section class="step dark divider" data-id="partie1" data-c="sky" data-name="Partie 1" data-p=""><div class="dv"><div class="big" aria-hidden="true">1</div><div><div class="k">Partie 1 · 4 points</div><h2 class="dvh">Du stratégique à l'opérationnel</h2><ol class="dvl"><li>1.1 Le rôle du plan d'action commercial</li><li>1.2 Ce que les objectifs veulent dire</li><li>1.3 Les priorités</li></ol></div></div></section>
+
+<section class="step" data-id="pac" data-c="sky" data-name="1.1 Le PAC" data-p="1">
+  <div class="k">1.1 · Du stratégique à l'opérationnel</div><h2>La stratégie dit où on va, le PAC dit comment</h2>
+  <table style="font-size:16px">
+    <thead><tr><th></th><th>Objectif stratégique</th><th>Action opérationnelle</th></tr></thead>
+    <tbody>
+      <tr><td><b>Horizon</b></td><td>Long terme (3 ans)</td><td>Semaines, mois</td></tr>
+      <tr><td><b>Qui décide</b></td><td>La direction générale</td><td>Le responsable commercial et l'équipe</td></tr>
+      <tr><td><b>Nature</b></td><td>Un cap, une intention</td><td>Une tâche précise et mesurable</td></tr>
+      <tr><td><b>Exemple</b></td><td>« Conquérir les PME de 20 à 250 salariés »</td><td>« Campagne LinkedIn vers 300 dirigeants de PME en septembre, menée par les sédentaires, objectif 20 rendez-vous »</td></tr>
+    </tbody>
+  </table>
+  <div class="casc" style="margin-top:20px">
+    <div class="card"><b>Stratégie</b><p class="mute">conquérir les PME</p></div><i>→</i>
+    <div class="card"><b>Objectif chiffré</b><p class="mute">100 nouveaux clients</p></div><i>→</i>
+    <div class="card"><b>Actions</b><p class="mute">LinkedIn, parrainage</p></div><i>→</i>
+    <div class="card hi"><b>Indicateurs</b><p class="mute">rendez-vous, taux de transformation</p></div>
+  </div>
+</section>
+
+<section class="step" data-id="calculs" data-c="sky" data-name="1.2 Les calculs" data-p="1">
+  <div class="k">1.2 · Les calculs</div><h2>Ce que les objectifs veulent dire</h2>
+  <div class="row c4">
+    <div class="card"><div class="num" data-n="544">544</div><p style="margin:10px 0 4px">clients à garder</p><p class="mute" style="font-size:14px">640 × 85 %, soit 45 de plus qu'en N (≈ 499)</p></div>
+    <div class="card"><div class="num" data-n="1715">1 715</div><p style="margin:10px 0 4px">prospects qualifiés</p><p class="mute" style="font-size:14px">taux global 70 ÷ 1 200 = 5,83 %, donc 100 ÷ 5,83 %</p></div>
+    <div class="card"><div class="num" data-n="59375" data-s=" €">59 375 €</div><p style="margin:10px 0 4px">CA moyen par client</p><p class="mute" style="font-size:14px">38 M€ ÷ 640 clients</p></div>
+    <div class="card"><div class="num">41,4 M€</div><p style="margin:10px 0 4px">CA visé</p><p class="mute" style="font-size:14px">38 M€ × 1,09, soit +3,42 M€</p></div>
+  </div>
+  <div class="card hi" style="margin-top:20px;display:flex;gap:24px;align-items:center">
+    <div class="num" style="font-size:52px;color:#fff">−1,3 M€</div>
+    <p style="font-size:17px">Vérification : 644 clients × 62 344 € (panier +5 %) ≈ <b>40,1 M€</b>. Les objectifs ne suffisent pas à eux seuls : il faut aussi vendre plus aux grands comptes (up-selling, cross-selling).</p>
+  </div>
+</section>
+
+<section class="step" data-id="priorites" data-c="sky" data-name="1.3 Priorités" data-p="1">
+  <div class="k">1.3 · Prioriser · matrice impact / effort</div><h2>Fidéliser d'abord, conquérir ensuite</h2>
+  <div class="row c3">
+    <div class="card hi"><span class="dot" style="margin-bottom:12px">1</span><h3>Fidélisation</h3><p><span class="tag">Impact fort</span> <span class="tag" style="--c:#0E8F7E">Effort faible</span></p><p class="mute" style="margin-top:10px">1 point de rétention ≈ 6 clients ≈ 380 k€. On connaît déjà la cause des départs : pas de suivi, pas de relance.</p></div>
+    <div class="card"><span class="dot" style="margin-bottom:12px">2</span><h3>Panier moyen</h3><p><span class="tag">Impact fort</span> <span class="tag" style="--c:#D98A00">Effort moyen</span></p><p class="mute" style="margin-top:10px">+5 % sur 544 clients ≈ +1,6 M€. Il faut créer des packs et des contrats d'entretien.</p></div>
+    <div class="card"><span class="dot" style="margin-bottom:12px">3</span><h3>Acquisition PME</h3><p><span class="tag">Impact moyen terme</span> <span class="tag" style="--c:#E0503A">Effort élevé</span></p><p class="mute" style="margin-top:10px">Cycle de vente de 4,5 mois et pas de renfort avant le S2. À lancer dès janvier pour signer à la rentrée.</p></div>
+  </div>
+  <div class="say">Pourquoi cet ordre : peu de temps commercial disponible, 35 % perdu en administratif, et un pic de ventes en septembre-novembre.</div>
+</section>
+
+<style>.ch{display:grid;grid-template-columns:200px minmax(0,1fr) 110px 110px 150px;gap:10px 16px;align-items:center;font-size:16px}.ch .h{font:600 14px Archivo;color:var(--mute)}</style>
+<section class="step dark divider" data-id="partie2" data-c="teal" data-name="Partie 2" data-p=""><div class="dv"><div class="big" aria-hidden="true">2</div><div><div class="k">Partie 2 · 6 points</div><h2 class="dvh">Construire le plan d'action</h2><ol class="dvl"><li>2.1 La performance des canaux</li><li>2.2 Les actions par axe</li><li>2.3 La cible et le message</li><li>2.4 Les outils</li></ol></div></div></section>
+
+<section class="step" data-id="canaux" data-c="teal" data-name="2.1 Les canaux" data-p="2">
+  <div class="k">2.1 · Performance des canaux</div><h2>La recommandation est 20 fois moins chère que le phoning</h2>
+  <div class="ch" id="chans"></div>
+  <p class="mute" style="margin-top:20px;font-size:15px">Clients gagnés = prospects × taux de transformation · Coût par client = coût du canal ÷ clients gagnés · La barre montre le coût par client.</p>
+</section>
+
+<section class="step" data-id="actions" data-c="teal" data-name="2.2 Les actions" data-p="2">
+  <div class="k">2.2 · Les actions</div><h2>Trois axes, trois actions chacun</h2>
+  <div class="row c3" id="axes"></div>
+</section>
+
+<section class="step" data-id="message" data-c="teal" data-name="2.3 Cible et message" data-p="2">
+  <div class="k">2.3 · Cibler et convaincre</div><h2>Les PME tertiaires qui réaménagent</h2>
+  <div class="row" style="grid-template-columns:330px minmax(0,1fr);gap:22px">
+    <div class="card"><h3 style="margin-bottom:10px">Segmentation</h3>
+      <p class="mute" style="font-size:15px;line-height:1.7"><b style="color:var(--ink)">Taille :</b> 20-49 / 50-250 salariés<br><b style="color:var(--ink)">Secteur :</b> tertiaire / industrie<br><b style="color:var(--ink)">Télétravail :</b> installé / en réflexion / aucun<br><b style="color:var(--ink)">Situation :</b> déménagement, réaménagement, croissance<br><b style="color:var(--ink)">Zone :</b> proche des commerciaux</p>
+      <p style="margin-top:12px"><span class="tag">Cible : 50-250 salariés, hybride installé</span></p></div>
+    <div>
+      <div class="card hi" style="font-size:19px;font-family:Archivo;line-height:1.35">« Des bureaux moins grands mais mieux pensés : Ergolia aménage vos espaces hybrides pour le bien-être et l'efficacité de vos équipes. »</div>
+      <div class="row c3" style="margin-top:14px">
+        <div class="card"><h3>Économies</h3><p class="mute" style="font-size:15px">Bureau partagé : 10 postes pour 15 salariés.</p></div>
+        <div class="card"><h3>Bien-être</h3><p class="mute" style="font-size:15px">Moins de douleurs, marque employeur plus forte.</p></div>
+        <div class="card"><h3>Clé en main</h3><p class="mute" style="font-size:15px">Diagnostic, installation et suivi après livraison.</p></div>
+      </div>
+      <div class="say" style="margin-top:14px">Appel à l'action : <b>« Réservez votre diagnostic gratuit de 30 minutes. »</b></div>
+    </div>
+  </div>
+</section>
+
+<style>.gauge{display:flex;gap:6px;height:46px;align-items:flex-end;margin:14px 0 6px}.gauge div{flex:1;border-radius:6px 6px 0 0;background:rgba(15,39,66,.08)}.gauge .a{background:var(--c)}</style>
+<section class="step" data-id="outils" data-c="teal" data-name="2.4 Les outils" data-p="2">
+  <div class="k">2.4 · Fiabiliser l'exécution</div><h2>Rendre du temps aux commerciaux</h2>
+  <div class="row" style="grid-template-columns:minmax(0,1fr) 360px;gap:24px">
+    <div class="row c2">
+      <div class="card"><h3>CRM rempli à 100 %</h3><p class="mute" style="font-size:15px">Champs obligatoires, saisie sur mobile, formation en janvier.</p></div>
+      <div class="card"><h3>Relances automatiques</h3><p class="mute" style="font-size:15px">Appel à 30 jours, relance 90 jours avant renouvellement, alertes devis.</p></div>
+      <div class="card"><h3>Kit de vente</h3><p class="mute" style="font-size:15px">Argumentaires par segment, cas clients, simulateur, modèles de devis.</p></div>
+      <div class="card"><h3>Appui administratif</h3><p class="mute" style="font-size:15px">Assistante et alternant sur les devis et les données.</p></div>
+    </div>
+    <div class="card hi" style="text-align:center">
+      <p class="mute">Temps administratif</p>
+      <div style="display:flex;justify-content:center;gap:18px;align-items:baseline;margin:6px 0"><span class="num" style="color:#fff;opacity:.55">35 %</span><span style="color:var(--m);font-size:28px">→</span><span class="num" data-n="20" data-s=" %">20 %</span></div>
+      <div class="gauge" style="--c:var(--m)"><div class="a"></div><div class="a"></div><div class="a"></div><div class="a"></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+      <p style="margin-top:12px;font-size:18px">≈ <b>1,8 commercial</b> à temps plein récupéré, sans recruter</p>
+    </div>
+  </div>
+</section>
+
+<section class="step dark divider" data-id="partie3" data-c="gold" data-name="Partie 3" data-p=""><div class="dv"><div class="big" aria-hidden="true">3</div><div><div class="k">Partie 3 · 5 points</div><h2 class="dvh">Organiser et planifier</h2><ol class="dvl"><li>3.1 La feuille de route CQQCOQP</li><li>3.2 Le planning sur 12 mois</li><li>3.3 Les rôles et le budget</li></ol></div></div></section>
+
+<section class="step" data-id="feuille" data-c="gold" data-name="3.1 Feuille de route" data-p="3">
+  <div class="k">3.1 · Feuille de route (CQQCOQP)</div><h2 style="font-size:38px;margin-bottom:14px">10 actions, chacune avec un responsable</h2>
+  <table class="tight" style="font-size:13.5px"><thead><tr><th>Quoi</th><th>Qui</th><th>Quand</th><th>Comment</th><th class="r">Combien</th><th>Pourquoi</th></tr></thead><tbody id="cqq"></tbody></table>
+</section>
+
+<style>.gantt{display:grid;grid-template-columns:210px repeat(12,minmax(0,1fr));gap:5px 4px;font-size:14px;align-items:center}.gantt .m{text-align:center;font:600 13px Archivo;color:var(--mute)}.gantt .m.pk{color:#D98A00}.gantt .m.lo{color:#2563C9}.gantt .b{height:20px;border-radius:6px;background:var(--c);opacity:.9}.gantt .j{text-align:center;color:#fff;font-size:16px}</style>
+<section class="step" data-id="planning" data-c="gold" data-name="3.2 Planning" data-p="3">
+  <div class="k">3.2 · Planning sur 12 mois</div><h2 style="font-size:38px;margin-bottom:16px">Tout prêt avant le pic de la rentrée</h2>
+  <div class="gantt" id="gantt"></div>
+  <p class="mute" style="margin-top:14px;font-size:14px"><span style="color:#D98A00">■</span> pic septembre-novembre · <span style="color:#2563C9">■</span> creux juillet-août · ◆ jalons : revues trimestrielles, 30 juin (50 clients), arrivée de l'alternant, bilan de décembre</p>
+</section>
+
+<section class="step" data-id="roles" data-c="gold" data-name="3.3 Rôles" data-p="3">
+  <div class="k">3.3 · Qui fait quoi</div><h2>Chacun son rôle</h2>
+  <div class="row c3" id="roles"></div>
+</section>
+
+<style>.donut{display:grid;grid-template-columns:330px minmax(0,1fr);gap:30px;align-items:center}.donut svg{width:330px;height:330px;transform:rotate(-90deg)}.donut circle{fill:none;stroke-width:44}.seg{transition:stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1)}#lines div{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(15,39,66,.07);font-size:15px}#lines i{width:14px;height:14px;border-radius:4px}#lines em{font-style:normal;font-weight:700;white-space:nowrap}.ctr{position:absolute;left:165px;top:165px;transform:translate(-50%,-50%);text-align:center}</style>
+<section class="step" data-id="budget" data-c="gold" data-name="3.3 Budget" data-p="3">
+  <div class="k">3.3 · Budget prévisionnel</div><h2 style="margin-bottom:16px">286 000 €, phoning abandonné</h2>
+  <div class="donut"><div style="position:relative"><svg viewBox="0 0 330 330" id="donut"></svg><div class="ctr"><div class="num" style="font-size:38px;color:var(--ink)">286 k€</div><p class="mute">+30 % vs N</p></div></div><div id="lines"></div></div>
+</section>
+
+<section class="step dark divider" data-id="partie4" data-c="coral" data-name="Partie 4" data-p=""><div class="dv"><div class="big" aria-hidden="true">4</div><div><div class="k">Partie 4 · 5 points</div><h2 class="dvh">Piloter et corriger</h2><ol class="dvl"><li>4.1 Le tableau de bord</li><li>4.2 Le dispositif de suivi</li><li>4.3 Les écarts au 30 juin</li></ol></div></div></section>
+
+<section class="step" data-id="kpi" data-c="coral" data-name="4.1 Tableau de bord" data-p="4">
+  <div class="k">4.1 · Tableau de bord</div><h2>10 indicateurs, 3 familles</h2>
+  <div class="row c3" id="kpi"></div>
+</section>
+
+<style>.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;position:relative;margin-top:30px}.tl::before{content:"";position:absolute;left:5%;right:5%;top:21px;height:4px;background:linear-gradient(90deg,var(--m),color-mix(in srgb,var(--m) 20%,transparent))}.tl>div{position:relative}.tl .dot{margin:0 auto 16px}</style>
+<section class="step" data-id="suivi" data-c="coral" data-name="4.2 Suivi" data-p="4">
+  <div class="k">4.2 · Dispositif de suivi</div><h2>Un rythme de pilotage clair</h2>
+  <div class="tl">
+    <div><span class="dot">H</span><div class="card"><h3>Chaque lundi</h3><p class="mute" style="font-size:15px">30 min avec commerciaux et sédentaires : pipeline, rendez-vous, devis à relancer.</p><p style="margin-top:8px"><span class="tag">Tableau de bord CRM</span></p></div></div>
+    <div><span class="dot">M</span><div class="card"><h3>Chaque mois</h3><p class="mute" style="font-size:15px">Équipe + marketing + assistante : indicateurs vs objectifs, canaux, corrections.</p><p style="margin-top:8px"><span class="tag">Reporting mensuel</span></p></div></div>
+    <div><span class="dot">1:1</span><div class="card"><h3>En individuel</h3><p class="mute" style="font-size:15px">Un entretien par mois avec chaque commercial : résultats et accompagnement.</p><p style="margin-top:8px"><span class="tag">Fiche CRM</span></p></div></div>
+    <div><span class="dot">T</span><div class="card hi"><h3>Chaque trimestre</h3><p class="mute" style="font-size:15px">Avec la direction : bilan, budget, réaffectation des moyens.</p><p style="margin-top:8px"><span class="tag">Synthèse</span></p></div></div>
+  </div>
+</section>
+
+<section class="step" data-id="ecarts" data-c="coral" data-name="4.3 Écarts" data-p="4">
+  <div class="k">4.3 · Au 30 juin</div><h2>Trois écarts, trois lectures</h2>
+  <div class="row c3">
+    <div class="card"><p class="mute">Nouveaux clients</p><div class="num" style="color:#E0503A"><span data-n="32">32</span><span style="font-size:24px;color:var(--mute)"> / 50</span></div><div style="margin:12px 0;height:12px;border-radius:6px;background:rgba(15,39,66,.08)"><div class="bar" style="--w:64%;background:#E0503A"></div></div><p class="mute" style="font-size:15px">−36 %. Cycle de 4,5 mois, pas de renfort avant le S2, budgets PME à la rentrée. À vérifier : devis en cours, prospects générés (≈ 860 attendus).</p></div>
+    <div class="card"><p class="mute">Taux LinkedIn</p><div class="num" style="color:#0E8F7E"><span data-n="11">11</span> %<span style="font-size:24px;color:var(--mute)"> vs 7 %</span></div><div style="margin:12px 0;height:12px;border-radius:6px;background:rgba(15,39,66,.08)"><div class="bar" style="--w:100%;background:#0E8F7E"></div></div><p class="mute" style="font-size:15px">Le canal marche très bien, mais il génère trop peu de volume. C'est là qu'il faut mettre de l'argent.</p></div>
+    <div class="card"><p class="mute">Fidélisation</p><div class="num" style="color:#D98A00"><span data-n="82">82</span> %<span style="font-size:24px;color:var(--mute)"> → 85 %</span></div><div style="margin:12px 0;height:12px;border-radius:6px;background:rgba(15,39,66,.08)"><div class="bar" style="--w:96%;background:#D98A00"></div></div><p class="mute" style="font-size:15px">En avance sur la trajectoire 78 → 85 %. Les appels à 30 jours et les relances fonctionnent.</p></div>
+  </div>
+</section>
+
+<section class="step" data-id="ajustements" data-c="coral" data-name="4.3 Ajustements" data-p="4">
+  <div class="k">4.3 · Ajustements chiffrés</div><h2>Rattraper 18 clients avec 20 000 €</h2>
+  <div class="row c3">
+    <div class="card"><div class="num">+11</div><h3 style="margin-top:10px">Renforcer LinkedIn</h3><p class="mute" style="font-size:15px">+15 000 € pris sur la réserve. 100 prospects de plus au S2 × 11 %.</p></div>
+    <div class="card"><div class="num">+4</div><h3 style="margin-top:10px">Booster le parrainage</h3><p class="mute" style="font-size:15px">Prime doublée : +5 000 € (1 000 € de réserve + 4 000 € des salons).</p></div>
+    <div class="card"><div class="num">+5</div><h3 style="margin-top:10px">Relancer les devis</h3><p class="mute" style="font-size:15px">0 €. Les sédentaires basculent 30 % de leur temps sur ≈ 50 devis ouverts, 10 % de signature.</p></div>
+  </div>
+  <div class="card hi" style="margin-top:20px;display:flex;align-items:center;gap:24px"><div class="num" style="color:#fff">≈ +20</div><p style="font-size:18px">clients pour un manque de 18. Le budget reste à <b>286 000 €</b>.</p></div>
+</section>
+
+<section class="step dark" data-id="merci" data-c="teal" data-name="Conclusion" data-p=""><div class="intro" style="grid-template-columns:minmax(0,1fr) 340px">
+  <div><div class="k">Pour conclure</div>
+  <h2 style="font-size:52px">Fidéliser d'abord, conquérir les PME malin, libérer du temps</h2>
+  <div class="row" style="gap:10px;margin-top:8px">
+    <div class="li"><span class="dot">1</span><p style="font-size:18px;padding-top:8px">Suivi après livraison et relances : <b>85 % de clients gardés</b>.</p></div>
+    <div class="li"><span class="dot">2</span><p style="font-size:18px;padding-top:8px">Recommandation et LinkedIn : <b>100 nouveaux clients</b> au meilleur coût.</p></div>
+    <div class="li"><span class="dot">3</span><p style="font-size:18px;padding-top:8px">CRM et automatisation : <b>1,8 commercial</b> récupéré sans recruter.</p></div>
+  </div></div>
+  <div style="text-align:center"><h1 class="title3d" style="font-size:78px">Merci</h1><p class="mute" style="font-size:20px;margin-top:14px">Place à vos questions</p></div>
+</div></section>
+
+
+</div></div><canvas id="fx" aria-hidden="true"></canvas></div>
+<div class="hud"><button id="prev" aria-label="Diapo précédente">←</button><button data-go="1">Sommaire</button><div id="dots"></div><button id="fs">Plein écran</button><button id="next" aria-label="Diapo suivante">→</button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const steps=[...document.querySelectorAll('.step')];const view=$('view');
+const names=steps.map(s=>s.dataset.name);
+{const parts={'':[]};let curP='';steps.forEach((st,i)=>{if(st.classList.contains('divider')){curP=st.dataset.id;parts[curP]={i,t:st.querySelector('.dvh').textContent,c:st.dataset.c,items:[]}}else if(i>1&&st.dataset.p){parts[curP].items.push([i,st.dataset.name])}});
+const AC={teal:'#0E8F7E',sky:'#2563C9',gold:'#D98A00',coral:'#E0503A'};
+$('tiles').innerHTML=Object.entries(parts).filter(([k])=>k).map(([k,P],n)=>`<div class="card" style="border-top:4px solid ${AC[P.c]}"><button class="ptl" data-go="${P.i}" style="color:${AC[P.c]}"><b>${n+1}</b>${P.t}</button>${P.items.map(([i,t])=>`<button class="itl" data-go="${i}">${t}</button>`).join('')}</div>`).join('');}
+
+const CH=[["Recommandation",300,"10 %",30,15000,"Renforcer","#0E8F7E"],["LinkedIn",96,"7 %",6.7,18000,"Renforcer","#0E8F7E"],["Site web",240,"4 %",9.6,40000,"Rééquilibrer","#D98A00"],["Salons",420,"5 %",21,95000,"Rééquilibrer","#D98A00"],["Phoning",144,"2 %",2.9,30000,"Abandonner","#E0503A"]];
+const mx=Math.max(...CH.map(c=>c[4]/c[3]));
+$('chans').innerHTML=`<div class="h">Canal</div><div class="h">Coût par client gagné</div><div class="h" style="text-align:right">Clients</div><div class="h" style="text-align:right">Coût / client</div><div class="h">Décision</div>`+CH.map(([n,p,t,c,cost,d,col])=>{const cpc=cost/c;return `<b>${n}</b><div style="height:12px;border-radius:6px;background:rgba(15,39,66,.07)"><div class="bar" style="--w:${(cpc/mx*100).toFixed(0)}%;background:${col}"></div></div><div style="text-align:right">${Math.round(c)}</div><div style="text-align:right;font-weight:700;white-space:nowrap">≈ ${(Math.round(cpc/100)*100).toLocaleString('fr-FR')} €</div><div><span class="tag" style="--c:${col}">${d}</span></div>`}).join('');
+
+const AX=[["Prospection","#2563C9",[["Parrainage","40 clients par recommandation (30 en N)"],["Social selling LinkedIn","Dirigeants et DRH de PME : 200 prospects, 14 clients"],["Webinaire et guide","« Aménager le bureau hybride » : 300 contacts"]]],["Fidélisation","#0E8F7E",[["Appel à 30 jours","Tous les clients livrés, par les sédentaires"],["Relance à J-90","Avant chaque renouvellement, automatique dans le CRM"],["Revue grands comptes","Garder 100 % du top 20 (41 % du CA)"]]],["Développement","#D98A00",[["Packs « poste hybride »","Bureau + siège + accessoires : panier +5 %"],["Cross-selling","Cloisons acoustiques aux clients mono-gamme"],["Contrats d'entretien","Du CA récurrent chez les grands comptes"]]]];
+$('axes').innerHTML=AX.map(([t,c,a])=>`<div class="card" style="border-top:3px solid ${c}"><h3 style="color:${c};margin-bottom:12px">${t}</h3>${a.map(([h,p])=>`<div style="padding:10px 0;border-top:1px solid rgba(15,39,66,.08)"><b>${h}</b><p class="mute" style="font-size:15px">${p}</p></div>`).join('')}</div>`).join('');
+
+const CQ=[["Fiabiliser le CRM","Resp. dév. co + assistante","Janvier","Formation, champs obligatoires","25 k€","Piloter, gagner du temps"],["Kit de vente","Marketing","Janv.-févr.","Argumentaires, cas clients","15 k€","Convaincre les PME"],["Parrainage","Marketing + terrain","Dès février","Bon d'achat parrain et filleul","35 k€","Canal le moins cher"],["Social selling LinkedIn","Sédentaires (+ alternant)","Toute l'année","Sales Navigator, contenus","45 k€","Toucher les dirigeants"],["Webinaires et guide","Marketing","Mars, mai, sept.","Webinaire, guide à télécharger","40 k€","Contacts qualifiés"],["2 salons","Terrain + marketing","Mars, sept.","Rendez-vous pris avant","70 k€","Visibilité"],["Appel à 30 jours","Sédentaires","Dès février","Script + tâche CRM","Inclus","Cause n°1 des départs"],["Relance avant renouvellement","Sédentaires + terrain","J-90","Email puis appel","Inclus","Rétention 85 %"],["Packs « poste hybride »","Marketing + terrain","Avril","Catalogue, configurateur","Inclus","Panier +5 %"],["NPS et fidélité","Marketing","Janv. et déc.","Enquête, événement clients","30 k€","Mesurer, garder"]];
+$('cqq').innerHTML=CQ.map(r=>`<tr>${r.map((v,i)=>`<td${i===4?' class="r"':''}>${i===0?'<b>'+v+'</b>':v}</td>`).join('')}</tr>`).join('');
+
+const MO=["J","F","M","A","M","J","J","A","S","O","N","D"];
+const GA=[["CRM et kit de vente",1,2,"#2563C9"],["Parrainage",2,12,"#0E8F7E"],["LinkedIn",2,12,"#0E8F7E"],["Salons",3,3,"#D98A00"],["Salons ",9,9,"#D98A00"],["Webinaires",3,9,"#2563C9"],["Appels J+30 et relances",2,12,"#0E8F7E"],["Packs « poste hybride »",4,12,"#D98A00"],["Préparation rentrée",7,8,"#2563C9"],["Alternant + nouveau commercial",9,12,"#E0503A"],["Offres fin d'année",10,11,"#E0503A"]];
+const rowsG=[];const seen={};GA.forEach(g=>{const k=g[0].trim();if(seen[k]!==undefined)rowsG[seen[k]].push(g);else{seen[k]=rowsG.length;rowsG.push([g])}});
+const JAL={1:"◆",3:"◆",6:"◆",7:"◆",9:"◆",10:"◆",12:"◆"};
+$('gantt').innerHTML=`<div></div>`+MO.map((m,i)=>`<div class="m${i>=8&&i<=10?' pk':''}${i===6||i===7?' lo':''}">${m}</div>`).join('')+rowsG.map(gs=>`<div>${gs[0][0].trim()}</div>`+MO.map((_,i)=>{const g=gs.find(g=>i+1>=g[1]&&i+1<=g[2]);return g?`<div class="b" style="--c:${g[3]}"></div>`:'<div></div>'}).join('')).join('')+`<div class="mute">Jalons</div>`+MO.map((_,i)=>`<div class="j">${JAL[i+1]||''}</div>`).join('');
+
+const RO=[["Commerciaux terrain (12)","Grands comptes, up-selling, rendez-vous PME, signatures"],["Sédentaires (2)","LinkedIn, qualification, appels à 30 jours, relances"],["Responsable marketing","Contenus, webinaires, salons, parrainage, kit de vente"],["Assistante commerciale","Devis, suivi des livraisons, CRM à jour"],["Alternant (septembre)","Réseaux sociaux, données CRM, appui aux sédentaires"],["Direction","Budget, revues trimestrielles, recrutement du S2"]];
+$('roles').innerHTML=RO.map(([t,d],i)=>`<div class="card" style="min-height:150px"><span class="dot" style="margin-bottom:12px">${i+1}</span><h3>${t}</h3><p class="mute" style="font-size:15px">${d}</p></div>`).join('')+'';
+
+const BU=[["Salons (2)",70000,"#D98A00"],["LinkedIn",45000,"#0E8F7E"],["Site, SEO, webinaires",40000,"#2563C9"],["Parrainage",35000,"#14B8A0"],["Fidélisation, NPS",30000,"#E0503A"],["CRM, automatisation",25000,"#6D5BD0"],["Kit de vente",15000,"#E8B400"],["Réserve",16000,"#8A97A6"],["Alternant",10000,"#D9468F"]];
+{const tot=BU.reduce((a,c)=>a+c[1],0),R=125,L=2*Math.PI*R;let off=0,out=`<circle cx="165" cy="165" r="${R}" stroke="rgba(15,39,66,.07)"/>`;
+for(const [,v,c] of BU){const len=v/tot*L;out+=`<circle class="seg" cx="165" cy="165" r="${R}" stroke="${c}" stroke-dasharray="${Math.max(0,len-3).toFixed(1)} ${L.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`;off+=len}
+$('donut').innerHTML=out;
+$('lines').innerHTML=BU.map(([n,v,c])=>`<div><i style="background:${c}"></i><span>${n}</span><em>${v.toLocaleString('fr-FR')} €</em></div>`).join('')+`<div><i style="background:transparent"></i><span class="mute">Phoning à froid</span><em class="mute">0 €</em></div>`;}
+
+const KP=[["Activité","#2563C9",[["Rendez-vous / commercial / semaine","8"],["Devis envoyés","40 / mois"],["CRM rempli","100 %"]]],["Résultat","#D98A00",[["CA cumulé","41,4 M€"],["Nouveaux clients","100"],["Taux de transformation","≥ 6 %"],["Panier moyen","62 300 €"]]],["Fidélisation","#0E8F7E",[["Taux de rétention","85 %"],["NPS (avis clients)","≥ +30"],["Taux de renouvellement","85 %"]]]];
+$('kpi').innerHTML=KP.map(([t,c,a])=>`<div class="card" style="border-top:3px solid ${c}"><h3 style="color:${c};margin-bottom:8px">${t}</h3>${a.map(([n,v])=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(15,39,66,.08)"><span>${n}</span><b style="white-space:nowrap;color:${c}">${v}</b></div>`).join('')}</div>`).join('');
+
+
+
+/* panorama isométrique */
+{const SYM=`<defs>
+<symbol id="cube" viewBox="0 0 70 80" overflow="visible"><path d="M0 20 35 0 70 20 35 40Z" fill="#8FE9D8"/><path d="M0 20 35 40 35 80 0 60Z" fill="#1E8F84"/><path d="M35 40 70 20 70 60 35 80Z" fill="#0F5E5A"/></symbol>
+<symbol id="desk" viewBox="0 0 160 120" overflow="visible"><path d="M0 40 80 0 160 40 80 80Z" fill="#FFC85A"/><path d="M0 40 80 80 80 88 0 48Z" fill="#B86E00"/><path d="M80 80 160 40 160 48 80 88Z" fill="#8A5200"/><path d="M14 48v62M146 48v62M80 88v30" stroke="#A9C3D6" stroke-width="5"/><path d="M56 30 96 10 96 -24 56 -4Z" fill="#14283D" stroke="#8DB8FF" stroke-width="3"/><path d="M74 26v10" stroke="#8DB8FF" stroke-width="4"/></symbol>
+<symbol id="plant" viewBox="0 0 70 120" overflow="visible"><path d="M12 80 35 68 58 80 35 92Z" fill="#E0503A"/><path d="M12 80 35 92 35 118 14 106Z" fill="#A83526"/><path d="M35 92 58 80 56 106 35 118Z" fill="#7E2418"/><circle cx="35" cy="48" r="20" fill="#14B8A0"/><circle cx="20" cy="60" r="13" fill="#0E8F7E"/><circle cx="50" cy="58" r="14" fill="#5FE0C8"/><path d="M35 70v-26" stroke="#0A5E52" stroke-width="3"/></symbol>
+<symbol id="chair" viewBox="0 0 80 120" overflow="visible"><path d="M8 70 40 54 72 70 40 86Z" fill="#8DB8FF"/><path d="M8 70 40 86 40 92 8 76Z" fill="#2563C9"/><path d="M40 86 72 70 72 76 40 92Z" fill="#1A4690"/><path d="M44 52 72 38 72 0 44 14Z" fill="#2563C9"/><path d="M40 92v18M22 116l18-6 18 6" stroke="#A9C3D6" stroke-width="4" fill="none"/></symbol>
+<symbol id="lamp" viewBox="0 0 60 140" overflow="visible"><path d="M30 130V40l18-24" stroke="#A9C3D6" stroke-width="4" fill="none"/><path d="M30 6 58 16 50 34 22 24Z" fill="#FFC85A"/><ellipse cx="30" cy="132" rx="16" ry="7" fill="#5B6B7D"/><circle cx="44" cy="34" r="30" fill="#FFC85A" opacity=".18"/></symbol>
+<symbol id="chart" viewBox="0 0 90 110" overflow="visible"><path d="M0 70 45 45 90 70 45 95Z" fill="#E3E9EF"/><path d="M14 70v-26l12-7v26ZM36 60V20l12-7v40ZM58 52V36l12-7v16Z" fill="#E0503A"/><path d="M26 63V37l-12 7M48 53V13l-12 7M70 45V29l-12 7" fill="#A83526"/></symbol>
+</defs>`;
+const KINDS=['cube','desk','plant','chair','lamp','chart','cube','plant'];
+let sd=11;const rr=()=>((sd=(sd*16807)%2147483647)/2147483647);
+document.querySelectorAll('.lay').forEach((L,li)=>{const n=[16,20,14][li],sc=[.7,1.05,1.6][li];let g='';
+ for(let k=0;k<n;k++){const kind=KINDS[Math.floor(rr()*KINDS.length)],x=Math.round(k*5200/n+rr()*180),y=Math.round((li===2?62:30+rr()*40)+rr()*18),s2=(sc*(0.8+rr()*.5)).toFixed(2),w={cube:70,desk:160,plant:70,chair:80,lamp:60,chart:90}[kind];
+  g+=`<g class="f" style="animation-delay:-${(rr()*7).toFixed(1)}s"><use href="#${kind}" x="0" y="0" width="${w}" height="${w*1.5}" transform="translate(${x} ${y*10}) scale(${s2})"/></g>`}
+ L.innerHTML=`<svg viewBox="0 0 5200 1000" preserveAspectRatio="xMinYMax slice">${li===0?SYM:''}${g}</svg>`});
+const S=document.querySelector('.lay svg defs');document.querySelectorAll('.lay svg').forEach((sv,i)=>{if(i)sv.insertAdjacentHTML('afterbegin',SYM)});}
+steps.forEach(st=>{if(st.dataset.p&&!st.classList.contains('dark')){const w=document.createElement('div');w.className='wm';w.textContent=st.dataset.p;st.prepend(w)}});
+const ACC={teal:['#0E8F7E','#5FE0C8'],sky:['#2563C9','#8DB8FF'],gold:['#D98A00','#FFC85A'],coral:['#E0503A','#FF9A88']};
+steps.forEach((st,i)=>{const [m,l]=ACC[st.dataset.c||'teal'];st.style.setProperty('--m',m);st.style.setProperty('--ml',l);st.style.setProperty('--g',m);
+ if(i>0&&!st.classList.contains('dark')){const f=document.createElement('div');f.className='foot';f.innerHTML=`<span>Ergolia · Plan d'action commercial N+1</span><span>${names[i]} · ${i+1} / ${steps.length}</span>`;st.appendChild(f)}});
+const SEL='.k,h2,.card,.say,.casc>i,table tbody tr,.gantt>div,.ch>*,.li';
+steps.forEach(st=>{let k=0;st.querySelectorAll(SEL).forEach(el=>{if(el.parentElement.closest('.anim')&&!el.matches('h2'))return;el.classList.add('anim');el.style.setProperty('--d',Math.min(k++*40,800)+'ms')})});
+$('dots').innerHTML=steps.map((_,i)=>`<i data-go="${i}" title="${names[i]}"></i>`).join('');
+const dots=[...$('dots').children];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=0;
+const fit=()=>Math.min((innerWidth-24)/1100,(innerHeight-90)/640)*(innerWidth<900?.97:.84);
+const lays=[...document.querySelectorAll('.lay')];let px=0,py=0;
+function para(){const N=steps.length-1;lays.forEach((L,i)=>{const k=[1,2,3.4][i];L.style.transform=`translate3d(${-(cur/N)*(5200-innerWidth*1.1)*k/3.4-px*k*14}px,${-py*k*8}px,0)`})}
+function show(){$('stage').style.transform=`scale(${fit()})`;const cs=getComputedStyle(steps[cur]);view.style.setProperty('--m',cs.getPropertyValue('--m'));view.style.setProperty('--ml',cs.getPropertyValue('--ml'));para();steps.forEach((el,i)=>{el.classList.toggle('on',i===cur);el.classList.toggle('before',i<cur)});dots.forEach((d,i)=>{d.classList.toggle('on',i===cur);d.style.setProperty('--ml',getComputedStyle(steps[cur]).getPropertyValue('--ml'))})}
+const fmt=new Intl.NumberFormat('fr-FR');
+let cuT;function countUp(st){st.querySelectorAll('[data-n]').forEach(el=>{const n=+el.dataset.n,suf=el.dataset.s||'',t0=performance.now(),D=1200,tok=(el._tok=(el._tok||0)+1);if(RM){el.textContent=fmt.format(n).replace(/\u202f/g,' ')+suf;return}const tick=t=>{if(el._tok!==tok)return;const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=fmt.format(Math.round(n*e)).replace(/\u202f/g,' ')+suf;if(p<1)requestAnimationFrame(tick)};el.textContent='0'+suf;requestAnimationFrame(tick)})}
+let lock=0;
+function go(i){const now=performance.now();if(now<lock)return;lock=now+350;const was=cur;cur=Math.max(0,Math.min(steps.length-1,i));if(was!==cur){const st=steps[cur];clearTimeout(cuT);cuT=setTimeout(()=>{if(steps[cur]===st)countUp(st)},500);if(st.dataset.id==='merci'&&!RM)setTimeout(()=>{for(let k=0;k<3;k++)setTimeout(()=>burst(innerWidth*(.25+k*.25),innerHeight*.35,70,['#5FE0C8','#8DB8FF','#FFC85A','#FF9A88','#fff']),k*250)},900)}try{history.replaceState(null,'','#'+steps[cur].dataset.id)}catch(e){}show()}
+$('next').onclick=()=>go(cur+1);$('prev').onclick=()=>go(cur-1);
+$('fs').onclick=()=>{try{const d=document.documentElement;document.fullscreenElement?document.exitFullscreen():(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(e){}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t){go(+t.dataset.go)}});
+addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(steps.length-1)});
+let sx=null,sy=null;view.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+view.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))go(cur+(dx<0?1:-1))});
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+if(!TOUCH&&!RM)view.addEventListener('pointermove',e=>{px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5;$('tilt').style.transform=`rotateY(${px*7}deg) rotateX(${-py*5}deg)`;const r=steps[cur].getBoundingClientRect();steps[cur].style.setProperty('--gx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');steps[cur].style.setProperty('--gy',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');lays.forEach(L=>L.style.transition='transform .6s ease-out');para();clearTimeout(view._t);view._t=setTimeout(()=>lays.forEach(L=>L.style.transition=''),700)});
+const fxc=$('fx'),fx=fxc.getContext('2d');const DPR=Math.min(1.5,devicePixelRatio||1);let W=0,H=0;
+function rs(){W=innerWidth;H=innerHeight;fxc.width=W*DPR;fxc.height=H*DPR;fx.setTransform(DPR,0,0,DPR,0,0)}rs();addEventListener('resize',()=>{rs();show()});
+let parts=[],fxRun=false;
+function burst(x,y,n,cols){for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,v=9*(0.4+Math.random());parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:1,c:cols[k%cols.length],s:3+Math.random()*4})}if(!fxRun){fxRun=true;requestAnimationFrame(fxLoop)}}
+function fxLoop(){fx.clearRect(0,0,W,H);parts=parts.filter(p=>p.life>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vx*=.98;p.life-=.016;fx.globalAlpha=Math.max(0,p.life);fx.fillStyle=p.c;fx.fillRect(p.x,p.y,p.s,p.s)}fx.globalAlpha=1;if(parts.length)requestAnimationFrame(fxLoop);else fxRun=false}
+const start=steps.findIndex(s=>'#'+s.dataset.id===location.hash);cur=start>0?start:0;show();setTimeout(()=>countUp(steps[cur]),500);
+addEventListener('hashchange',()=>{const k=steps.findIndex(s=>'#'+s.dataset.id===location.hash);if(k>=0&&k!==cur)go(k)});
+}
+</script>
+</body>
+</html>

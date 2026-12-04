@@ -12,6 +12,8 @@ Disallow: /maquette-lega-pizz.html
 Disallow: /maquette-lega-pizz-2.html
 Disallow: /oral/
 Disallow: /oral
+Disallow: /ergolia/
+Disallow: /ergolia
 
 # Agents IA explicitement autorisés (recherche et réponses), mêmes exclusions
 User-agent: GPTBot
@@ -36,5 +38,7 @@ Disallow: /maquette-lega-pizz.html
 Disallow: /maquette-lega-pizz-2.html
 Disallow: /oral/
 Disallow: /oral
+Disallow: /ergolia/
+Disallow: /ergolia
 
 Sitemap: https://tissaweb.fr/sitemap.xml
