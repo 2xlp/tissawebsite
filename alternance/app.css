@@ -2722,3 +2722,11 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .cl-p small{display:block;font:600 10px var(--body);opacity:.65;text-align:right}
 .cl-tabs{flex-wrap:wrap}.cl-tabs button{flex:1 1 30%;font-size:12.5px;padding:9px 6px}
 .cl-p .cl-alt{opacity:.5;font-size:9.5px}
+.bcl{margin:0 0 12px;padding:10px 12px;border-radius:16px;border:1px solid rgba(255,215,106,.3);background:linear-gradient(135deg,rgba(255,215,106,.08),rgba(255,255,255,.02))}
+.bcl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.bcl-h b{font:800 14px var(--body)}
+.bcl-h button{border:0;background:none;color:var(--n-y,#FBE88A);font:800 12px var(--body);cursor:pointer}
+.bcl-l{display:grid;grid-template-columns:30px 1fr auto;gap:6px;align-items:center;padding:5px 6px;border-radius:9px;font-size:13px}
+.bcl-l span{text-align:center}.bcl-l b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.bcl-l em{font-style:normal;font-weight:800;color:#ffd76a}
+.bcl-l.moi{background:rgba(185,140,255,.15);box-shadow:inset 0 0 0 1px rgba(185,140,255,.5)}
