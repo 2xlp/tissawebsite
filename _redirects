@@ -13,3 +13,8 @@ http://tissaweb.fr/*       https://tissaweb.fr/:splat  301!
 /cartes  /alternance/#cartes  302
 /alternance/cartes  /alternance/#cartes  302
 /alternance/admin       /alternance/equipe.html  301
+
+# Présentation Ergolia déplacée
+/ergolia        /cas-ergolia/  301
+/ergolia/       /cas-ergolia/  301
+/ergolia/*      /cas-ergolia/:splat  301

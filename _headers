@@ -15,10 +15,10 @@
 /oral
   X-Robots-Tag: noindex, nofollow
 
-/ergolia/*
+/cas-ergolia/*
   X-Robots-Tag: noindex
 
-/ergolia
+/cas-ergolia
   X-Robots-Tag: noindex
 
 /admin/*
