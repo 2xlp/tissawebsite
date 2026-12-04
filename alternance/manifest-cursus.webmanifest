@@ -1,18 +1,17 @@
 {
-  "name": "Tissa Cards · Cursus",
-  "short_name": "Tissa Cards",
-  "description": "Le jeu de cartes de la classe (Cursus).",
+  "name": "Cursus Cards",
+  "short_name": "Cursus Cards",
+  "description": "Le jeu de cartes de la classe Cursus.",
   "id": "/alternance/?cursus=1",
-  "start_url": "/alternance/?cursus=1",
+  "start_url": "/alternance/?cursus=1#cartes",
   "scope": "/alternance/",
   "display": "standalone",
   "orientation": "portrait",
   "lang": "fr",
-  "background_color": "#0B2A24",
-  "theme_color": "#0B2A24",
+  "background_color": "#0c0d0c",
+  "theme_color": "#0c0d0c",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

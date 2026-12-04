@@ -2231,7 +2231,7 @@ html.cursus-jeu #cartes .sheet-head{background:rgba(12,13,12,.94)!important;bord
 html.cursus-jeu #cartes .sheet-head>div{min-width:0;flex:1}
 html.cursus-jeu #cartes .sheet-k{color:var(--n-m)!important;-webkit-text-fill-color:var(--n-m);font:600 11px var(--body)!important;letter-spacing:.08em!important;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 1px!important}
 html.cursus-jeu #cartes #cartes-t{font-size:0!important;text-shadow:none!important;line-height:1}
-html.cursus-jeu #cartes #cartes-t::after{content:"Tissa Cards";font:800 22px/1.1 var(--n-f);color:var(--n-t);letter-spacing:-.01em;white-space:nowrap}
+html.cursus-jeu #cartes #cartes-t::after{content:"Cursus Cards";font:800 22px/1.1 var(--n-f);color:var(--n-t);letter-spacing:-.01em;white-space:nowrap}
 html.cursus-jeu #cartes .tc-retour,html.cursus-jeu #cartes .tc-son,html.cursus-jeu #cartes .tc-onl{width:36px!important;height:36px!important;flex:none;padding:0!important;font-size:15px!important;border-radius:10px!important;background:var(--n-p)!important;border:1px solid var(--n-l)!important;color:var(--n-t)!important;box-shadow:none!important}
 html.cursus-jeu #cartes .tc-onl{margin-left:auto}
 /* onglets : barre segmentée sobre */
@@ -2424,7 +2424,7 @@ html.tc-noel #cartes .sheet-in::after{content:"";position:fixed;inset:0;pointer-
 html.tc-noel #cartes .sheet-head{border-bottom:0!important;position:sticky}
 html.tc-noel #cartes .sheet-head::before{content:"";position:absolute;left:0;right:0;bottom:-7px;height:14px;pointer-events:none;z-index:7;background-image:radial-gradient(circle at 10px 9px,#ff3b3b 0 3.5px,transparent 4.5px),radial-gradient(circle at 34px 9px,#ffd166 0 3.5px,transparent 4.5px),radial-gradient(circle at 58px 9px,#2ee07a 0 3.5px,transparent 4.5px),radial-gradient(circle at 82px 9px,#4cc3ff 0 3.5px,transparent 4.5px),linear-gradient(transparent 4px,#2b5a34 4px,#2b5a34 5.5px,transparent 5.5px);background-size:96px 14px;filter:drop-shadow(0 0 4px rgba(255,220,120,.8));animation:noelGuirlande 1.6s steps(1) infinite}
 @keyframes noelGuirlande{50%{filter:drop-shadow(0 0 7px rgba(255,80,80,.9)) hue-rotate(120deg)}}
-html.tc-noel #cartes #cartes-t::after{content:"Tissa Cards 🎄"}
+html.tc-noel #cartes #cartes-t::after{content:"Cursus Cards 🎄"}
 html.tc-noel #cartes .sheet-k{color:#ff6b6b!important;-webkit-text-fill-color:#ff6b6b}
 html.tc-noel #cartes .tc-retour,html.tc-noel #cartes .tc-son,html.tc-noel #cartes .tc-onl{border-color:rgba(255,90,90,.45)!important}
 /* onglets et encadrés aux couleurs de Noël */
@@ -2602,3 +2602,4 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .cursus-jeu .jc.tcg .tg-rs{padding:1px 6px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid currentColor}
 .cursus-jeu .jc.tcg.jr0 .tg-rs{color:#c3cad2}.cursus-jeu .jc.tcg.jr1 .tg-rs{color:#4cc38a}.cursus-jeu .jc.tcg.jr2 .tg-rs{color:#4aa8ff}.cursus-jeu .jc.tcg.jr3 .tg-rs{color:#c08bff}.cursus-jeu .jc.tcg.jr4 .tg-rs{color:#ffb020}.cursus-jeu .jc.tcg.jr5 .tg-rs{color:#ff5fae}
 .cursus-jeu .jc.tcg.jc-cosmo .tg-rs{color:#22d3ee}.cursus-jeu .jc.tcg.tg-ult .tg-rs{color:#ffd76a}.cursus-jeu .jc.tcg.tg-eter .tg-rs{color:#fff}
+.bst-logo{display:grid;place-items:center;width:var(--w,90px);aspect-ratio:1.5;font-size:calc(var(--w,90px)*.48);line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
