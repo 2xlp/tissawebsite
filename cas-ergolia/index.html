@@ -228,10 +228,11 @@ table.tight tbody tr{transition:background .15s}table.tight tbody tr:hover{backg
 .floaty{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-10px)}}
 </style>
 <section class="step dark" data-id="accueil" data-c="teal" data-name="Accueil" data-p=""><div class="intro">
-  <div><div class="k">Bachelor CDC · Étude de cas · Hugo, Ilane et Corentin</div>
+  <div><div class="k">Bachelor CDC · Étude de cas</div>
   <h1 class="title3d">Ergolia</h1>
   <p style="font-size:27px;margin:18px 0 10px">De la stratégie au plan d'action commercial</p>
-  <p class="mute" style="font-size:18px;margin-bottom:30px">Mobilier de bureau ergonomique, vente aux entreprises, année N+1</p>
+  <p class="mute" style="font-size:18px;margin-bottom:18px">Mobilier de bureau ergonomique, vente aux entreprises, année N+1</p>
+  <p style="font:800 24px Archivo,Inter,sans-serif;color:#fff;margin-bottom:28px">Hugo Thirion · Ilane · Corentin</p>
   <button class="btn" data-go="1">Commencer</button> <a href="https://tissaweb.fr/cas-ergolia/texte.html" style="color:#fff;margin-left:18px;font-size:15px">Version texte</a></div>
   <div class="scene floaty"><svg viewBox="0 0 380 360" aria-hidden="true">
    <defs><linearGradient id="dk" x1="0" x2="1"><stop offset="0" stop-color="#14B8A0"/><stop offset="1" stop-color="#0C7A6C"/></linearGradient><linearGradient id="dk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#C77A12"/></linearGradient></defs>
@@ -512,7 +513,7 @@ table.mx2 tr.hl td{background:#FFE8EB}
     <div class="li"><span class="dot">2</span><p style="font-size:18px;padding-top:8px">Recommandation et LinkedIn : <b>100 nouveaux clients</b> au meilleur coût.</p></div>
     <div class="li"><span class="dot">3</span><p style="font-size:18px;padding-top:8px">CRM et automatisation : <b>1,8 commercial</b> récupéré sans recruter.</p></div>
   </div></div>
-  <div style="text-align:center"><h1 class="title3d" style="font-size:78px">Merci</h1><p class="mute" style="font-size:20px;margin-top:14px">Avez-vous des questions ?</p></div>
+  <div style="text-align:center"><h1 class="title3d" style="font-size:78px">Merci</h1><p class="mute" style="font-size:20px;margin-top:14px">Avez-vous des questions ?</p><p style="font:800 18px Archivo,Inter,sans-serif;color:#fff;margin-top:20px">Hugo Thirion · Ilane · Corentin</p></div>
 </div></section>
 
 
@@ -569,7 +570,7 @@ const S=document.querySelector('.lay svg defs');document.querySelectorAll('.lay 
 steps.forEach(st=>{if(st.dataset.p&&!st.classList.contains('dark')){const w=document.createElement('div');w.className='wm';w.textContent=st.dataset.p;st.prepend(w)}});
 const ACC={teal:['#0E8F7E','#5FE0C8'],sky:['#2563C9','#8DB8FF'],gold:['#D98A00','#FFC85A'],coral:['#E0503A','#FF9A88']};
 steps.forEach((st,i)=>{const [m,l]=ACC[st.dataset.c||'teal'];st.style.setProperty('--m',m);st.style.setProperty('--ml',l);st.style.setProperty('--g',m);
- if(i>0&&!st.classList.contains('dark')){const f=document.createElement('div');f.className='foot';f.innerHTML=`<span>Ergolia · Plan d'action commercial N+1</span><span>${names[i]} · ${i+1} / ${steps.length}</span>`;st.appendChild(f)}});
+ if(i>0&&!st.classList.contains('dark')){const f=document.createElement('div');f.className='foot';f.innerHTML=`<span>Ergolia · Hugo Thirion, Ilane, Corentin</span><span>${names[i]} · ${i+1} / ${steps.length}</span>`;st.appendChild(f)}});
 const SEL='.k,h2,.card,.say,.casc>i,table tbody tr,.gantt>div,.ch>*,.li';
 steps.forEach(st=>{let k=0;st.querySelectorAll(SEL).forEach(el=>{if(el.parentElement.closest('.anim')&&!el.matches('h2'))return;el.classList.add('anim');el.style.setProperty('--d',Math.min(k++*40,800)+'ms')})});
 $('dots').innerHTML=steps.map((_,i)=>`<i data-go="${i}" title="${names[i]}"></i>`).join('');
