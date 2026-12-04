@@ -51,6 +51,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:8px 12px;border-bottom:1px solid #E3E9EF;text-align:left;vertical-align:top}
 th{font-family:Archivo,sans-serif;font-size:14px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}
 table.tight td,table.tight th{padding:4px 8px}
+table.tight thead th{background:#F1F4F7;color:var(--ink)}
+table.tight tbody tr:nth-child(even){background:#FAFBFC}
 td.r,th.r{text-align:right;white-space:nowrap}
 .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--c,var(--m)) 14%,#fff);color:var(--c,var(--m));white-space:nowrap}
 .bar{height:12px;border-radius:6px;background:var(--m);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1) .6s}
@@ -302,18 +304,18 @@ h2{font-size:34px;font-weight:700;letter-spacing:0;padding-bottom:10px;border-bo
   </div>
 </section>
 
-<section class="step dark divider" data-id="partie3" data-c="gold" data-name="Partie 3" data-p=""><div class="dv"><div class="big" aria-hidden="true">3</div><div><div class="k">Partie 3</div><h2 class="dvh">Organiser et planifier</h2><ol class="dvl"><li>3.1 La feuille de route CQQCOQP</li><li>3.2 Le planning sur 12 mois</li><li>3.3 Les rôles et le budget</li></ol></div></div></section>
+<section class="step dark divider" data-id="partie3" data-c="gold" data-name="Partie 3" data-p=""><div class="dv"><div class="big" aria-hidden="true">3</div><div><div class="k">Partie 3</div><h2 class="dvh">Organiser et planifier</h2><ol class="dvl"><li>3.1 Le tableau CQQCOQP</li><li>3.2 Le diagramme de Gantt</li><li>3.3 Les rôles et le budget</li></ol></div></div></section>
 
-<section class="step" data-id="feuille" data-c="gold" data-name="3.1 Feuille de route" data-p="3">
-  <div class="k">3.1 · Feuille de route (CQQCOQP)</div><h2 style="font-size:38px;margin-bottom:14px">Feuille de route</h2>
+<section class="step" data-id="feuille" data-c="gold" data-name="3.1 CQQCOQP" data-p="3">
+  <div class="k">3.1 · Plan d'action détaillé</div><h2 style="font-size:34px;margin-bottom:14px">Tableau CQQCOQP</h2>
   <table class="tight" style="font-size:13.5px;line-height:1.3"><thead><tr><th>Quoi</th><th>Qui</th><th>Où</th><th>Quand</th><th>Comment</th><th class="r">Combien</th><th>Pourquoi</th></tr></thead><tbody id="cqq"></tbody></table>
 </section>
 
-<style>.gantt{display:grid;grid-template-columns:210px repeat(12,minmax(0,1fr));gap:5px 4px;font-size:14px;align-items:center}.gantt .m{text-align:center;font:600 13px Archivo;color:var(--mute)}.gantt .m.pk{color:#D98A00}.gantt .m.lo{color:#2563C9}.gantt .b{height:20px;border-radius:6px;background:var(--c);opacity:.9}.gantt .j{text-align:center;color:#fff;font-size:16px}</style>
-<section class="step" data-id="planning" data-c="gold" data-name="3.2 Planning" data-p="3">
-  <div class="k">3.2 · Planning sur 12 mois</div><h2 style="font-size:38px;margin-bottom:16px">Planning sur 12 mois</h2>
+<style>.gantt{display:grid;grid-template-columns:210px repeat(12,minmax(0,1fr));gap:5px 4px;font-size:14px;align-items:center}.gantt .m{text-align:center;font:600 13px Archivo;color:var(--mute)}.gantt .m.pk{color:#D98A00}.gantt .m.lo{color:#2563C9}.gantt .b{height:22px;border-radius:6px;background:var(--c);opacity:.9}.gantt .j{text-align:center;color:#fff;font-size:16px}</style>
+<section class="step" data-id="planning" data-c="gold" data-name="3.2 Gantt" data-p="3">
+  <div class="k">3.2 · Planning sur 12 mois</div><h2 style="font-size:34px;margin-bottom:16px">Diagramme de Gantt</h2>
   <div class="gantt" id="gantt"></div>
-  <p class="mute" style="margin-top:14px;font-size:14px"><span style="color:#D98A00">■</span> pic septembre-novembre · <span style="color:#2563C9">■</span> creux juillet-août · ◆ jalons : revues trimestrielles, 30 juin (50 clients), arrivée de l'alternant, bilan de décembre</p>
+  <p class="mute" style="margin-top:14px;font-size:14px">Mois en orange : pic d'activité (septembre à novembre). Mois en bleu : période creuse (juillet-août). ◆ : jalons (revues trimestrielles, 30 juin, arrivée de l'alternant, bilan annuel).</p>
 </section>
 
 <section class="step" data-id="roles" data-c="gold" data-name="3.3 Rôles" data-p="3">
