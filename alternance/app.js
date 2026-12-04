@@ -2470,14 +2470,21 @@
       (n > 1 ? '<button type="button" class="btn btn-ghost bst-all" data-pk-open="' + type + '" data-nb="' + Math.min(10, n) + '">Ouvrir les ' + Math.min(10, n) + " d'un coup</button>" : "") + "</div>";
   }
   // Cursus : la Cosmique ne tombe plus entière, seulement en 5 morceaux à réunir
-  var CRISTAUX = [["Rubis", "rubis"], ["Saphir", "saphir"], ["Émeraude", "emer"], ["Améthyste", "ame"], ["Diamant", "diam"]];
-  function cristalSvg(k) { return '<svg viewBox="0 0 60 70" aria-hidden="true"><polygon class="g0" points="30,2 52,20 30,68 8,20"/><polygon class="g1" points="30,2 41,20 30,68"/><polygon class="g2" points="8,20 19,20 30,68"/><polygon class="g3" points="30,2 41,20 19,20"/><polygon class="g4" points="41,20 52,20 30,68"/><i></i></svg>'; }
+  // Cursus : la Cosmique ne tombe plus entière, elle est déchirée en 5 morceaux à recoller (chaque morceau ne s'obtient qu'une fois)
+  var DECHIR = [
+    "0% 0%,52% 0%,47% 9%,54% 18%,48% 27%,50% 36%,40% 32%,30% 38%,20% 31%,10% 37%,0% 33%",
+    "52% 0%,100% 0%,100% 34%,90% 38%,80% 33%,70% 37%,60% 30%,50% 36%,48% 27%,54% 18%,47% 9%",
+    "0% 33%,10% 37%,20% 31%,30% 38%,40% 32%,50% 36%,60% 30%,70% 37%,80% 33%,90% 38%,100% 34%,100% 67%,90% 70%,80% 65%,70% 72%,60% 66%,50% 69%,40% 64%,30% 70%,20% 65%,10% 71%,0% 66%",
+    "0% 66%,10% 71%,20% 65%,30% 70%,40% 64%,45% 74%,38% 82%,46% 91%,41% 100%,0% 100%",
+    "40% 64%,50% 69%,60% 66%,70% 72%,80% 65%,90% 70%,100% 67%,100% 100%,41% 100%,46% 91%,38% 82%,45% 74%"];
+  var DECAL = [[-7, -6, -4], [7, -6, 4], [0, 0, 0], [-7, 7, 3], [7, 7, -3]];
   function morceauxHtml(m) {
     JEU.cri = m.slice();
     var ok = m.every(function (n) { return n > 0; }), nb = m.filter(function (n) { return n > 0; }).length;
-    return '<div class="morc cri' + (ok ? " morc-ok" : "") + '"><b>🌌 Cristaux cosmiques</b><small>Les Cosmiques ne tombent plus entières : trouve les <b>5 cristaux</b> dans tes boosters, puis fusionne-les. Chaque cristal ne s\'obtient qu\'<b>une seule fois</b>. Le Rubis tombe le plus souvent, le Diamant presque jamais. 50 Cosmiques dans tout le jeu !</small><div class="morc-l">' +
-      m.map(function (n, i) { var c = CRISTAUX[i]; return '<span class="cri-p cri-' + c[1] + (n ? " a" : "") + '"><span class="cri-g">' + cristalSvg(i) + '</span><b>' + c[0] + "</b><small>" + (n ? "✓" : "à trouver") + "</small></span>"; }).join("") + "</div>" +
-      (ok ? '<button type="button" class="btn btn-accent btn-wide" data-assembler>✨ Fusionner les 5 cristaux</button>' : '<p class="morc-k">' + nb + " / 5 cristaux</p>") + "</div>";
+    var face = '<span class="dc-face"><em>🌌 COSMIQUE</em><i>?</i><small>N° ? / 50</small></span>';
+    return '<div class="morc dech' + (ok ? " morc-ok" : "") + '"><b>🌌 Cosmique déchirée</b><small>Les Cosmiques ne tombent plus entières : elles sont <b>déchirées en 5 morceaux</b>. Trouve chaque morceau dans tes boosters, puis recolle la carte. Chaque morceau ne s\'obtient qu\'<b>une seule fois</b>. Le n°1 tombe souvent, le n°5 presque jamais. 50 Cosmiques dans tout le jeu !</small>' +
+      '<div class="dc-zone"><div class="dc-carte">' + m.map(function (n, i) { var d = DECAL[i]; return '<span class="dc-p' + (n ? " a" : "") + '" style="--x:' + d[0] + 'px;--y:' + d[1] + 'px;--r:' + d[2] + 'deg;--d:' + (i * -0.7) + 's"><span class="dc-i" style="clip-path:polygon(' + DECHIR[i] + ')">' + face + '</span><b class="dc-n" style="' + ["left:22%;top:15%", "left:76%;top:15%", "left:50%;top:51%", "left:20%;top:84%", "left:74%;top:84%"][i] + '">' + (n ? "✓" : (i + 1)) + "</b></span>"; }).join("") + "</div></div>" +
+      (ok ? '<button type="button" class="btn btn-accent btn-wide" data-assembler>✨ Recoller la Cosmique</button>' : '<p class="morc-k">' + nb + " / 5 morceaux</p>") + "</div>";
   }
   // Cursus : pack ultime (payé en pièces) avec 1 chance sur 80 d'un éclat ; 10 éclats = la carte ultime
   function ultimeHtml(e) {
@@ -2834,7 +2841,7 @@
       var h = ev.happy, hb = h.active ? (h.pris ? '<div class="ev-happy on pris"><b>⚡ HAPPY HOUR EN COURS</b><small>Tu as déjà pris ton booster · encore ' + h.reste_min + ' min pour les autres</small></div>' : '<button type="button" class="ev-happy on" data-ev-happy><b>⚡ HAPPY HOUR · ' + h.reste_min + ' min restantes</b><small>Ton booster Happy Hour gratuit : 1 Épique minimum, Légendaire 2× plus fréquente</small><i>Ouvrir ›</i></button>')
         : '<div class="ev-happy"><b>⚡ Happy hour</b><small>' + (h.fini ? "Celle d'aujourd'hui est passée. Demain, une nouvelle heure surprise !" : "Aujourd'hui à " + h.heure + " h, pendant 1 heure. Reviens à ce moment-là !") + "</small></div>";
       var noel = ev.noel.dispo ? '<div class="ev-noel"><button type="button" class="bst pk pk-dore ev-noel-pk" data-ev-noel' + (ev.noel.pris ? " disabled" : "") + '>' + (pkCorps.nom = "BOOSTER DE NOËL", "") + pkCorps("dore", "BOOSTER DE NOËL", ev.noel.pris ? "Reviens demain 🎄" : "1 par jour · touche pour ouvrir") + (pkCorps.nom = null, "") + '</button><div><b>🎄 Booster de Noël</b><small>1 gratuit par jour jusqu\'au 25 décembre. 1 Épique minimum et une petite chance (2 %) d\'avoir une légende ULTIME du calendrier.</small></div></div>' : "";
-      var L = ev.roue.lots.map(function (x) { return String(x).replace("morceau de Cosmique", "cristal cosmique"); }), n = L.length, cols = ["#ff4d5a", "#ffd166", "#2ee07a", "#4cc3ff", "#b388ff", "#ff8fd1", "#ff9f43", "#7cf5ff"];
+      var L = ev.roue.lots, n = L.length, cols = ["#ff4d5a", "#ffd166", "#2ee07a", "#4cc3ff", "#b388ff", "#ff8fd1", "#ff9f43", "#7cf5ff"];
       var roue = '<div class="ev-roue"><div class="rw"><div class="rw-d" id="rw-d" style="background:conic-gradient(' + L.map(function (x, i) { return cols[i % 8] + " " + (i * 360 / n) + "deg " + ((i + 1) * 360 / n) + "deg"; }).join(",") + ')">' + L.map(function (x, i) { return '<span style="--a:' + ((i + 0.5) * 360 / n) + 'deg">' + esc(x) + "</span>"; }).join("") + '</div><i class="rw-p"></i></div><div><b>🎡 Roue de la chance</b><small>1 tour gratuit par jour : pièces, boosters dorés, légendaires, morceaux de Cosmique… et parfois un booster mythique !</small><button type="button" class="btn btn-accent" data-ev-roue' + (ev.roue.pris ? " disabled" : "") + ">" + (ev.roue.pris ? "Reviens demain" : "Tourner la roue") + "</button></div></div>";
       var j = Math.floor(to.fin_ms / 86400000), hh = Math.floor(to.fin_ms % 86400000 / 3600000);
       var tour = '<div class="ev-sec"><h4>🏆 Tournoi de la semaine</h4><small>Celui qui gagne le plus de points d\'ici dimanche minuit remporte 1 000 🪙 et le badge 🥇 Champion. Fin dans ' + j + " j " + hh + ' h.</small><div class="ev-to">' + to.top.slice(0, 15).map(function (x, i) { return '<button type="button" class="ev-tl' + (x.moi ? " moi" : "") + '" data-ev-profil="' + esc(x.code || "") + '"><span>' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + "</span><b>" + esc(x.pseudo) + (x.moi ? " (toi)" : "") + "</b><em>+" + fmtN(x.gain) + "</em></button>"; }).join("") + "</div></div>";
@@ -2960,7 +2967,7 @@
     var rw = t.closest("[data-ev-roue]"); if (rw && !rw.disabled) { rw.disabled = true; plusApi("roue").then(function (d) { var n = d.lots.length, dk = $("#rw-d"), fin = 360 * 6 + (360 - (d.k + 0.5) * 360 / n);
       if (dk) { dk.style.transition = "transform 4.2s cubic-bezier(.15,.85,.2,1)"; dk.style.transform = "rotate(" + fin + "deg)"; }
       try { SON.apparait(); } catch (x) {}
-      setTimeout(function () { toast("🎡 Tu gagnes : " + String(d.lot).replace("morceau de Cosmique", "cristal cosmique") + " !"); try { confettis(); } catch (x) {} jeuProfil().then(function () { if (CARTE_T === "events") renderEvents(); }); }, 4400); }).catch(function (er) { toast(er.message); rw.disabled = false; }); }
+      setTimeout(function () { toast("🎡 Tu gagnes : " + d.lot + " !"); try { confettis(); } catch (x) {} jeuProfil().then(function () { if (CARTE_T === "events") renderEvents(); }); }, 4400); }).catch(function (er) { toast(er.message); rw.disabled = false; }); }
   });
   $("#cartes-b").addEventListener("submit", function (e) {
     if (e.target.id === "ev-cf") { e.preventDefault(); plusApi("cadeau_envoyer", { code: e.target.c.value }).then(function () { toast("🎁 Pack mystère envoyé !"); renderEvents(); }).catch(function (er) { toast(er.message); }); return; }
@@ -3121,7 +3128,7 @@
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
     if (CURSUS) { var FONDS = ["aurore", "nebuleuse", "soleil", "ocean", "lave", "foret", "tempete", "cristal"], fd; do { fd = FONDS[Math.floor(Math.random() * FONDS.length)]; } while (FONDS.length > 1 && fd === window.__poFond); window.__poFond = fd; el.dataset.fond = fd; el.insertAdjacentHTML("afterbegin", '<div class="po-fond" aria-hidden="true"><i></i><i></i><i></i><b></b></div>'); }
     el.hidden = false; SON.fond(true); SON.apparait();
-    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) { var avant = (JEU.cri || [0, 0, 0, 0, 0]), nv = d.morceaux.filter(function (k, i, a) { return !avant[k - 1] && a.indexOf(k) === i; }); if (nv.length) setTimeout(function () { toast("💎 Nouveau cristal : " + nv.map(function (k) { return CRISTAUX[k - 1][0]; }).join(", ") + " ! Réunis les 5 pour ta Cosmique"); try { SON.victoire(); } catch (x) {} }, 1600); } if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) { var avant = (JEU.cri || [0, 0, 0, 0, 0]), nv = d.morceaux.filter(function (k, i, a) { return !avant[k - 1] && a.indexOf(k) === i; }); if (nv.length) setTimeout(function () { toast("🧩 Nouveau morceau de Cosmique : n°" + nv.join(", n°") + " ! Recolle les 5 pour ta carte"); try { SON.victoire(); } catch (x) {} }, 1600); } if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
       if (d.gains && (d.gains.leg || d.gains.myth)) setTimeout(function () { toast(d.gains.myth ? "💗 Palier atteint : booster MYTHIQUE gagné !" : "🏆 Palier atteint : booster LÉGENDAIRE gagné !"); }, 1500); CNT("alt_pack"); return d; });
     req.then(function () { JEU.ouvre = 0; }, function () { JEU.ouvre = 0; });
     req.catch(function (er) { if (!/doucement/i.test(er.message)) toast(er.message); if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = ""; });
