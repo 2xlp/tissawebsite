@@ -2587,7 +2587,7 @@
   function renderBoosters() {
     var e = JEU.etat, box = $("#cartes-c");
     if (!e) { box.innerHTML = '<p class="obj-t">Chargement de tes boosters…</p>'; jeuProfil().then(renderBoosters).catch(function (er) { box.innerHTML = '<div class="empty"><b>Boosters indisponibles</b>' + esc(er.message) + "</div>"; }); return; }
-    box.innerHTML = '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div><b>🎴 ' + fmtN(e.packs) + '</b><small>boosters ouverts</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
+    box.innerHTML = (CURSUS ? '<button type="button" class="gr-btn" data-guide-rar>💎 Comprendre les raretés</button>' : "") + '<div class="bst-head"><div><b>' + fmtN(e.uniques) + "</b><small>cartes sur " + fmtN(TC.total()) + '</small></div><div><b>' + fmtN(e.points) + '</b><small>points</small></div><div><b>#' + e.rang + "</b><small>sur " + fmtN(e.joueurs) + ' joueurs</small></div><div><b>🎴 ' + fmtN(e.packs) + '</b><small>boosters ouverts</small></div><div class="bst-pc"><b>🪙 ' + fmtN(e.pieces) + "</b><small>pièces</small></div></div>" +
       (JEU.admin ? '<p class="bst-adm">🛠️ Mode admin : boosters illimités, mais taux de drop beaucoup plus durs</p>' : "") +
       (e.illimite && !JEU.admin ? '<p class="bst-adm">♾️ Boosters gratuits illimités pour la classe : ouvre autant que tu veux !</p>' : "") +
       (CURSUS ? '<button type="button" class="cle-btn' + (e.protege ? "" : " cle-alerte") + '" data-garde><span>' + (e.protege ? "✅" : "🔒") + "</span><b>" + (e.protege ? "Compte protégé · code joueur " + esc(e.code || "") : "Protège ton compte !") + "</b><small>" + (e.protege ? "Sur un autre téléphone : ton code joueur + ton code secret" : "Choisis un code secret à 4 chiffres pour ne jamais perdre tes cartes") + "</small><i>›</i></button>" : "") +
@@ -2746,7 +2746,7 @@
       var hc = function (x) { return '<div class="holo-c">' + jc(x[0], {}) + '</div><i class="holo-faisceau"></i><i class="holo-socle"></i><b class="holo-l">' + esc(x[1]) + "<small>" + esc(x[2]) + "</small></b>"; };
       holo = '<div class="holo-sc" aria-label="Hologramme : cartes ultimes et cosmiques">' + [0, 1, 2].map(function (i) { return '<div class="holo-p" data-hp="' + i + '" style="--d:' + (i * -2.3) + 's">' + hc(HL[i]) + "</div>"; }).join("") + '<p class="holo-t">👑 Ultimes & 🌌 Cosmiques</p></div>';
       clearInterval(renderVitrine.ht); var hk = 0; renderVitrine.ht = setInterval(function () { var sc = $(".holo-sc"); if (!sc) { clearInterval(renderVitrine.ht); return; } hk++; var p = sc.querySelector('[data-hp="' + (hk % 3) + '"]'); if (!p) return; p.classList.add("holo-sw"); setTimeout(function () { p.innerHTML = hc(HL[(hk + 2) % HL.length]); p.classList.remove("holo-sw"); }, 350); }, 2600); }
-    box.innerHTML = ult + holo + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (" + (CURSUS ? TC.SECTEURS.length + " collections × 72 sujets" : "24 secteurs × 6 métiers × 12 modèles") + " × 8 éditions × 160 séries). " + (CURSUS ? "Choisis une collection : en édition Standard tu vois ses 72 sujets avec leur photo. " : "") + "Touche une carte pour la voir en grand.</p>" +
+    box.innerHTML = (CURSUS ? '<button type="button" class="gr-btn" data-guide-rar>💎 Comprendre les raretés</button>' : "") + ult + holo + '<p class="obj-t">🖼️ <b>La vitrine</b> : toutes les cartes qui existent dans Tissa Cards, ' + fmtN(TC.total()) + " en tout (" + (CURSUS ? TC.SECTEURS.length + " collections × 72 sujets" : "24 secteurs × 6 métiers × 12 modèles") + " × 8 éditions × 160 séries). " + (CURSUS ? "Choisis une collection : en édition Standard tu vois ses 72 sujets avec leur photo. " : "") + "Touche une carte pour la voir en grand.</p>" +
       '<div class="jc-filt">' + sel("vt-s", CURSUS ? "Collection" : "Secteur", VIT.s, TC.SECTEURS.slice(0, CURSUS ? 28 : 99).map(function (x, i) { return [i, x[1] + " " + x[0]]; }).filter(function (o) { return !(CURSUS && o[0] === 26); }).concat([["spec", "⭐ Cartes spéciales"]])) +
       (spec ? "" : sel("vt-m", CURSUS ? "Rang" : "Métier", VIT.m, [["", CURSUS ? "Tous les rangs" : "Tous les métiers"]].concat(S[3].map(function (x, i) { return [i, CURSUS ? "Rang " + (i + 1) + (i === 0 ? " (les plus courants)" : i === 5 ? " (les plus rares)" : "") : x]; }))) +
         sel("vt-e", "Édition", VIT.e, [["", "Toutes les éditions"]].concat(TC.EDITIONS.map(function (x, i) { return [i, x + (i === TC.COSMIQUE ? " (10 dans le monde)" : "")]; })))) + "</div>" +
@@ -2824,6 +2824,23 @@
 
     }).catch(function (er) { box.innerHTML = '<div class="empty"><b>Événements indisponibles</b>' + esc(er.message) + "</div>"; });
   }
+  /* ===== Guide des raretés : un exemple de chaque cadre ===== */
+  function guideRar() {
+    var L = [
+      [TC.id(0, 0, 0, 0, 0), "Commune", "★", "#9aa3ad", "Cadre simple, sans reflet. La plupart des cartes."],
+      [TC.id(0, 1, 1, 1, 0), "Rare", "★★", "#4cc38a", "Cadre vert. Fréquente."],
+      [TC.id(0, 2, 2, 2, 0), "Très rare", "★★★", "#4aa8ff", "Cadre bleu. Moins fréquente."],
+      [TC.id(0, 3, 3, 3, 0), "Épique", "★★★★", "#b06cff", "Cadre violet + reflet holographique."],
+      [TC.id(0, 4, 4, 4, 0), "Légendaire", "★★★★★", "#ffb020", "Cadre orange doré + reflet holographique."],
+      [TC.id(0, 5, 5, 5, 0), "Mythique", "★★★★★★", "#ff2d95", "Cadre rose néon + gros reflet. Très dure à avoir."],
+      [TC.id(0, 5, 0, 6, 3), "Cosmique", "🌌", "#22d3ee", "Fond galaxie étoilé, cadre cyan-violet. Exemplaires numérotés, ultra rare."],
+      [DIPLOME, "Ultime", "👑", "#ffd76a", "Cadre en or qui tourne, fond noir et or. Les légendes de l'histoire : calendrier (1 sur 10), Léonard de Vinci (1 sur 5 000), Napoléon (10 cadeaux)."],
+      [ETER_ID[0], "Éternelle", "♾️", "#e9d8ff", "Cadre arc-en-ciel nacré qui tourne. 1 seul exemplaire au monde : le premier qui la tire la garde pour toujours."]];
+    var m = document.createElement("div"); m.className = "ev-modal"; m.innerHTML = '<div class="ev-mbox gr-box"><button type="button" class="ev-x" data-ev-x>✕</button><h3 class="gr-h">💎 Les raretés</h3><p class="obj-t">De la plus courante à la plus rare. Regarde le <b>cadre</b> et le <b>bas de la carte</b> pour savoir ce que tu as.</p>' +
+      L.map(function (x, i) { return '<div class="gr-l" style="--rc:' + x[3] + '"><div class="gr-c">' + jc(x[0], {}) + '</div><div class="gr-t"><span class="gr-n">' + (i + 1) + "</span><b>" + x[2] + " " + x[1] + "</b><small>" + esc(x[4]) + "</small></div></div>"; }).join("") + "</div>";
+    m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-ev-x]")) m.remove(); }); document.body.appendChild(m);
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-guide-rar]")) { e.preventDefault(); guideRar(); } });
   function evProfil(code) {
     var m = document.createElement("div"); m.className = "ev-modal"; m.innerHTML = '<div class="ev-mbox"><p class="obj-t">Chargement…</p></div>'; document.body.appendChild(m);
     m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-ev-x]")) m.remove(); });

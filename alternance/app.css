@@ -2589,3 +2589,16 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .ev-eterl span{flex:1 1 30%;min-width:0;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(200,235,255,.3);font:800 11.5px/1.2 var(--body);color:#eaf6ff;display:flex;flex-direction:column;gap:2px;cursor:pointer}
 .ev-eterl span em{font-style:normal;font-weight:600;font-size:10px;color:#9fe8ff}
 .ev-eterl span.prise{opacity:.55}
+/* ===== Guide des raretés ===== */
+.gr-btn{display:block;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,215,106,.45);background:linear-gradient(90deg,rgba(255,215,106,.12),rgba(180,120,255,.12),rgba(34,211,238,.12));color:#fff;font:800 13px var(--body);cursor:pointer}
+.gr-box{max-width:480px}.gr-h{margin:0 0 4px;font:900 20px var(--display,inherit)}
+.gr-l{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.gr-c .jc{width:96px}
+.gr-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gr-t b{color:var(--rc);font-size:15px;text-shadow:0 0 10px color-mix(in srgb,var(--rc) 50%,transparent)}
+.gr-t small{color:#b9c0c8;font-size:12px;line-height:1.35}
+.gr-n{align-self:flex-start;font:800 10px var(--body);color:#0c0d0c;background:var(--rc);border-radius:99px;padding:2px 7px}
+/* étiquette de rareté colorée en bas des cartes */
+.cursus-jeu .jc.tcg .tg-rs{padding:1px 6px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid currentColor}
+.cursus-jeu .jc.tcg.jr0 .tg-rs{color:#c3cad2}.cursus-jeu .jc.tcg.jr1 .tg-rs{color:#4cc38a}.cursus-jeu .jc.tcg.jr2 .tg-rs{color:#4aa8ff}.cursus-jeu .jc.tcg.jr3 .tg-rs{color:#c08bff}.cursus-jeu .jc.tcg.jr4 .tg-rs{color:#ffb020}.cursus-jeu .jc.tcg.jr5 .tg-rs{color:#ff5fae}
+.cursus-jeu .jc.tcg.jc-cosmo .tg-rs{color:#22d3ee}.cursus-jeu .jc.tcg.tg-ult .tg-rs{color:#ffd76a}.cursus-jeu .jc.tcg.tg-eter .tg-rs{color:#fff}
