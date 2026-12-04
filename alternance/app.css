@@ -2611,3 +2611,38 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 /* onglets : sur ordi tout est visible (retour à la ligne), sur téléphone un fondu indique qu'on peut glisser */
 @media (min-width:700px){html.cursus-jeu #cartes .tc-tabs{flex-wrap:wrap!important;overflow:visible!important;row-gap:2px!important}}
 @media (max-width:699px){html.cursus-jeu #cartes .tc-tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+/* ===== ouverture du coffre éternel ===== */
+#tc-coffre{position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:radial-gradient(70% 55% at 50% 55%,#1d1540,#06050d 75%);color:#fff;overflow:hidden;text-align:center}
+.cf-ciel i{position:absolute;inset:-50%;background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#cff,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#fde,transparent),radial-gradient(1px 1px at 85% 65%,#fff,transparent);background-size:220px 220px;animation:cfCiel 40s linear infinite;opacity:.8}
+.cf-ciel i:nth-child(2){background-size:330px 330px;animation-duration:70s;opacity:.5}.cf-ciel i:nth-child(3){background-size:150px 150px;animation-duration:25s;animation-direction:reverse;opacity:.35}
+@keyframes cfCiel{to{transform:rotate(360deg)}}
+.cf-k{position:relative;margin:0;font:900 13px var(--body);letter-spacing:.3em;color:#bdf3ff;text-shadow:0 0 12px #8ef}
+.cf-t{position:relative;margin:0 0 18px;font:700 15px var(--body);color:#e8ecff;opacity:.85}
+.cf-box{position:relative;width:200px;height:170px;border:0;background:none;cursor:pointer;animation:cfFlotte 3s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+@keyframes cfFlotte{50%{transform:translateY(-10px)}}
+.cf-halo{position:absolute;inset:-60px;border-radius:50%;background:conic-gradient(from 0deg,rgba(184,243,255,.0),rgba(255,209,247,.35),rgba(255,247,194,.3),rgba(201,255,217,.3),rgba(184,243,255,.0));filter:blur(18px);animation:cfCiel 6s linear infinite;opacity:.7}
+.cf-corps,.cf-cou{position:absolute;left:10px;right:10px;border-radius:14px;background:linear-gradient(135deg,#f6fbff,#c9d6ff 30%,#ffd1f7 55%,#fff7c2 75%,#b8f3ff);box-shadow:inset 0 0 0 3px rgba(255,255,255,.7),inset 0 -14px 26px rgba(80,60,140,.45),0 18px 40px rgba(0,0,0,.6)}
+.cf-corps{bottom:0;height:105px;display:grid;place-items:center}
+.cf-corps b{font-size:44px;filter:drop-shadow(0 0 10px #fff)}
+.cf-cou{top:18px;height:52px;border-radius:40px 40px 10px 10px;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.3,1.6,.5,1);z-index:2}
+.cf-cou i{position:absolute;left:50%;bottom:-12px;width:28px;height:26px;margin-left:-14px;border-radius:6px;background:linear-gradient(#fff7c2,#e0b84a);box-shadow:0 0 12px #fff7c2}
+.cf-fentes{position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(100deg,transparent 0 22px,rgba(255,255,255,.95) 23px 25px,transparent 26px 50px);mix-blend-mode:screen;transition:opacity .3s}
+#tc-coffre[data-f="1"] .cf-fentes{opacity:.25}#tc-coffre[data-f="2"] .cf-fentes{opacity:.55}#tc-coffre[data-f="3"] .cf-fentes{opacity:.9}
+.cf-box.cf-sec{animation:cfSecoue .45s ease}
+@keyframes cfSecoue{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg) scale(1.04)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg) scale(1.06)}80%{transform:rotate(3deg)}}
+.cf-ouvre .cf-cou{transform:translateY(-70px) rotate(-28deg)}
+.cf-ouvre .cf-box{animation:none}
+.cf-ouvre .cf-box::after{content:"";position:absolute;left:50%;top:40px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 60px 30px #fff,0 0 140px 70px rgba(184,243,255,.8),0 0 240px 120px rgba(255,209,247,.6);animation:cfFlash 1.1s ease-out forwards}
+.cf-rate .cf-box::after{box-shadow:0 0 50px 22px #fff7c2,0 0 120px 50px rgba(255,200,80,.6)}
+@keyframes cfFlash{0%{transform:scale(.2);opacity:1}60%{transform:scale(3);opacity:1}100%{transform:scale(6);opacity:0}}
+.cf-ouvre .cf-box{transition:opacity .4s .7s,transform .5s .7s}
+.cf-res{position:relative;display:none;flex-direction:column;align-items:center;gap:14px}
+.cf-res.on{display:flex;animation:cfPop .6s cubic-bezier(.3,1.5,.5,1)}
+.cf-res.on~*,.cf-ouvre .cf-res.on{}
+#tc-coffre:has(.cf-res.on) .cf-box{display:none}
+@keyframes cfPop{from{transform:scale(.4);opacity:0}}
+.cf-carte .jc{width:min(240px,62vw)}
+.cf-pieces{position:relative;height:150px;width:260px;display:grid;place-items:center}
+.cf-pieces i{position:absolute;top:50%;left:50%;font-size:28px;font-style:normal;animation:cfPiece 1.2s cubic-bezier(.2,.8,.3,1) calc(var(--i)*.05s) both}
+@keyframes cfPiece{from{transform:translate(-50%,40px) scale(.3);opacity:0}to{transform:translate(calc(-50% + var(--x)),-70px) rotate(360deg);opacity:0}}
+.cf-pieces b{font:900 42px var(--display,var(--body));color:#ffd76a;text-shadow:0 0 20px rgba(255,200,60,.8)}

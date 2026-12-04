@@ -2842,6 +2842,36 @@
     m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-ev-x]")) m.remove(); }); document.body.appendChild(m);
   }
   document.addEventListener("click", function (e) { if (e.target.closest("[data-guide-rar]")) { e.preventDefault(); guideRar(); } });
+  /* ===== ♾️ ouverture du coffre éternel : le coffre tremble, se fend de lumière, s'ouvre ===== */
+  function coffreFx() {
+    var ov = document.createElement("div"); ov.id = "tc-coffre"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="cf-ciel"><i></i><i></i><i></i></div><p class="cf-k">COFFRE ÉTERNEL</p><p class="cf-t">Touche le coffre pour l\'ouvrir</p>' +
+      '<button type="button" class="cf-box" aria-label="Ouvrir le coffre"><span class="cf-halo"></span><span class="cf-cou"><i></i></span><span class="cf-corps"><b>♾️</b></span><span class="cf-fentes"></span></button><div class="cf-res"></div>';
+    document.body.appendChild(ov); document.body.style.overflow = "hidden"; try { SON.fond(true); SON.apparait(); } catch (x) {}
+    var req = plusApi("coffre"), ouvert = false;
+    req.catch(function (er) { toast(er.message); ov.remove(); document.body.style.overflow = ""; });
+    var box = ov.querySelector(".cf-box");
+    box.addEventListener("click", function () {
+      if (ouvert) return; ouvert = true; ov.querySelector(".cf-t").textContent = "…";
+      var coups = 0, tape = function () { coups++; box.classList.remove("cf-sec"); void box.offsetWidth; box.classList.add("cf-sec"); try { SON.coup(coups === 3); navigator.vibrate && navigator.vibrate(coups * 40); } catch (x) {} ov.dataset.f = coups; };
+      tape(); setTimeout(tape, 650); setTimeout(tape, 1300);
+      Promise.all([req, new Promise(function (ok) { setTimeout(ok, 1900); })]).then(function (r) {
+        var d = r[0]; ov.classList.add("cf-ouvre", d.eternelle ? "cf-gagne" : "cf-rate"); try { if (d.eternelle) SON.myth(true); else SON.charge(2); } catch (x) {}
+        var res = ov.querySelector(".cf-res");
+        setTimeout(function () {
+          if (d.eternelle) {
+            var c = d.packs[0][0]; ov.querySelector(".cf-k").textContent = "♾️ CARTE ÉTERNELLE ♾️"; ov.querySelector(".cf-t").textContent = "La seule au monde · elle est à toi pour toujours !";
+            res.innerHTML = '<div class="cf-carte">' + jc(c.id, { xl: true }) + '</div><button type="button" class="btn btn-accent" data-cf-x>Ajouter à ma collection</button>'; try { confettis(); SON.victoire(); } catch (x) {}
+          } else {
+            ov.querySelector(".cf-k").textContent = "PAS D'ÉTERNELLE CETTE FOIS"; ov.querySelector(".cf-t").textContent = "Le coffre était rempli de pièces. Reviens demain !";
+            res.innerHTML = '<div class="cf-pieces">' + Array.apply(null, Array(14)).map(function (_, i) { return '<i style="--i:' + i + ';--x:' + (Math.random() * 240 - 120).toFixed(0) + 'px">🪙</i>'; }).join("") + "<b>+" + d.pieces + ' 🪙</b></div><button type="button" class="btn btn-accent" data-cf-x>OK</button>';
+          }
+          res.classList.add("on");
+        }, 900);
+      }).catch(function () {});
+    });
+    ov.addEventListener("click", function (e) { if (e.target.closest("[data-cf-x]")) { ov.remove(); document.body.style.overflow = $("#cartes").hidden ? "" : "hidden"; try { if ($("#cartes").hidden) SON.fond(false); } catch (x) {} jeuProfil().catch(function () {}); renderEvents(); } });
+  }
   function evProfil(code) {
     var m = document.createElement("div"); m.className = "ev-modal"; m.innerHTML = '<div class="ev-mbox"><p class="obj-t">Chargement…</p></div>'; document.body.appendChild(m);
     m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-ev-x]")) m.remove(); });
@@ -2876,7 +2906,7 @@
   $("#cartes-b").addEventListener("click", function (e) {
     var t = e.target;
     if (t.closest("[data-ev-happy]")) return evPack("happy_ouvre", "leg", "BOOSTER HAPPY HOUR");
-    if (t.closest("[data-ev-coffre]")) { var cb = t.closest("[data-ev-coffre]"); cb.disabled = true; plusApi("coffre").then(function (d) { if (!d.eternelle) { toast("♾️ Pas d'Éternelle cette fois… +" + d.pieces + " 🪙"); renderEvents(); return; } pkCorps.nom = "COFFRE ÉTERNEL"; setTimeout(function () { pkCorps.nom = null; }, 1500); ouvrePack("myth", 1, function () { return api5("profil").then(function (p) { d.etat = p.etat; return d; }); }, "COFFRE ÉTERNEL"); setTimeout(renderEvents, 4000); }).catch(function (er) { toast(er.message); cb.disabled = false; }); return; }
+    if (t.closest("[data-ev-coffre]")) { coffreFx(); return; }
     var vj = t.closest("#cartes-b .ev-eterl [data-jc-voir]"); if (vj) return montreJc(+vj.dataset.jcVoir, 0);
     if (t.closest("[data-ev-serie]")) return evPack("serie_carte", "dore", "CARTE DU 7e JOUR");
     var cd = t.closest("[data-ev-cad]"); if (cd) { var idc = +cd.dataset.evCad; pkCorps.nom = "PACK MYSTÈRE"; setTimeout(function () { pkCorps.nom = null; }, 1500); ouvrePack("myth", 1, function () { return plusApi("cadeau_ouvrir", { id: idc }).then(function (d) { return api5("profil").then(function (p) { d.etat = p.etat; return d; }); }); }, "PACK MYSTÈRE"); setTimeout(renderEvents, 4000); return; }
