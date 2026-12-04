@@ -2478,6 +2478,20 @@
     "0% 66%,10% 71%,20% 65%,30% 70%,40% 64%,45% 74%,38% 82%,46% 91%,41% 100%,0% 100%",
     "40% 64%,50% 69%,60% 66%,70% 72%,80% 65%,90% 70%,100% 67%,100% 100%,41% 100%,46% 91%,38% 82%,45% 74%"];
   var DECAL = [[-7, -6, -4], [7, -6, 4], [0, 0, 0], [-7, 7, 3], [7, 7, -3]];
+  /* animation quand on trouve un nouveau morceau : il arrive en tournoyant et se colle à sa place dans la carte */
+  function morcFx(nv, m) {
+    var po = $("#packo"); if (po && !po.hidden) { setTimeout(function () { morcFx(nv, m); }, 600); return; }
+    m = (m || JEU.cri || [0, 0, 0, 0, 0]).slice(); var nb = m.filter(function (n) { return n > 0; }).length;
+    var face = '<span class="dc-face"><em>🌌 COSMIQUE</em><i>?</i><small>N° ? / 50</small></span>';
+    var ov = document.createElement("div"); ov.id = "tc-morc";
+    ov.innerHTML = '<p class="mf-k">🧩 NOUVEAU MORCEAU</p><p class="mf-t">Morceau n°' + nv.join(" et n°") + " de la Cosmique</p>" +
+      '<div class="mf-carte">' + m.map(function (n, i) { var neuf = nv.indexOf(i + 1) >= 0; return '<span class="mf-p' + (n && !neuf ? " a" : "") + (neuf ? " neuf" : "") + '" style="--o:' + i + '"><span class="dc-i" style="clip-path:polygon(' + DECHIR[i] + ')">' + face + "</span></span>"; }).join("") + '<i class="mf-flash"></i></div>' +
+      '<p class="mf-n">' + nb + " / 5 morceaux" + (nb >= 5 ? " · tu peux recoller ta Cosmique ! ✨" : "") + '</p><button type="button" class="btn btn-accent">Super !</button>';
+    document.body.appendChild(ov); try { SON.apparait(); navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch (x) {}
+    setTimeout(function () { ov.classList.add("pose"); try { SON.coup(true); } catch (x) {} }, 1500);
+    setTimeout(function () { ov.classList.add("fin"); try { if (nb >= 5) { confettis(); SON.victoire(); } } catch (x) {} }, 1900);
+    ov.addEventListener("click", function (e) { if (e.target.closest("button") || ov.classList.contains("fin")) { ov.remove(); if (CARTE_T === "boosters" && !$("#cartes").hidden) renderCartes(); } });
+  }
   function morceauxHtml(m) {
     JEU.cri = m.slice();
     var ok = m.every(function (n) { return n > 0; }), nb = m.filter(function (n) { return n > 0; }).length;
@@ -3128,7 +3142,7 @@
     el.insertAdjacentHTML("beforeend", '<button type="button" class="po-son" id="po-son" aria-label="Son">' + (SON.on() ? "🔊" : "🔇") + "</button>");
     if (CURSUS) { var FONDS = ["aurore", "nebuleuse", "soleil", "ocean", "lave", "foret", "tempete", "cristal"], fd; do { fd = FONDS[Math.floor(Math.random() * FONDS.length)]; } while (FONDS.length > 1 && fd === window.__poFond); window.__poFond = fd; el.dataset.fond = fd; el.insertAdjacentHTML("afterbegin", '<div class="po-fond" aria-hidden="true"><i></i><i></i><i></i><b></b></div>'); }
     el.hidden = false; SON.fond(true); SON.apparait();
-    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) { var avant = (JEU.cri || [0, 0, 0, 0, 0]), nv = d.morceaux.filter(function (k, i, a) { return !avant[k - 1] && a.indexOf(k) === i; }); if (nv.length) setTimeout(function () { toast("🧩 Nouveau morceau de Cosmique : n°" + nv.join(", n°") + " ! Recolle les 5 pour ta carte"); try { SON.victoire(); } catch (x) {} }, 1600); } if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
+    var req = (reqFn ? reqFn() : api5("ouvrir", { type: type, nb: nb })).then(function (d) { if (!reqFn) compteQPacks(nb); JEU.etat = d.etat; if (d.morceaux && d.morceaux.length) { var avant = (JEU.cri || [0, 0, 0, 0, 0]), nv = d.morceaux.filter(function (k, i, a) { return !avant[k - 1] && a.indexOf(k) === i; }); if (nv.length) morcFx(nv, (d.etat && d.etat.morceaux) || null); } if (!reqFn) JEU.admin = !!d.admin; if (d.perso) JEU.perso = Object.assign({}, JEU.perso, d.perso); majPackBtn();
       if (d.gains && (d.gains.leg || d.gains.myth)) setTimeout(function () { toast(d.gains.myth ? "💗 Palier atteint : booster MYTHIQUE gagné !" : "🏆 Palier atteint : booster LÉGENDAIRE gagné !"); }, 1500); CNT("alt_pack"); return d; });
     req.then(function () { JEU.ouvre = 0; }, function () { JEU.ouvre = 0; });
     req.catch(function (er) { if (!/doucement/i.test(er.message)) toast(er.message); if ($("#cartes").hidden) SON.fond(false); el.hidden = true; document.body.style.overflow = ""; });

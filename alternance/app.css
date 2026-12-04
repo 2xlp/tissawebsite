@@ -2683,3 +2683,23 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 .morc-ok .dc-p.a{animation:dcRecolle 2.2s ease-in-out infinite}
 @keyframes dcRecolle{0%,100%{transform:translate(calc(var(--x) * .35),calc(var(--y) * .35)) rotate(calc(var(--r) * .3))}50%{transform:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 14px #b98cff)}}
 @media (prefers-reduced-motion:reduce){.dc-p.a{animation:none!important}}
+/* ===== animation : nouveau morceau de Cosmique ===== */
+#tc-morc{position:fixed;inset:0;z-index:9600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(60% 50% at 50% 50%,rgba(70,30,140,.9),rgba(5,3,15,.96));color:#fff;text-align:center;animation:mfIn .3s}
+@keyframes mfIn{from{opacity:0}}
+.mf-k{margin:0;font:900 13px var(--body);letter-spacing:.28em;color:#bdf3ff;text-shadow:0 0 12px #7ef0ff}
+.mf-t{margin:0 0 14px;font:800 17px var(--body)}
+.mf-carte{position:relative;width:190px;aspect-ratio:5/7}
+.mf-p{position:absolute;inset:0}
+.mf-p:not(.a):not(.neuf) .dc-i{filter:grayscale(1) brightness(.22);opacity:.55}
+.mf-p.a{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+/* le nouveau morceau arrive de loin en tournoyant puis se colle */
+.mf-p.neuf{z-index:3;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 22px #b98cff);animation:mfVole 1.5s cubic-bezier(.2,.8,.25,1) both}
+@keyframes mfVole{0%{transform:translate(0,90vh) rotate(-540deg) scale(.4);opacity:0}25%{opacity:1}70%{transform:translate(0,-26px) rotate(12deg) scale(1.25)}85%{transform:translate(0,-26px) rotate(-6deg) scale(1.25)}100%{transform:translate(0,-26px) rotate(0) scale(1.25)}}
+#tc-morc.pose .mf-p.neuf{animation:mfPose .4s cubic-bezier(.5,0,.6,1.6) both}
+@keyframes mfPose{from{transform:translate(0,-26px) scale(1.25)}to{transform:none}}
+.mf-flash{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(185,140,255,.8) 25%,transparent 60%);opacity:0;pointer-events:none}
+#tc-morc.pose .mf-flash{animation:mfFlash .7s ease-out}
+@keyframes mfFlash{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+.mf-n{margin:14px 0 6px;font:800 15px var(--body);color:#e5d8ff;opacity:0;transition:opacity .4s}
+#tc-morc .btn{opacity:0;transition:opacity .4s}
+#tc-morc.fin .mf-n,#tc-morc.fin .btn{opacity:1}
