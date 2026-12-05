@@ -251,6 +251,25 @@ section{padding-block:112px}
 .plan ul{list-style:none;display:grid;gap:12px;margin:28px 0 32px;padding-top:26px;border-top:1px solid var(--line);flex:1;align-content:start}
 .plan li{display:flex;gap:11px;font-size:.96rem;color:var(--ink-2)}
 .plan li svg{flex:none;margin-top:4px}
+/* Fiche Google */
+.gf-ba{display:flex;align-items:center;justify-content:center;gap:22px;margin:0 auto 48px;max-width:760px}
+.gf-card{flex:1;max-width:320px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow);position:relative;font-size:.9rem}
+.gf-card b{font-size:1.02rem;margin-top:6px}
+.gf-tag{position:absolute;top:-11px;left:16px;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--ink-2)}
+.gf-tag-ok{background:var(--accent);color:#fff}
+.gf-img{height:96px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:.8rem}
+.gf-img-empty{background:repeating-linear-gradient(45deg,var(--bg-alt),var(--bg-alt) 8px,var(--line) 8px,var(--line) 16px)}
+.gf-imgs{display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;height:96px}
+.gf-imgs i{border-radius:8px;background:linear-gradient(135deg,#C98B4E,#7A4A2A)}
+.gf-imgs i:nth-child(2){background:linear-gradient(135deg,#5E8C76,#2F5545)}
+.gf-imgs i:nth-child(3){background:linear-gradient(135deg,#D9B98A,#A07A4E)}
+.gf-rate{color:#B7791F;display:flex;align-items:center;gap:4px}
+.gf-miss{color:#B4432F}.gf-miss::before{content:"✕ ";font-weight:700}
+.gf-ok{color:var(--accent)}.gf-ok::before{content:"✓ ";font-weight:700}
+.gf-before{opacity:.85}
+.gf-arrow{font-size:1.8rem;color:var(--muted)}
+#fiche-google .legal-note{margin-top:28px;text-align:center}
+@media (max-width:640px){.gf-ba{flex-direction:column}.gf-card{width:100%}.gf-arrow{transform:rotate(90deg)}}
 .maint{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px 28px;display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap}
 .maint h3{font-size:1.08rem;margin-bottom:4px}
 .maint p{color:var(--muted);font-size:.95rem;max-width:36em}
@@ -842,6 +861,7 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
         <li><a href="#services">Services</a></li>
         <li><a href="#realisations">Réalisations</a></li>
         <li><a href="#tarifs">Tarifs</a></li>
+        <li><a href="#fiche-google">Fiche Google</a></li>
         <li><a href="#faq">FAQ</a></li>
         <li><a href="#contact">Contact</a></li>
         <li><a href="/alternance/" class="nav-alt">🎓 Alternance</a></li>
@@ -860,6 +880,7 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
         <li><a href="#services">Services</a></li>
         <li><a href="#realisations">Réalisations</a></li>
         <li><a href="#tarifs">Tarifs</a></li>
+        <li><a href="#fiche-google">Fiche Google</a></li>
         <li><a href="#faq">FAQ</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
@@ -1593,6 +1614,71 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
   </div>
 </section>
 
+<!-- =================== FICHE GOOGLE (offre déc. 2026) =================== -->
+<section id="fiche-google" class="alt">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <span class="eyebrow">Fiche Google</span>
+      <h2>Soyez choisi sur Google Maps</h2>
+      <p>Quand on cherche « coiffeur Dijon », on choisit sur Maps en 5 secondes : photos, avis, horaires. On rend votre fiche impossible à ignorer, sans site obligatoire.</p>
+    </div>
+    <div class="gf-ba reveal" aria-label="Exemple de fiche avant et après">
+      <div class="gf-card gf-before">
+        <span class="gf-tag">Avant</span>
+        <div class="gf-img gf-img-empty">Aucune photo</div>
+        <b>Votre commerce</b>
+        <span class="gf-rate">4,6 <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/></svg> · 23 avis</span>
+        <span class="gf-miss">Horaires non confirmés</span>
+        <span class="gf-miss">Aucune description</span>
+        <span class="gf-miss">12 avis sans réponse</span>
+      </div>
+      <div class="gf-arrow" aria-hidden="true">→</div>
+      <div class="gf-card gf-after">
+        <span class="gf-tag gf-tag-ok">Après TissaWeb</span>
+        <div class="gf-imgs"><i></i><i></i><i></i></div>
+        <b>Votre commerce</b>
+        <span class="gf-rate">4,6 <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/></svg> · 23 avis</span>
+        <span class="gf-ok">Ouvert · ferme à 19:00</span>
+        <span class="gf-ok">Description, services et prix</span>
+        <span class="gf-ok">Tous les avis ont une réponse</span>
+      </div>
+    </div>
+    <div class="pricing">
+      <article class="plan reveal">
+        <h3>Express</h3>
+        <p class="for">Les bases bien faites</p>
+        <div class="price">39 €<small>une fois</small></div>
+        <p class="delay">Fait en 48 h</p>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Horaires, catégories et coordonnées</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Description qui donne envie</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Liens vers votre site et vos réseaux</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>5 photos ajoutées</li>
+        </ul>
+        <a href="#contact" class="btn btn-outline btn-block" data-offre="Fiche Google Express · 39 €">Choisir Express</a>
+      </article>
+      <article class="plan featured reveal">
+        <span class="ribbon">Le plus choisi</span><h3>Complète</h3>
+        <p class="for">Pour passer devant les autres</p>
+        <div class="price">69 €<small>une fois</small></div>
+        <p class="delay">Fait en 3 jours</p>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Tout l'Express</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>15 photos (devanture, intérieur, produits)</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Réponse à tous vos avis</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Vos produits et services avec prix</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>QR code « Laissez-nous un avis » à imprimer</li>
+        </ul>
+        <a href="#contact" class="btn btn-accent btn-block" data-offre="Fiche Google Complète · 69 €">Choisir Complète</a>
+      </article>
+      <article class="plan reveal">
+        <h3>Suivi</h3>
+        <p class="for">Votre fiche toujours à jour</p>
+        <div class="price">19 €<small>/ mois</small></div>
+        <p class="delay">Sans engagement</p>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>1 publication Google par semaine</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Réponse à vos nouveaux avis</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Horaires des fériés et vacances</li><li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Petit bilan chaque mois</li>
+        </ul>
+        <a href="#contact" class="btn btn-outline btn-block" data-offre="Fiche Google Suivi · 19 €/mois">Choisir Suivi</a>
+      </article>
+    </div>
+    <p class="legal-note">Vous payez une fois le travail terminé. Vous nous ajoutez comme gestionnaire de votre fiche, sans jamais donner votre mot de passe, et vous pouvez nous retirer quand vous voulez. TissaWeb n'est pas affilié à Google.</p>
+  </div>
+</section>
+
 <!-- =================== 10. GARANTIE =================== -->
 
 
@@ -1708,6 +1794,9 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
             <option>Professionnel · 850 € (595 € en lancement)</option>
             <option>Offre de lancement −30 %</option>
             <option>Sur-mesure</option>
+            <option>Fiche Google Express · 39 €</option>
+            <option>Fiche Google Complète · 69 €</option>
+            <option>Fiche Google Suivi · 19 €/mois</option>
           </select>
         </div>
         <div class="field"><label for="f-msg">Votre projet <em>(facultatif)</em></label><textarea id="f-msg" name="Message" placeholder="Ex. : je suis plombier, j'ai juste une page Facebook et j'aimerais un vrai site…"></textarea></div>
@@ -1739,11 +1828,12 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
       </div>
       <div class="foot-col">
         <h2>Services</h2>
-        <ul><li><a href="#services">Site vitrine</a></li><li><a href="#services">Référencement local</a></li><li><a href="#services">Logo & identité</a></li><li><a href="#tarifs">Maintenance</a></li></ul>
+        <ul><li><a href="#services">Site vitrine</a></li><li><a href="#services">Référencement local</a></li><li><a href="#fiche-google">Fiche Google</a></li><li><a href="#services">Logo & identité</a></li><li><a href="#tarifs">Maintenance</a></li></ul>
       </div>
       <div class="foot-col">
         <h2>Entreprise</h2>
-        <ul><li><a href="#realisations">Réalisations</a></li><li><a href="#tarifs">Tarifs</a></li><li><a href="#simulateur">Simulateur de prix</a></li><li><a href="#engagements">Nos engagements</a></li><li><a href="#faq">FAQ</a></li><li><a href="#contact">Contact</a></li><li><a href="/alternance/" data-noi18n>Recruter un alternant : TissAlternance</a></li></ul>
+        <ul><li><a href="#realisations">Réalisations</a></li><li><a href="#tarifs">Tarifs</a></li>
+        <li><a href="#fiche-google">Fiche Google</a></li><li><a href="#simulateur">Simulateur de prix</a></li><li><a href="#engagements">Nos engagements</a></li><li><a href="#faq">FAQ</a></li><li><a href="#contact">Contact</a></li><li><a href="/alternance/" data-noi18n>Recruter un alternant : TissAlternance</a></li></ul>
       </div>
       <div class="foot-col">
         <h2>Informations</h2>
