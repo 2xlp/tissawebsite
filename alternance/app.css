@@ -478,6 +478,10 @@ fieldset{border-color:var(--line);box-shadow:var(--shadow)}
 /* recherche rapide (accueil) */
 .quick{margin:18px 0 14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
 .quick-t{margin:0 0 10px;font-weight:600}
+.q-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.q-chips button{flex:1 1 calc(50% - 8px);min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:inherit;font:inherit;font-weight:700;font-size:16px;cursor:pointer;padding:0 10px}
+.q-chips button:hover,.q-chips button:focus-visible{background:rgba(61,217,160,.25);border-color:#3dd9a0}
+.quick-or{margin:0 0 8px;font-size:14px;opacity:.75}
 .quick-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
 .quick select,.quick input{width:100%;min-height:48px;border-radius:12px;padding:0 12px;font:inherit;font-size:16px}
 .quick .btn{min-height:48px;white-space:nowrap}

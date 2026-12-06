@@ -179,6 +179,18 @@
       try { if (!F.secteur.value) F.secteur.value = sec; if (!F.ville.value) F.ville.value = vil; } catch (x) {}
       R.data = null; tab("recherche", true); search(1);
     });
+    /* Un tap sur un domaine = résultats tout de suite (ville facultative) */
+    var chips = $("#q-chips");
+    if (chips) chips.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-sec]"); if (!b) return;
+      var sec = b.dataset.sec, vil = $("#q-ville").value.trim() || (S.profil && S.profil.ville) || "";
+      sel.value = sec; CNT("alt_chip");
+      if (S.profil) { S.profil.secteur = sec; if (vil) S.profil.ville = vil; save(); }
+      else { S.quick = { contrat: "alternance", secteur: sec, ville: vil, q: "" }; }
+      if (!vil) { S.zone = "france"; $$("[data-zone]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.zone === "france")); }); }
+      try { if (!F.secteur.value) F.secteur.value = sec; if (vil && !F.ville.value) F.ville.value = vil; } catch (x) {}
+      R.data = null; tab("recherche", true); search(1);
+    });
     /* Sans profil : une action sur une entreprise demande d'abord le profil */
     $("#r-list").addEventListener("click", function (e) {
       if (S.profil) return;
