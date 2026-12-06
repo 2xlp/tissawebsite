@@ -2738,3 +2738,5 @@ html.tc-noel #cartes-b .bst.pk::after{content:"🎀";display:block!important;pos
 html.cursus-jeu #cartes-b .bst-head>div b{font-size:19px!important;white-space:nowrap}
 @media (min-width:700px){html.cursus-jeu #cartes-b .bst-head>div b{font-size:24px!important}}
 html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
+
+.r-dom{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none}.r-dom::-webkit-scrollbar{display:none}.r-dom .chip{flex:0 0 auto;white-space:nowrap}
