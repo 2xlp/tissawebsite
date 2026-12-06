@@ -208,7 +208,7 @@
       S.zone = "france"; $$("[data-zone]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.zone === "france")); });
       sel.value = "commerce"; window.__twAuto = true; CNT("alt_auto"); majRdom();
       R.data = null; R.loading = false; tab("recherche"); if (!R.loading) search(1);
-      setTimeout(function () { try { var l = $("#r-swipe"); if (l && l.offsetParent) window.scrollTo({ top: l.getBoundingClientRect().top + scrollY - 70, behavior: "smooth" }); } catch (x) {} }, 1800);
+      (function va(n) { setTimeout(function () { try { var l = $("#r-swipe"), st = $("#sw-stack"); if (l && l.offsetParent && st && st.children.length && !R.loading) { window.scrollTo({ top: l.getBoundingClientRect().top + scrollY - 70, behavior: "smooth" }); return; } } catch (x) {} if (n < 30) va(n + 1); }, 300); })(0);
     }, 250);
     /* Sans profil : une action sur une entreprise demande d'abord le profil */
     $("#r-list").addEventListener("click", function (e) {
