@@ -206,7 +206,7 @@
       if (S.profil || S.quick || autres || (location.hash && location.hash !== "#") || CURSUS) { majRdom(); return; }
       S.quick = { contrat: "alternance", secteur: "commerce", ville: "", q: "" };
       S.zone = "france"; $$("[data-zone]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.zone === "france")); });
-      sel.value = "commerce"; CNT("alt_auto"); majRdom();
+      sel.value = "commerce"; window.__twAuto = true; CNT("alt_auto"); majRdom();
       R.data = null; R.loading = false; tab("recherche"); if (!R.loading) search(1);
     }, 250);
     /* Sans profil : une action sur une entreprise demande d'abord le profil */
@@ -2395,7 +2395,7 @@
   $("#t-cartes").addEventListener("click", function () { ouvreCartes(); });
   /* annonce une seule fois */
   setTimeout(function () {
-    if (S.vuCartes || !$("#compte").hidden || ($("#reveal") && !$("#reveal").hidden)) return;
+    if (S.vuCartes || window.__twAuto || !$("#compte").hidden || ($("#reveal") && !$("#reveal").hidden)) return;
     var ouverte = $$(".sheet").some(function (x) { return !x.hidden; }); if (ouverte) return;
     S.vuCartes = 1; store();
     var el = document.createElement("div"); el.className = "annonce"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "an-t");
