@@ -698,7 +698,7 @@
     if (SW.hist.length > 20) SW.hist.shift();
     if (dir === "no") S.masques[id] = 1;
     else {
-      S.likes[id] = { e: x, t: new Date().toISOString() }; coeur(card);
+      S.likes[id] = { e: x, t: new Date().toISOString() }; coeur(card); mailAuto(x, id);
       if (dir === "yes") { S.lj = { d: jourCle(), n: likesAuj() + 1 }; var rest = likesMax() - S.lj.n; if (rest > 0 && rest <= 3) setTimeout(function () { toast("Plus que " + rest + " ♥ aujourd'hui"); }, 500); }
       veilleAdd(x); if (S.vsync) S.vsync[id] = 1;
       if (!isPro() && FL.pay && Object.keys(S.likes).length === 10 && !S.up10) { S.up10 = 1; setTimeout(function () { paywall("like10"); }, 1100); }
@@ -964,8 +964,22 @@
   }
   /* coordonnées de l'entreprise (fonction tw-alt-contact : OpenStreetMap + site public) */
   var CT = {};
+  /* ❤️ = l'IA cherche tout de suite le mail public de l'entreprise (site, mentions légales, recherche web) */
+  async function mailAuto(x, lid) {
+    var k = keyOf(x); if (CT[k] && (CT[k].mails || []).length) return;
+    try {
+      var r = await fetch(API.replace("tw-alternance", "tw-alt-contact"), { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siret: x.siret || "", siren: x.siren || "", nom: nomCourt(x.nom), ville: x.ville || "", lat: x.lat, lon: x.lon, site: x.site || "", activite: x.activite || "", ia: true, osm: await osmContact(x) }) });
+      var d = await r.json().catch(function () { return {}; }); if (!r.ok) return;
+      CT[k] = d;
+      if (S.likes[lid]) { S.likes[lid].ct = { mails: d.mails || [], tel: d.tel || "", site: d.site || "", sources: d.sources || [] }; store(); }
+      if ((d.mails || []).length) { CNT("alt_mail_ok"); toast("✉️ Mail trouvé pour " + nomCourt(x.nom) + " : " + d.mails[0]); }
+      else CNT("alt_mail_ko");
+    } catch (e) {}
+  }
   async function chargeContact(x) {
     var box = $("#sh-contact"), id = keyOf(x);
+    if (!CT[id]) { var lk = Object.keys(S.likes || {}).find(function (k) { return S.likes[k] && S.likes[k].ct && keyOf(S.likes[k].e) === id; }); if (lk && (S.likes[lk].ct.mails || []).length) CT[id] = S.likes[lk].ct; }
     function aff(c) {
       if (cur !== x) return;
       var mails = (c && c.mails) || [], to = $("#sh-to").value.trim().toLowerCase();
@@ -982,7 +996,7 @@
     box.innerHTML = '<p class="cnt-t"><i class="live-dot"></i>Je cherche ses coordonnées…</p>';
     try {
       var r = await fetch(API.replace("tw-alternance", "tw-alt-contact"), { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siret: x.siret || "", siren: x.siren || "", nom: nomCourt(x.nom), ville: x.ville || "", lat: x.lat, lon: x.lon, site: x.site || "", osm: await osmContact(x) }) });
+        body: JSON.stringify({ siret: x.siret || "", siren: x.siren || "", nom: nomCourt(x.nom), ville: x.ville || "", lat: x.lat, lon: x.lon, site: x.site || "", activite: x.activite || "", ia: true, osm: await osmContact(x) }) });
       var d = await r.json().catch(function () { return {}; });
       if (!r.ok) throw new Error(d.error || "Erreur");
       CT[id] = d; aff(d);
