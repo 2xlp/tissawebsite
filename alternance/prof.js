@@ -30,9 +30,45 @@
     if (window.qrcode) return Promise.resolve(window.qrcode);
     return qrP || (qrP = new Promise(function (ok, ko) { var sc = document.createElement("script"); sc.src = "vendor/qrcode.js"; sc.onload = function () { ok(window.qrcode); }; sc.onerror = function () { qrP = null; ko(new Error("QR code indisponible")); }; document.head.appendChild(sc); }));
   }
+  /* --- plusieurs classes dans le même espace école --- */
+  var CL = null;
+  function apiCl(action, body) {
+    return fetch(BASE.replace("tw-alt-plus", "tw-alt-classes") + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: code }, body || {})) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
+  }
+  function dessineClasses() {
+    var el = document.getElementById("pf-classes"); if (!el || !CL) return;
+    el.innerHTML = '<span class="pf-cls-t">Vos classes</span>' + CL.classes.map(function (c) {
+      return '<button type="button" class="pf-cl' + (c.actuelle ? " on" : "") + '" data-classe="' + esc(c.prof_code) + '"' + (c.actuelle ? ' aria-current="page"' : "") + ">" + esc(c.nom) + " <small>" + c.membres + "</small></button>";
+    }).join("") + '<button type="button" class="pf-cl pf-cl-new" data-classe-new>＋ Nouvelle classe</button>' +
+      '<form class="pf-cl-form" id="pf-cl-form" hidden><input id="pf-cl-nom" maxlength="60" placeholder="Nom de la classe (ex. BTS MCO 2e année)" required><button class="btn btn-accent" type="submit">Créer</button><button class="btn btn-ghost" type="button" data-classe-annule>Annuler</button></form>' +
+      (CL.peut_creer ? "" : '<p class="pf-cl-info" id="pf-cl-info" hidden>' + esc(CL.raison || "") + "</p>");
+  }
+  function classes() { apiCl("liste").then(function (d) { CL = d; dessineClasses(); }).catch(function () {}); }
+  function allerClasse(pc) { if (!pc || pc === code) return; location.hash = pc; }
+  window.addEventListener("hashchange", function () { var c = (location.hash || "").slice(1).split("?")[0]; if (c && c !== code) { code = c; D = null; CL = null; q = ""; APERCU = []; box.innerHTML = '<div class="empty">Chargement…</div>'; window.scrollTo(0, 0); charge(); } });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-classe]"); if (b) { allerClasse(b.dataset.classe); return; }
+    if (e.target.closest("[data-classe-new]")) {
+      if (CL && !CL.peut_creer) { var inf = document.getElementById("pf-cl-info"); if (inf) inf.hidden = false; return; }
+      var f = document.getElementById("pf-cl-form"); f.hidden = false; document.getElementById("pf-cl-nom").focus(); return;
+    }
+    if (e.target.closest("[data-classe-annule]")) { document.getElementById("pf-cl-form").hidden = true; }
+  });
+  document.addEventListener("submit", function (e) {
+    if (e.target.id !== "pf-cl-form") return;
+    e.preventDefault();
+    var nom = document.getElementById("pf-cl-nom").value.trim(), bt = e.target.querySelector("button[type=submit]");
+    bt.disabled = true; bt.textContent = "Création…";
+    apiCl("creer", { classe: nom }).then(function (d) {
+      try { localStorage.setItem("tw-ecole-espace", d.prof_code); } catch (x) {}
+      toast("✅ Classe « " + nom + " » créée · code " + d.code); allerClasse(d.prof_code);
+    }).catch(function (er) { toast(er.message); bt.disabled = false; bt.textContent = "Créer"; });
+  });
+
   function charge() {
     if (!/^[A-Za-z0-9]{12,20}$/.test(code)) { box.innerHTML = '<div class="empty"><b>Lien incomplet</b>Vérifiez que vous avez copié le lien en entier, ou <a href="ecoles.html#essai">créez votre espace école</a>.</div>'; return; }
-    api("prof").then(function (d) { D = d; try { localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
+    api("prof").then(function (d) { D = d; try { localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); classes(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
   }
 
   /* --- lecture d'une liste collée (Excel, CSV, ou une adresse par ligne) --- */
@@ -96,6 +132,7 @@
     var nomPack = p.pack === "essai" ? "Essai gratuit" : p.pack === "ecole" ? "Pack École" : p.pack === "classe" ? "Pack Classe" : "Pack Réseau";
     var garde = document.activeElement && document.activeElement.id === "pf-liste" ? (document.getElementById("pf-liste") || {}).value : null;
     box.innerHTML = (bienvenue ? '<div class="pf-hello"><b>🎉 Votre espace école est prêt !</b>On vous a aussi envoyé ce lien par mail : gardez-le, c\'est votre accès (pas de mot de passe). Première étape : invitez vos élèves juste en dessous.</div>' : "") +
+      '<div id="pf-classes" class="pf-cls"></div>' +
       "<h1>" + esc(p.nom) + "</h1>" +
       '<p class="sub">' + esc([p.ecole, p.actif ? nomPack + " · " + (p.pack === "essai" ? "encore " + reste + " jour" + (reste > 1 ? "s" : "") + " (jusqu'au " + fin + ")" : "jusqu'au " + fin) : "Pack terminé : l'offre Pro n'est plus active pour les élèves"].filter(Boolean).join(" · ")) + "</p>" +
       (p.actif && p.pack === "essai" ? '<div class="pf-pack">🚀 <span>Ça vous plaît ? Gardez l\'espace après l\'essai : <b>Pack Classe 99 € / an</b> ou <b>Pack École 299 € / an</b> (toutes vos classes), tarif de lancement.</span><a class="btn btn-accent" href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '&body=' + encodeURIComponent("Bonjour,\n\nNous souhaitons continuer avec TissAlternance après l'essai.\nÉtablissement : " + (p.ecole || "") + "\nClasse : " + p.nom + " (code " + p.code + ")\nPack souhaité : \n\nMerci !") + '">Choisir mon pack</a></div>' : "") +
@@ -108,7 +145,7 @@
         lm.map(function (x) { var s = x.stats || {}, st = statut(x); return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>"; }).join("") +
         "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus, ou donnez le code ' + esc(p.code) + ".</div>") +
       '<h2>🤝 Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
-      '<p class="sub" style="margin-top:26px">Une autre classe ? <a href="ecoles.html#essai">Créez un nouvel espace</a> avec la même adresse mail. · Seuls le prénom et les compteurs des élèves sont visibles ici, jamais leurs messages ni leurs coordonnées. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
+      '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Seuls le prénom et les compteurs des élèves sont visibles ici, jamais leurs messages ni leurs coordonnées. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
     if (garde != null) { var ta = document.getElementById("pf-liste"); if (ta) { ta.value = garde; apercu(); ta.focus(); } }
     qrLib().then(function (Q) { var x = Q(0, "M"); x.addData(lienClasse()); x.make(); var b = document.getElementById("pf-qr"); if (b) b.innerHTML = x.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }).catch(function () {});
   }
