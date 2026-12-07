@@ -2749,7 +2749,7 @@ html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
 .bonus-row .br-t small{color:var(--muted,#5b6b80);font-size:13px;line-height:1.35}
 .bonus-row .br-go{font-weight:700;color:var(--accent);font-size:14px}
 @media (max-width:759px){
-  .tw-sobre .tabs .t-cartes{color:inherit;background:transparent;font-weight:600}
+  .tw-sobre .tabs .t-cartes{color:rgb(156,158,184);background:transparent;font-weight:600}
   .tw-sobre #badge-cartes{background:var(--accent)}
 }
 .tw-sobre .tabs .t-cartes{background:transparent}
