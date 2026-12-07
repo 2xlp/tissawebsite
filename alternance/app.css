@@ -2740,3 +2740,16 @@ html.cursus-jeu #cartes-b .bst-head>div b{font-size:19px!important;white-space:n
 html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
 
 .r-dom{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none}.r-dom::-webkit-scrollbar{display:none}.r-dom .chip{flex:0 0 auto;white-space:nowrap}
+
+/* TissAlternance : bonus cartes discret */
+.bonus-row{appearance:none;display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line,#dfe6e3);border-radius:14px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.bonus-row:hover{border-color:var(--accent)}
+.bonus-row .br-i{font-size:22px}
+.bonus-row .br-t{flex:1;display:grid;gap:2px}
+.bonus-row .br-t small{color:var(--muted,#5b6b80);font-size:13px;line-height:1.35}
+.bonus-row .br-go{font-weight:700;color:var(--accent);font-size:14px}
+@media (max-width:759px){
+  .tw-sobre .tabs .t-cartes{color:inherit;background:transparent;font-weight:600}
+  .tw-sobre #badge-cartes{background:var(--accent)}
+}
+.tw-sobre .tabs .t-cartes{background:transparent}

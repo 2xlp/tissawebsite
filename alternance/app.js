@@ -2417,9 +2417,16 @@
   $$('[data-x-close="cartes"]').forEach(function (b) { b.addEventListener("click", function (e) { e.stopImmediatePropagation(); if (CURSUS) { e.preventDefault(); location.href = CUR_RET || "https://cursus-pigier-dijon.netlify.app/"; return; } fermeCartes(); }, true); });
   if (location.hash === "#cartes") setTimeout(function () { ouvreCartes(true); }, 300);
   $("#t-cartes").addEventListener("click", function () { ouvreCartes(); });
+  /* TissAlternance : les cartes restent un bonus discret (pas d'annonce plein écran) */
+  if (!CURSUS) {
+    document.body.classList.add("tw-sobre");
+    var tcN = Array.prototype.find.call($("#t-cartes").childNodes, function (x) { return x.nodeType === 3 && x.textContent.trim(); });
+    if (tcN) tcN.textContent = "Bonus "; $("#t-cartes").setAttribute("aria-label", "Bonus : tes boosters Tissa Cards");
+    var br = $("#bonus-row"); if (br) { br.hidden = false; br.addEventListener("click", function () { CNT("alt_bonus_row"); ouvreCartes(); }); }
+  }
   /* annonce une seule fois */
   setTimeout(function () {
-    if (S.vuCartes || window.__twAuto || !$("#compte").hidden || ($("#reveal") && !$("#reveal").hidden)) return;
+    if (!CURSUS || S.vuCartes || window.__twAuto || !$("#compte").hidden || ($("#reveal") && !$("#reveal").hidden)) return;
     var ouverte = $$(".sheet").some(function (x) { return !x.hidden; }); if (ouverte) return;
     S.vuCartes = 1; store();
     var el = document.createElement("div"); el.className = "annonce"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "an-t");
