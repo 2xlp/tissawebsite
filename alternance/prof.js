@@ -30,6 +30,46 @@
     if (window.qrcode) return Promise.resolve(window.qrcode);
     return qrP || (qrP = new Promise(function (ok, ko) { var sc = document.createElement("script"); sc.src = "vendor/qrcode.js"; sc.onload = function () { ok(window.qrcode); }; sc.onerror = function () { qrP = null; ko(new Error("QR code indisponible")); }; document.head.appendChild(sc); }));
   }
+  /* --- rapport d'insertion PDF (packs payants) --- */
+  var pdfP = null;
+  function pdfLib() {
+    if (window.jspdf) return Promise.resolve(window.jspdf);
+    return pdfP || (pdfP = new Promise(function (ok, ko) { var sc = document.createElement("script"); sc.src = "vendor/jspdf.umd.min.js"; sc.onload = function () { ok(window.jspdf); }; sc.onerror = function () { pdfP = null; ko(new Error("PDF indisponible")); }; document.head.appendChild(sc); }));
+  }
+  function rapportPdf() {
+    return pdfLib().then(function (lib) {
+      var p = D.promo, m = D.membres || [], doc = new lib.jsPDF({ unit: "mm", format: "a4" }), W = 210, y = 18;
+      var n = m.length, ok = m.filter(function (x) { return x.stats && x.stats.ok; }).length;
+      var ent = m.filter(function (x) { return x.stats && x.stats.ent && !x.stats.ok; }).length;
+      var cand = m.reduce(function (t, x) { return t + ((x.stats && x.stats.cand) || 0); }, 0);
+      var rep = m.reduce(function (t, x) { return t + ((x.stats && x.stats.rep) || 0); }, 0);
+      var entT = m.reduce(function (t, x) { return t + ((x.stats && x.stats.ent) || 0); }, 0);
+      var al = m.filter(function (x) { return statut(x)[0] >= 3; }).length;
+      var txt = function (s) { return String(s == null ? "" : s).replace(/[\u2019]/g, "'").replace(/[\u2013\u2014]/g, "-").replace(/[^\x20-\x7E\u00A0-\u00FF\u20AC]/g, ""); };
+      doc.setFillColor(11, 27, 51); doc.rect(0, 0, W, 34, "F");
+      doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text(txt("Rapport d'insertion - " + p.nom), 14, y);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.text(txt((p.ecole || "") + " - au " + new Date().toLocaleDateString("fr-FR") + " - TissAlternance"), 14, y + 8);
+      y = 46; doc.setTextColor(20, 30, 40);
+      var k = [[n, "élèves inscrits"], [ok, "ont trouvé"], [n ? Math.round(ok * 100 / n) + " %" : "-", "taux d'insertion"], [ent, "en entretien"]];
+      k.forEach(function (c, i) { var x = 14 + i * 46; doc.setDrawColor(210, 220, 228); doc.roundedRect(x, y, 42, 22, 3, 3); doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text(String(c[0]), x + 21, y + 10, { align: "center" }); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.text(txt(c[1]), x + 21, y + 17, { align: "center" }); });
+      y += 32; doc.setFontSize(10.5);
+      doc.text(txt(cand + " candidatures envoyées, " + rep + " réponses reçues, " + entT + " entretiens obtenus. " + al + " élève" + (al > 1 ? "s" : "") + " à relancer (aucune candidature ou inactif depuis 14 jours)."), 14, y, { maxWidth: W - 28 });
+      y += 14; doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(txt("Détail par élève"), 14, y); y += 6;
+      var cols = [14, 50, 108, 140, 162, 184], head = ["Élève", "Métier visé", "Situation", "Cand.", "Rép.", "Entr."];
+      var ligne = function (vals, bold) { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(9); vals.forEach(function (v, i) { doc.text(txt(v).slice(0, i === 1 ? 32 : 24), cols[i], y); }); y += 6.5; };
+      doc.setFillColor(236, 243, 240); doc.rect(12, y - 4.5, W - 24, 7, "F"); ligne(head, true);
+      m.slice().sort(function (a, b) { return statut(a)[0] - statut(b)[0] || a.prenom.localeCompare(b.prenom); }).forEach(function (x) {
+        if (y > 280) { doc.addPage(); y = 18; doc.setFillColor(236, 243, 240); doc.rect(12, y - 4.5, W - 24, 7, "F"); ligne(head, true); }
+        var s = x.stats || {}; ligne([x.prenom, s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0]);
+      });
+      if (!n) { doc.setFont("helvetica", "italic"); doc.text(txt("Aucun élève inscrit pour l'instant."), 14, y); }
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(110, 120, 130);
+      doc.text(txt("Données déclarées par les élèves dans TissAlternance (prénoms et compteurs uniquement). tissaweb.fr/alternance"), 14, 290);
+      doc.save("rapport-insertion-" + p.nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".pdf");
+      toast("📄 Rapport téléchargé");
+    });
+  }
+
   /* --- plusieurs classes dans le même espace école --- */
   var CL = null;
   function apiCl(action, body) {
@@ -140,7 +180,8 @@
       '<p class="sub">' + cand + " candidatures envoyées par la classe · mis à jour en direct</p>" +
       blocInviter() +
       '<h2>📊 Suivi de la classe</h2>' +
-      '<div class="pf-bar"><input type="search" id="pf-q" placeholder="Chercher un élève…" value="' + esc(q) + '"><button class="btn btn-ghost" id="pf-csv" type="button">📊 Exporter (Excel)</button></div>' +
+      '<div class="pf-bar"><input type="search" id="pf-q" placeholder="Chercher un élève…" value="' + esc(q) + '"><button class="btn btn-ghost" id="pf-csv" type="button">📊 Exporter (Excel)</button><button class="btn btn-ghost" id="pf-pdf" type="button">📄 Rapport d\'insertion (PDF)' + (p.pack === "essai" ? " ✨" : "") + '</button></div>' +
+      '<p class="pf-cl-info" id="pf-pdf-info" hidden>✨ Le rapport d\'insertion en PDF (taux d\'insertion, candidatures, entretiens, détail par élève) est inclus dans le Pack Classe et le Pack École : idéal pour votre direction et vos indicateurs Qualiopi. <a href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '">En savoir plus</a></p>' +
       (n ? '<div class="pf-w"><table><thead><tr><th data-t="prenom">Élève</th><th data-t="statut">Situation</th><th data-t="cand" class="n">Candidatures</th><th class="n">Réponses</th><th class="n">Entretiens</th><th data-t="maj">Dernière activité</th></tr></thead><tbody>' +
         lm.map(function (x) { var s = x.stats || {}, st = statut(x); return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>"; }).join("") +
         "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus, ou donnez le code ' + esc(p.code) + ".</div>") +
@@ -171,6 +212,11 @@
   });
   box.addEventListener("click", function (e) {
     var th = e.target.closest("th[data-t]"); if (th) { tri = th.dataset.t; rendu(); return; }
+    if (e.target.closest("#pf-pdf")) {
+      if (!D.promo.actif || D.promo.pack === "essai") { var pi = document.getElementById("pf-pdf-info"); if (pi) pi.hidden = !pi.hidden; return; }
+      rapportPdf().catch(function (er) { toast(er.message || "Rapport indisponible"); });
+      return;
+    }
     if (e.target.closest("#pf-csv")) {
       var l = [["Élève", "Métier visé", "Situation", "Candidatures", "Réponses", "Entretiens", "Dernière activité"]].concat(D.membres.map(function (x) { var s = x.stats || {}; return [x.prenom, s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0, dateFr(x.maj)]; }));
       var csv = "﻿" + l.map(function (r) { return r.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";"); }).join("\r\n");
