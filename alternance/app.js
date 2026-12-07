@@ -973,7 +973,14 @@
       var d = await r.json().catch(function () { return {}; }); if (!r.ok) return;
       CT[k] = d;
       if (S.likes[lid]) { S.likes[lid].ct = { mails: d.mails || [], tel: d.tel || "", site: d.site || "", sources: d.sources || [] }; store(); }
-      if ((d.mails || []).length) { CNT("alt_mail_ok"); toast("✉️ Mail trouvé pour " + nomCourt(x.nom) + " : " + d.mails[0]); }
+      if ((d.mails || []).length) {
+        CNT("alt_mail_ok");
+        var popOk = FL.gmail && !gmailOk() && !mailAuto.vu && (S.gmPop || 0) < 4;
+        if (popOk) {
+          mailAuto.vu = true; S.gmPop = (S.gmPop || 0) + 1; store(); CNT("alt_gmpop");
+          $("#gmp-nom").textContent = nomCourt(x.nom); $("#gmp-mail").textContent = d.mails[0]; $("#gm-pop").hidden = false;
+        } else toast("✉️ Mail trouvé pour " + nomCourt(x.nom) + " : " + d.mails[0]);
+      }
       else CNT("alt_mail_ko");
     } catch (e) {}
   }
@@ -1212,6 +1219,8 @@
     if (cur) majAuto();
   }
   $("#gm-go").addEventListener("click", gmailConnect);
+  $("#gmp-go").addEventListener("click", function () { CNT("alt_gmpop_go"); toast("Connexion à Google…"); gmailConnect(); });
+  $$("[data-close-gmp]").forEach(function (b) { b.addEventListener("click", function () { $("#gm-pop").hidden = true; }); });
   $("#gm-alt").addEventListener("click", function () { var bx = $("#gm-alt-box"); bx.hidden = !bx.hidden; if (!bx.hidden) { $("#gm-alt-mail").value = $("#gm-alt-mail").value || (S.profil && S.profil.email) || ""; $("#gm-alt-mail").focus(); } });
   $("#gm-alt-go").addEventListener("click", async function () {
     var b = this; b.disabled = true; b.textContent = "Vérification…";

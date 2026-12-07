@@ -535,6 +535,19 @@
   </div>
 </div>
 
+<div class="sheet" id="gm-pop" role="dialog" aria-modal="true" aria-labelledby="gmp-t" hidden>
+  <div class="sheet-bg" data-close-gmp></div>
+  <div class="sheet-in">
+    <div class="sheet-head"><div><p class="sheet-k">✉️ Mail trouvé</p><h3 id="gmp-t">Tissa a trouvé le mail de <span id="gmp-nom"></span></h3><p class="sheet-sub" id="gmp-mail"></p></div><button class="x" data-close-gmp aria-label="Fermer">×</button></div>
+    <div class="sheet-body">
+      <p style="margin:0">Connecte ton Gmail : Tissa envoie ta candidature <b>depuis ta propre adresse</b>, avec ton CV et ta lettre. Les réponses arrivent directement chez toi.</p>
+      <p style="margin:0;font-size:14px;color:#5b6b80">L'appli peut seulement envoyer, jamais lire tes mails. Tu peux déconnecter quand tu veux.</p>
+      <button class="btn btn-accent" id="gmp-go">Connecter mon Gmail</button>
+      <button class="btn btn-ghost" data-close-gmp>Plus tard</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="ios-help" role="dialog" aria-modal="true" aria-labelledby="ios-t" hidden>
   <div class="sheet-bg" data-close-ios></div>
   <div class="sheet-in">
@@ -848,6 +861,6 @@
 <script src="cv.js" defer></script>
 <script src="cartes-data.js?v=9" defer></script>
 <script src="cartes-cursus.js?v=9" defer></script>
-<script src="app.js?v=176" defer></script>
+<script src="app.js?v=177" defer></script>
 </body>
 </html>
