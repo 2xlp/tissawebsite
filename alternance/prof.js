@@ -106,6 +106,16 @@
     }).catch(function (er) { toast(er.message); bt.disabled = false; bt.textContent = "Créer"; });
   });
 
+  document.addEventListener("submit", function (e) {
+    if (e.target.id !== "pf-siret") return;
+    e.preventDefault();
+    var v = document.getElementById("pf-siret-v").value.replace(/\D/g, ""), bt = e.target.querySelector("button");
+    bt.disabled = true; bt.textContent = "Vérification…";
+    apiCl("verifier", { siret: v }).then(function (d) {
+      if (d.statut === "actif") { toast("✅ Essai activé ! Vous pouvez inviter vos élèves."); charge(); }
+      else { e.target.innerHTML = "<b>✅ Merci, c'est noté</b><span>" + (d.nom ? "Établissement trouvé : " + esc(d.nom) + ". " : "") + "On vérifie votre établissement et on active votre essai très vite (en général sous 24 h). Vous recevrez un mail.</span>"; }
+    }).catch(function (er) { toast(er.message); bt.disabled = false; bt.textContent = "Activer mon essai"; });
+  });
   function charge() {
     if (!/^[A-Za-z0-9]{12,20}$/.test(code)) { box.innerHTML = '<div class="empty"><b>Lien incomplet</b>Vérifiez que vous avez copié le lien en entier, ou <a href="ecoles.html#essai">créez votre espace école</a>.</div>'; return; }
     api("prof").then(function (d) { D = d; try { localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); classes(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
@@ -140,7 +150,7 @@
       (D.promo.actif ? '<p class="sub">Collez la liste de vos élèves (depuis Excel, Pronote, un mail…) : <b>une ligne par élève</b> avec son adresse mail, et son prénom si vous l\'avez. Chacun reçoit une invitation à son nom, et l\'offre Pro est activée dès qu\'il rejoint la classe.</p>' +
         '<textarea id="pf-liste" rows="6" placeholder="Léa Martin ; lea.martin@exemple.fr&#10;DUPONT Hugo	hugo.dupont@exemple.fr&#10;sarah.ben@exemple.fr"></textarea>' +
         '<div class="pf-bar"><label class="btn btn-ghost pf-file">📄 Importer un fichier (.csv, .txt)<input type="file" id="pf-file" accept=".csv,.txt,text/csv,text/plain" hidden></label><span class="sub" id="pf-n" style="margin:0"></span></div>' +
-        '<div id="pf-apercu"></div>' : '<p class="pf-warn">Votre essai ou votre pack est terminé : les invitations sont en pause. Écrivez-nous à <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a> pour le prolonger.</p>') +
+        '<div id="pf-apercu"></div>' : (D.promo.pack === "attente" ? '<p class="pf-warn">Les invitations s\'activent dès que votre essai est validé (juste au-dessus).</p>' : '') + (D.promo.pack === "attente" ? "" : '<p class="pf-warn">Votre essai ou votre pack est terminé : les invitations sont en pause. Écrivez-nous à <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a> pour le prolonger.</p>')) +
       '<div class="pf-share"><div class="pf-qr" id="pf-qr"></div><div><b>Ou partagez le lien de la classe</b><p class="sub" style="margin:4px 0 8px">À projeter en cours, à mettre sur l\'ENT ou à envoyer sur le groupe de la classe. Les élèves arrivent directement dans la classe.</p>' +
         '<div class="pf-bar" style="margin:0"><input readonly id="pf-lien" value="' + esc(lienClasse()) + '" aria-label="Lien de la classe"><button class="btn btn-accent" type="button" data-copie>Copier le lien</button><button class="btn btn-ghost" type="button" data-qrdl>Télécharger le QR code</button></div>' +
         '<p class="sub" style="margin:8px 0 0">Code de la classe : <b class="pf-c">' + esc(D.promo.code) + '</b> (dans l\'appli : onglet Suivi → « Ma promo »)</p></div></div>' +
@@ -173,8 +183,9 @@
     var garde = document.activeElement && document.activeElement.id === "pf-liste" ? (document.getElementById("pf-liste") || {}).value : null;
     box.innerHTML = (bienvenue ? '<div class="pf-hello"><b>🎉 Votre espace école est prêt !</b>On vous a aussi envoyé ce lien par mail : gardez-le, c\'est votre accès (pas de mot de passe). Première étape : invitez vos élèves juste en dessous.</div>' : "") +
       '<div id="pf-classes" class="pf-cls"></div>' +
+      (p.pack === "attente" ? '<form class="pf-siret" id="pf-siret"><b>🔐 Dernière étape : activez votre essai gratuit</b><span>Comme vous avez utilisé une adresse Gmail, Outlook ou équivalent, indiquez le SIRET de votre établissement. On vérifie qu\'il s\'agit bien d\'une école ou d\'un organisme de formation, et l\'essai démarre tout de suite.</span><div><input id="pf-siret-v" inputmode="numeric" maxlength="17" placeholder="SIRET (14 chiffres)" required><button class="btn btn-accent" type="submit">Activer mon essai</button></div><small>Pas de SIRET sous la main ? Écrivez-nous à <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a>, on valide à la main.</small></form>' : "") +
       "<h1>" + esc(p.nom) + "</h1>" +
-      '<p class="sub">' + esc([p.ecole, p.actif ? nomPack + " · " + (p.pack === "essai" ? "encore " + reste + " jour" + (reste > 1 ? "s" : "") + " (jusqu'au " + fin + ")" : "jusqu'au " + fin) : "Pack terminé : l'offre Pro n'est plus active pour les élèves"].filter(Boolean).join(" · ")) + "</p>" +
+      '<p class="sub">' + esc([p.ecole, p.pack === "attente" ? "Essai gratuit en attente d'activation" : p.actif ? nomPack + " · " + (p.pack === "essai" ? "encore " + reste + " jour" + (reste > 1 ? "s" : "") + " (jusqu'au " + fin + ")" : "jusqu'au " + fin) : "Pack terminé : l'offre Pro n'est plus active pour les élèves"].filter(Boolean).join(" · ")) + "</p>" +
       (p.actif && p.pack === "essai" ? '<div class="pf-pack">🚀 <span>Ça vous plaît ? Gardez l\'espace après l\'essai : <b>Pack Classe 99 € / an</b> ou <b>Pack École 299 € / an</b> (toutes vos classes), tarif de lancement.</span><a class="btn btn-accent" href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '&body=' + encodeURIComponent("Bonjour,\n\nNous souhaitons continuer avec TissAlternance après l'essai.\nÉtablissement : " + (p.ecole || "") + "\nClasse : " + p.nom + " (code " + p.code + ")\nPack souhaité : \n\nMerci !") + '">Choisir mon pack</a></div>' : "") +
       '<div class="pf-k"><div><b>' + n + '</b><span>élèves inscrits</span></div><div class="k-ok"><b>' + ok + '</b><span>ont trouvé</span></div><div><b>' + ent + '</b><span>en entretien</span></div><div class="k-al"><b>' + al + '</b><span>à relancer</span></div></div>' +
       '<p class="sub">' + cand + " candidatures envoyées par la classe · mis à jour en direct</p>" +
