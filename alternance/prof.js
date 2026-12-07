@@ -42,7 +42,7 @@
       return '<button type="button" class="pf-cl' + (c.actuelle ? " on" : "") + '" data-classe="' + esc(c.prof_code) + '"' + (c.actuelle ? ' aria-current="page"' : "") + ">" + esc(c.nom) + " <small>" + c.membres + "</small></button>";
     }).join("") + '<button type="button" class="pf-cl pf-cl-new" data-classe-new>＋ Nouvelle classe</button>' +
       '<form class="pf-cl-form" id="pf-cl-form" hidden><input id="pf-cl-nom" maxlength="60" placeholder="Nom de la classe (ex. BTS MCO 2e année)" required><button class="btn btn-accent" type="submit">Créer</button><button class="btn btn-ghost" type="button" data-classe-annule>Annuler</button></form>' +
-      (CL.peut_creer ? "" : '<p class="pf-cl-info" id="pf-cl-info" hidden>' + esc(CL.raison || "") + "</p>");
+      (CL.peut_creer ? "" : '<p class="pf-cl-info" id="pf-cl-info" hidden>' + (CL.essai ? "✨ " : "") + esc(CL.raison || "") + (CL.essai ? ' <a href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack École TissAlternance – " + ((D && D.promo && D.promo.ecole) || "")) + '">En savoir plus</a>' : "") + "</p>");
   }
   function classes() { apiCl("liste").then(function (d) { CL = d; dessineClasses(); }).catch(function () {}); }
   function allerClasse(pc) { if (!pc || pc === code) return; location.hash = pc; }
