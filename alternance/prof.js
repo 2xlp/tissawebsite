@@ -143,6 +143,14 @@
     return out;
   }
 
+  /* candidatures d'un élève : entreprise, date, moyen, où ça en est (jamais le contenu des messages) */
+  var ST_C = { envoye: ["Envoyée", "st-act"], relance: ["Relancée", "st-act"], entretien: ["🎤 Entretien", "st-ent"], accepte: ["🏆 Acceptée", "st-ok"], refus: ["Refusée", "st-al"] };
+  function candsHtml(cs) {
+    return '<div class="pf-w"><table class="pf-ct"><thead><tr><th>Entreprise</th><th>Envoyée le</th><th>Par</th><th>Où ça en est</th></tr></thead><tbody>' + cs.map(function (c) {
+      var t = ST_C[c.s] || [c.s || "", ""];
+      return "<tr><td><b>" + esc(c.n) + "</b>" + (c.v || c.a ? "<br><small>" + esc([c.a, c.v].filter(Boolean).join(" · ")) + "</small>" : "") + "</td><td>" + esc(dateFr(c.d)) + (c.r ? "<br><small>relancée le " + esc(dateFr(c.r)) + "</small>" : "") + "</td><td>" + esc({ mail: "✉️ Mail", appel: "📞 Appel", visite: "🚶 Visite" }[c.m] || "") + '</td><td><span class="st ' + t[1] + '">' + esc(t[0]) + "</span></td></tr>";
+    }).join("") + "</tbody></table></div>";
+  }
   function blocInviter() {
     var iv = D.invitations || [], ins = iv.filter(function (x) { return x.statut === "inscrit"; }).length;
     var att = iv.filter(function (x) { return x.statut === "invite"; }).length;
@@ -192,10 +200,10 @@
       '<div class="pf-bar"><input type="search" id="pf-q" placeholder="Chercher un élève…" value="' + esc(q) + '"><button class="btn btn-ghost" id="pf-csv" type="button">📊 Exporter (Excel)</button><button class="btn btn-ghost" id="pf-pdf" type="button">📄 Rapport d\'insertion (PDF)' + (p.pack === "essai" ? " ✨" : "") + '</button></div>' +
       '<p class="pf-cl-info" id="pf-pdf-info" hidden>✨ Le rapport d\'insertion en PDF (taux d\'insertion, candidatures, entretiens, détail par élève) est inclus dans le Pack Classe et le Pack École : idéal pour votre direction et vos indicateurs Qualiopi. <a href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '">En savoir plus</a></p>' +
       (n ? '<div class="pf-w"><table><thead><tr><th data-t="prenom">Élève</th><th data-t="statut">Situation</th><th data-t="cand" class="n">Candidatures</th><th class="n">Réponses</th><th class="n">Entretiens</th><th data-t="maj">Dernière activité</th></tr></thead><tbody>' +
-        lm.map(function (x) { var s = x.stats || {}, st = statut(x); return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>"; }).join("") +
+        lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + (cs.length ? '<br><button type="button" class="pf-vc" data-vc="' + i + '">📋 Voir ses ' + cs.length + " candidature" + (cs.length > 1 ? "s" : "") + "</button>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + (cs.length ? '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + candsHtml(cs) + "</td></tr>" : ""); }).join("") +
         "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus : seuls les élèves invités par mail peuvent rejoindre la classe.</div>') +
       '<h2>🤝 Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
-      '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Seuls le prénom et les compteurs des élèves sont visibles ici, jamais leurs messages ni leurs coordonnées. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
+      '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Vous voyez le prénom, les compteurs et la liste des candidatures de chaque élève (entreprise, date, où ça en est), jamais le contenu de leurs messages ni leurs coordonnées. La liste se met à jour quand l\'élève ouvre l\'appli. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
     if (garde != null) { var ta = document.getElementById("pf-liste"); if (ta) { ta.value = garde; apercu(); ta.focus(); } }
   }
   function apercu() {
@@ -219,6 +227,8 @@
     var r = new FileReader(); r.onload = function () { var ta = document.getElementById("pf-liste"); ta.value = (ta.value ? ta.value + "\n" : "") + r.result; apercu(); }; r.readAsText(f);
   });
   box.addEventListener("click", function (e) {
+    var vc = e.target.closest("[data-vc]");
+    if (vc) { var r = document.getElementById("pf-cd-" + vc.dataset.vc); if (r) { r.hidden = !r.hidden; vc.textContent = vc.textContent.replace(/^📋 (Voir|Cacher)/, r.hidden ? "📋 Voir" : "📋 Cacher"); } return; }
     var th = e.target.closest("th[data-t]"); if (th) { tri = th.dataset.t; rendu(); return; }
     if (e.target.closest("#pf-pdf")) {
       if (!D.promo.actif || D.promo.pack === "essai") { var pi = document.getElementById("pf-pdf-info"); if (pi) pi.hidden = !pi.hidden; return; }
