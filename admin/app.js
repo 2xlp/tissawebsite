@@ -620,7 +620,49 @@ VIEWS.prospects = function () {
   ${rows.length ? rows.map((p) => { const s = prState(p); return `<tr class="click" data-prospect="${p.id}"><td><b>${esc(p.entreprise)}</b><br><small>${esc(p.adresse || "")}</small></td><td>${esc(p.activite || "")}</td><td><small>${esc(p.email || "pas de mail")}<br>${esc(p.tel || "")}</small></td><td><span class="chip ${s[1]}">${s[0]}</span>${p.nb_contacts ? `<br><small>${p.nb_contacts} mail(s)</small>` : ""}</td><td class="num">${p.prochaine_action ? sDate(p.prochaine_action) : p.statut === "a_contacter" ? "Maintenant" : ""}</td></tr>`; }).join("") : `<tr><td colspan="5"><div class="empty"><h3>Aucun prospect</h3>Ajoute un commerce avec « + Prospect ».</div></td></tr>`}
   </tbody></table></div>`;
 };
-VIEWS.ecoles = function () { S.proScope = "ecoles"; const html = VIEWS.prospects(); return html; };
+async function loadEcoles() {
+  S.ecoLoading = true;
+  try { const { data, error } = await sb.rpc("admin_ecoles_synthese"); if (error) throw error; S.eco = data; S.eco._t = Date.now(); S.ecoErr = null; }
+  catch (e) { S.ecoErr = e.message || "Erreur"; }
+  S.ecoLoading = false; if (S.view === "ecoles") render();
+}
+document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-ecomode]"); if (!b) return; S.ecoMode = b.dataset.ecomode; S._lastView = null; render(); });
+VIEWS.ecoles = function () {
+  S.proScope = "ecoles";
+  const seg = `<div class="seg mode"><button type="button" data-ecomode="synthese" aria-pressed="${S.ecoMode !== "detail"}">Synthèse</button><button type="button" data-ecomode="detail" aria-pressed="${S.ecoMode === "detail"}">Toutes les écoles</button></div>`;
+  if (S.ecoMode === "detail") return VIEWS.prospects().replace('<div class="actions">', '<div class="actions">' + seg);
+  if ((!S.eco || Date.now() - S.eco._t > 60000) && !S.ecoLoading && !S.ecoErr) loadEcoles();
+  const E = S.eco || { file: {}, espaces: [] }, P = D.prospects.filter(isEcole);
+  const now = Date.now(), J = 86400000;
+  const esp = (E.espaces || []).map((e) => { const fin = e.fin ? Date.parse(e.fin) : 0, j = fin ? Math.ceil((fin - now) / J) : null;
+    const k = e.pack === "attente" ? ["En attente SIRET", "warn"] : !fin || fin < now ? ["Terminé", "bad"] : e.pack === "essai" ? ["Essai · J-" + j, j <= 7 ? "warn" : "info"] : [e.pack === "ecole" ? "Pack École" : e.pack === "classe" ? "Pack Classe" : "Pack " + e.pack, "ok"];
+    return Object.assign({}, e, { j, k, payant: ["classe", "ecole", "reseau"].includes(e.pack) && fin > now }); });
+  const essais = esp.filter((e) => e.pack === "essai" && e.j > 0), clients = esp.filter((e) => e.payant);
+  const PRIX = { classe: 99, ecole: 299, reseau: 990 }, ca = clients.reduce((s, e) => s + (PRIX[e.pack] || 0), 0);
+  const dom = (m) => (m || "").split("@")[1] || "~";
+  const inter = P.filter((p) => p.statut === "interesse"), nbInter = inter.length + esp.filter((e) => !inter.some((p) => dom(p.email) === dom(e.email))).length, contactes = (E.file.envoyes || 0) || P.filter((p) => p.statut !== "a_contacter").length;
+  const pct = (a, b) => (b ? Math.round((a * 100) / b) : 0);
+  const todo = [];
+  esp.filter((e) => e.pack === "attente").forEach((e) => todo.push({ c: "warn", t: `Valider l'essai de ${e.ecole}`, s: `${e.email} · a donné son SIRET ou attend` , h: e.prof_code }));
+  essais.filter((e) => e.j <= 7).forEach((e) => todo.push({ c: "warn", t: `${e.ecole} : essai fini dans ${e.j} j`, s: `${e.eleves} élève(s) · proposer le pack`, h: e.prof_code }));
+  inter.filter((p) => !esp.some((e) => dom(e.email) === dom(p.email))).forEach((p) => todo.push({ c: "info", t: `${p.entreprise} intéressé`, s: "pas encore d'espace école · rappeler", pid: p.id }));
+  essais.filter((e) => !e.eleves && e.j > 7).forEach((e) => todo.push({ c: "", t: `${e.ecole} : 0 élève inscrit`, s: "l'aider à inviter sa classe", h: e.prof_code }));
+  const fn = [["Contactées", contactes], ["Intéressées", nbInter], ["Espace école", esp.length], ["Clients", clients.length]];
+  const max = Math.max(1, ...fn.map((x) => x[1]));
+  return `<div class="head"><div><h1>TissAlternance · écoles</h1><p>${S.ecoLoading && !S.eco ? "Chargement…" : `Envoi auto : ${(E.file.semaine || 0)} école(s) contactée(s) cette semaine · ${(E.file.attente || 0).toLocaleString("fr-FR")} en file d'attente.`}</p></div><div class="actions">${seg}</div></div>
+  ${S.ecoErr ? `<p class="chip bad">${esc(S.ecoErr)}</p>` : ""}
+  <div class="kpis">
+    <div class="kpi"><span>Écoles contactées</span><b class="num">${contactes}</b><span>mails automatiques</span></div>
+    <div class="kpi"><span>Intéressées</span><b class="num">${nbInter}</b><span>${pct(nbInter, contactes)} % des contactées</span></div>
+    <div class="kpi"><span>Essais en cours</span><b class="num">${essais.length}</b><span>${esp.filter((e) => e.pack === "attente").length} en attente SIRET</span></div>
+    <div class="kpi"><span>Clients payants</span><b class="num">${clients.length}</b><span>${ca.toLocaleString("fr-FR")} € / an</span></div>
+  </div>
+  <div class="grid2 even">
+    <div class="card"><h2>À faire</h2>${todo.length ? `<ul class="list">${todo.slice(0, 6).map((t) => `<li class="item ${t.c}${t.pid ? " click" : ""}"${t.pid ? ` data-prospect="${t.pid}"` : ""}><div><b>${esc(t.t)}</b><small>${esc(t.s)}</small></div>${t.h ? `<a class="btn sm" href="/alternance/prof.html#${esc(t.h)}" target="_blank" rel="noopener">Ouvrir</a>` : ""}</li>`).join("")}</ul>` : `<div class="empty"><h3>Rien d'urgent 👌</h3>Les mails partent tout seuls.</div>`}</div>
+    <div class="card"><h2>Tunnel</h2><div class="funnel">${fn.map((x) => `<div class="fn"><span>${x[0]}</span><div class="fbar"><i style="width:${Math.max(3, Math.round((x[1] * 100) / max))}%"></i></div><b class="num">${x[1]}</b></div>`).join("")}</div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Espaces école</h2>${esp.length ? `<ul class="list">${esp.map((e) => `<li class="item ${e.k[1]}"><div><b>${esc(e.ecole || e.email)}</b><small>${esc(e.contact || "")} · ${e.classes} classe${e.classes > 1 ? "s" : ""} · ${e.eleves} élève${e.eleves > 1 ? "s" : ""}</small></div><span class="chip ${e.k[1]}">${esc(e.k[0])}</span><a class="btn sm ghost" href="/alternance/prof.html#${esc(e.prof_code)}" target="_blank" rel="noopener">Voir</a></li>`).join("")}</ul>` : `<div class="empty"><h3>Aucun espace école</h3>Ils apparaissent ici dès qu'une école crée son essai.</div>`}</div>`;
+};
 VIEWS.clients = function () {
   const q = (S.qCli || "").toLowerCase();
   const rows = D.clients.filter((c) => !q || ((c.entreprise || "") + " " + (c.nom || "") + " " + (c.email || "")).toLowerCase().includes(q)).sort((a, b) => (a.entreprise || a.nom || "").localeCompare(b.entreprise || b.nom || ""));
