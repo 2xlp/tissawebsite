@@ -38,6 +38,12 @@
   .pf-fi.warn{border-color:#f3c98b;background:#fff8ec}
   .pf-cons{background:#eef7ff;border:1px solid #cfe3f7;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13.5px}.pf-cons ul{margin:6px 0 0;padding-left:18px}.pf-cons li{margin:3px 0}
   .pf-fiche h4{margin:12px 0 6px;font-size:14px}
+  .pf-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+  .pf-tabs button{font:inherit;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;font-weight:700;font-size:14.5px}
+  .pf-tabs button small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .pf-tabs button[aria-selected="true"]{border-color:#0E9476;background:#eefaf5;box-shadow:inset 0 0 0 1px #0E9476}
+  @media(max-width:560px){.pf-tabs{grid-template-columns:1fr}}
+  #pf-noms{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;resize:vertical}
   .pf-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
   @media(max-width:640px){.pf-k{grid-template-columns:repeat(2,1fr)}}
   .pf-k div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;box-shadow:var(--shadow)}
