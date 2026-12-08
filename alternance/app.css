@@ -2753,3 +2753,8 @@ html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
   .tw-sobre #badge-cartes{background:var(--accent)}
 }
 .tw-sobre .tabs .t-cartes{background:transparent}
+
+/* accès direct à l'espace école pour un prof connecté */
+.pill-eco{background:var(--accent,#0E9476);color:#fff;text-decoration:none;font-weight:700}
+.pill-eco[hidden]{display:none}
+@media (max-width:420px){.pill-eco{font-size:12px;padding-inline:10px}}

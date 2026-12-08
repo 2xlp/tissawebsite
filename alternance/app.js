@@ -1792,7 +1792,25 @@
     $("#cp-t").textContent = on ? "Ton compte" : cpMode === "login" ? "Content de te revoir" : "Crée ton compte, c'est gratuit";
     $("#cp-sub").hidden = on;
     if (on) { $("#cp-email").textContent = S.compte.email; $("#cp-av").textContent = S.compte.email.charAt(0).toUpperCase(); }
-    majParr();
+    majParr(); ecoEspaces();
+  }
+  /* ---------- prof connecté avec l'adresse de son espace école : accès direct ---------- */
+  function ecoEspaces() {
+    var b = $("#eco-btn"); if (!b) return;
+    if (!S.compte) { b.hidden = true; return; }
+    if (ecoEspaces.pour === S.compte.email) return; ecoEspaces.pour = S.compte.email;
+    fetch(API.replace("tw-alternance", "tw-alt-classes") + "?action=mes_espaces", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cjeton: S.compte.cj }) })
+      .then(function (r) { return r.ok ? r.json() : { espaces: [] }; })
+      .then(function (d) {
+        var l = (d && d.espaces) || []; if (!l.length) { b.hidden = true; return; }
+        var e = l[0]; b.href = "prof.html#" + encodeURIComponent(e.prof_code); b.hidden = false;
+        try { localStorage.setItem("tw-ecole-espace", e.prof_code); } catch (x) {}
+        if (!sessionStorage.getItem("tw-eco-vu")) {
+          try { sessionStorage.setItem("tw-eco-vu", "1"); } catch (x) {}
+          CNT("alt_eco_login");
+          toast("🎓 Espace école " + (e.ecole || "") + " trouvé : bouton « Espace école » en haut");
+        }
+      }).catch(function () {});
   }
   /* ---------- parrainage ---------- */
   function majParr() {
