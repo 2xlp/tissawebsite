@@ -793,7 +793,34 @@ document.addEventListener("input", (e) => {
   const d = { entreprise: $("pEnt").value, activite: $("pAct").value, tel: $("pTel").value, email: $("pMail").value, adresse: $("pAdr").value, angle: $("pAng").value, notes: $("pNotes").value };
   try { localStorage.setItem(PDK(id), JSON.stringify(d)); } catch (err) {}
 });
+/* fiche d'une école TissAlternance (pas de maquette de site ici) */
+function sheetEcole(id) {
+  openSheet("École · TissAlternance", () => {
+    const p = byId("prospects", id); if (!p) return "<p>Introuvable.</p>";
+    const s = prState(p), dom = (m) => (m || "").split("@")[1] || "~";
+    const e = ((S.eco && S.eco.espaces) || []).find((x) => dom(x.email) === dom(p.email));
+    const fin = e && e.fin ? Date.parse(e.fin) : 0, j = fin ? Math.ceil((fin - Date.now()) / 86400000) : null;
+    const espace = e ? `<div class="item ${e.pack === "essai" ? "info" : e.pack === "attente" ? "warn" : "ok"}"><div><b>Espace école créé</b><small>${e.classes} classe${e.classes > 1 ? "s" : ""} · ${e.eleves} élève${e.eleves > 1 ? "s" : ""} · ${e.pack === "essai" ? "essai, encore " + j + " j" : e.pack === "attente" ? "en attente du SIRET" : "Pack " + esc(e.pack) + (fin ? " jusqu'au " + sDate(new Date(fin).toISOString().slice(0, 10)) : "")}</small></div><a class="btn sm" href="/alternance/prof.html#${esc(e.prof_code)}" target="_blank" rel="noopener">Ouvrir son espace</a></div>`
+      : `<div class="item"><div><b>Pas encore d'espace école</b><small>Envoie-lui le lien pour créer son essai gratuit en 1 minute.</small></div><a class="btn sm" href="https://tissaweb.fr/alternance/ecoles.html#essai" target="_blank" rel="noopener">Lien essai</a></div>`;
+    const sujet = "TissAlternance pour vos élèves – " + p.entreprise;
+    const corps = `Bonjour,\n\nJe me permets de revenir vers vous au sujet de TissAlternance, l'appli qui aide vos élèves à trouver leur alternance (CV, entreprises qui recrutent autour d'eux, candidatures envoyées depuis leur propre adresse) avec un tableau de bord pour suivre toute la classe.\n\nVous pouvez tester gratuitement pendant 30 jours, sans engagement : https://tissaweb.fr/alternance/ecoles.html#essai\n\nSeriez-vous disponible pour une courte visio de 15 minutes cette semaine ?\n\nBien à vous,\nHugo Thirion – TissAlternance`;
+    return `<div class="row"><span class="chip ${s[1]}">${s[0]}</span><span class="note">${p.nb_contacts || 0} mail(s) envoyé(s)${p.dernier_contact ? " · dernier le " + sDate(p.dernier_contact) : ""}</span></div>
+    <div class="actions">${["contacte", "interesse", "client", "pas_interesse"].filter((k) => k !== p.statut).map((k) => `<button class="btn${k === "client" ? " primary" : ""}" type="button" data-prstat="${k}" data-id="${p.id}">${PSTAT[k][0]}</button>`).join("")}</div>
+    ${espace}
+    <div class="card"><h2>${esc(p.entreprise)}</h2><p class="note">${esc(p.adresse || "")}</p>
+      <div class="actions">${p.email ? `<a class="btn" href="mailto:${esc(p.email)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps.replace(/\\n/g, "\n"))}">✉️ Relancer par mail</a>` : ""}${p.tel ? `<a class="btn" href="tel:${esc(p.tel.replace(/\s/g, ""))}">📞 Appeler ${esc(p.tel)}</a>` : ""}</div>
+      <div class="fgrid" style="margin-top:12px">
+      <label class="f full">École<input id="pEnt" value="${esc(p.entreprise)}"></label>
+      <label class="f">Email<input id="pMail" type="email" value="${esc(p.email)}"></label>
+      <label class="f">Téléphone<input id="pTel" value="${esc(p.tel)}"></label>
+      <label class="f full">Notes <span class="h">appel, nom du contact, prochaine étape</span><textarea id="pNotes">${esc(p.notes)}</textarea></label>
+      <input id="pAct" type="hidden" value="${esc(p.activite)}"><input id="pAdr" type="hidden" value="${esc(p.adresse)}"><input id="pAng" type="hidden" value="${esc(p.angle)}"></div>
+      <div class="actions" style="margin-top:12px"><button class="btn" type="button" data-prsave="${p.id}">Enregistrer</button><button class="btn ghost danger" type="button" data-prdel="${p.id}">Supprimer</button></div></div>
+    ${prospectHistory(p)}`;
+  });
+}
 function sheetProspect(id) {
+  if (id) { const pp = byId("prospects", id); if (pp && isEcole(pp)) return sheetEcole(id); }
   if (S.pModeleFor !== id) { S.pModele = "auto"; S.pModeleFor = id; }
   const blank = { id: null, entreprise: "", activite: "", adresse: "", email: "", tel: "", angle: "", notes: "", statut: "a_contacter" };
   openSheet(() => (id ? "Prospect" : "Nouveau prospect"), () => {
