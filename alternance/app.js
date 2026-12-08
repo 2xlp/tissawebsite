@@ -314,7 +314,7 @@
     b.addEventListener("click", function () {
       R.ecole = b.dataset.nomk === "ecole";
       $$("[data-nomk]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-      $("#nom-q").placeholder = R.ecole ? "🔎 Nom de l'école, « CFA »… (vide = toutes près de toi)" : "🔎 Chercher une entreprise par son nom";
+      $("#nom-q").placeholder = R.ecole ? "🔎 Nom de l'école, « CFA »… (vide = toutes près de toi)" : "🔎 Nom ou activité (ex. studio de musique 21)";
       if (R.ecole) { modeNom($("#nom-q").value.trim() || " "); R.data = null; search(1); }
       else if (R.nom) { if ($("#nom-q").value.trim().length >= 2) { modeNom($("#nom-q").value.trim()); R.data = null; search(1); } else { modeNom(""); R.data = null; search(1); } }
     });
@@ -327,7 +327,7 @@
     try { $("#nom-q").blur(); } catch (x) {}
     modeNom(v); R.data = null; search(1);
   });
-  $("#nom-back").addEventListener("click", function () { $("#nom-q").value = ""; R.ecole = false; $$("[data-nomk]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.nomk === "ent")); }); $("#nom-q").placeholder = "🔎 Chercher une entreprise par son nom"; modeNom(""); R.data = null; search(1); });
+  $("#nom-back").addEventListener("click", function () { $("#nom-q").value = ""; R.ecole = false; $$("[data-nomk]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.nomk === "ent")); }); $("#nom-q").placeholder = "🔎 Nom ou activité (ex. studio de musique 21)"; modeNom(""); R.data = null; search(1); });
 
   /* --- après quelques recherches sans compte : proposer le compte gratuit (sans bloquer) --- */
   function pousseCompte() {
@@ -360,7 +360,7 @@
     if (page === 1) { R.items = []; scan(true, p.ville); $("#r-resume").textContent = "Recherche en cours…"; }
     $("#r-more").disabled = true;
     try {
-      var d = R.nom ? await apiNom({ nom: R.nom.trim(), ville: p.ville || "", page: page, partout: S.zone === "france" })
+      var d = R.nom ? await apiNom({ nom: R.nom.trim(), ville: p.ville || "", page: page, partout: S.zone === "france", zone: S.zone })
         : S.zone === "france" ? await apiNom({ secteur: p.secteur, q: p.secteur === "autre" ? p.q : "", ville: p.ville || "", page: page })
         : await api("search", { source: source(), secteur: p.secteur, ville: p.ville, q: p.secteur === "autre" ? p.q : "", zone: S.zone, page: page });
       R.data = d; R.page = d.page;
@@ -371,7 +371,7 @@
       var nOff = d.results.filter(function (x) { return x.type === "offre"; }).length;
       $("#r-resume").innerHTML = d.ecole ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> école" + (d.total > 1 ? "s" : "") + " et organisme" + (d.total > 1 ? "s" : "") + " de formation" + (d.nom ? " pour « " + esc(d.nom) + " »" : "") + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + ", les plus proches d'abord." :
         d.france ? (d.total >= 10000 ? "Plus de <b>10 000</b>" : "<b>" + d.total.toLocaleString("fr-FR") + "</b>") + " entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + " dans toute la France." :
-        d.parnom ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> résultat" + (d.total > 1 ? "s" : "") + " pour « " + esc(d.nom) + " »" + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + "." :
+        d.parnom ? (d.total >= 10000 ? "Plus de <b>10 000</b>" : "<b>" + d.total.toLocaleString("fr-FR") + "</b>") + (d.activite ? " entreprise" + (d.total > 1 ? "s" : "") + " pour l'activité « " : " résultat" + (d.total > 1 ? "s" : "") + " pour « ") + esc(d.nom) + " »" + (d.lieu ? " autour de " + esc(d.lieu) + " (25 km)" : d.dep ? " dans le département " + esc(d.depNom ? d.depNom + " (" + d.dep + ")" : d.dep) : " dans toute la France") + (d.activite ? ", les plus proches d'abord." : ".") :
         d.source === "lba" ? "<b>" + d.total + "</b> entreprise" + (d.total > 1 ? "s" : "") + " qui recrute" + (d.total > 1 ? "nt" : "") + " en alternance" + (nOff ? " (dont <b>" + nOff + "</b> offre" + (nOff > 1 ? "s" : "") + " publiée" + (nOff > 1 ? "s" : "") + ")" : "") + (S.zone === "dep" ? " autour de " : " près de ") + esc(d.commune.nom) + ", les offres d'abord." : "<b>" + d.total.toLocaleString("fr-FR") + "</b> entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + (S.zone === "dep" ? " dans le département " + esc(d.commune.dep) : " à " + esc(d.commune.nom)) + ", classées de la plus proche à la plus loin.";
       $("#r-more").hidden = d.page >= d.pages;
       if (page === 1) {
@@ -453,7 +453,7 @@
     if (modeR() === "swipe") { renderSwipe(items.filter(function (x) { var k = keyOf(x); return !S.likes[k] && !S.suivi[k]; })); return; }
     list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
       (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
-      (R.nom ? '<div class="empty"><b>Aucune entreprise trouvée</b>Vérifie l\'orthographe ou tape seulement une partie du nom.</div>' :
+      (R.nom ? '<div class="empty"><b>Aucune entreprise trouvée' + (R.data && R.data.dep ? " dans le département " + esc(R.data.depNom || R.data.dep) : "") + "</b>" + (R.data && R.data.dep ? "Essaie « Partout en France », un département voisin (ex. « " + esc(R.nom.replace(/\s+\S+$/, "")) + " 71 »), ou un autre mot." : "Vérifie l\'orthographe, tape seulement une partie du nom, ou décris l\'activité (ex. « studio de musique »).") + "</div>" :
       '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » ou « Partout en France » pour élargir." : S.zone === "dep" ? "Essaie « Partout en France » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>"));
   }
   $("#f-postule").setAttribute("aria-pressed", String(!!S.cachePost));
