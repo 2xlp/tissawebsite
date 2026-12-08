@@ -273,6 +273,13 @@
   });
 
   /* ---------- recherche ---------- */
+  /* secteur choisi dans les filtres de recherche (par défaut : celui du profil) */
+  (function () {
+    var rs = $("#r-sec"); if (!rs) return;
+    [].forEach.call(F.secteur.options, function (o) { if (o.value && o.value !== "autre") rs.appendChild(new Option(o.textContent, o.value)); });
+    rs.value = S.rsec || "";
+    rs.addEventListener("change", function () { S.rsec = rs.value || ""; save(); R.data = null; CNT("alt_rsec"); search(1); });
+  })();
   $$("[data-zone]").forEach(function (b) {
     b.setAttribute("aria-pressed", String(b.dataset.zone === S.zone));
     b.addEventListener("click", function () { S.zone = b.dataset.zone; save(); R.data = null; $$("[data-zone]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); search(1); });
@@ -307,6 +314,7 @@
     var z = $("[data-zone]"); if (z) z.parentNode.hidden = !!(R.nom && R.ecole);
     $("#tip-src").hidden = !!R.nom;
     $(".r-mode").hidden = !!(R.nom && R.ecole);
+    var rsw = $("#r-sec-w"); if (rsw) rsw.hidden = !!R.nom;
     $$(".filters .chips").forEach(function (c) { c.hidden = !!(R.nom && R.ecole); });
   }
   R.ecole = false;
@@ -353,6 +361,7 @@
   async function search(page) {
     var p = S.profil || S.quick; if (!p && !R.nom) { tab("profil"); return; }
     p = p || {};
+    if (S.rsec && !R.nom) p = Object.assign({}, p, { secteur: S.rsec }); // secteur choisi dans les filtres (sinon celui du profil)
     CNT("alt_rech");
     R.loading = true;
     await getInfo();
@@ -361,7 +370,7 @@
     $("#r-more").disabled = true;
     try {
       var d = R.nom ? await apiNom({ nom: R.nom.trim(), ville: p.ville || "", page: page, partout: S.zone === "france", zone: S.zone })
-        : S.zone === "france" ? await apiNom({ secteur: p.secteur, q: p.secteur === "autre" ? p.q : "", ville: p.ville || "", page: page })
+        : S.zone === "france" || S.zone === "region" ? await apiNom({ secteur: p.secteur, q: p.secteur === "autre" ? p.q : "", ville: p.ville || "", page: page, zone: S.zone })
         : await api("search", { source: source(), secteur: p.secteur, ville: p.ville, q: p.secteur === "autre" ? p.q : "", zone: S.zone, page: page });
       R.data = d; R.page = d.page;
       var seen = {}; R.items.forEach(function (x) { seen[keyOf(x)] = 1; });
@@ -370,8 +379,8 @@
       if (page === 1 && !R.nom && d.commune && d.commune.dep) chargeOffresTissa(d.commune.dep);
       var nOff = d.results.filter(function (x) { return x.type === "offre"; }).length;
       $("#r-resume").innerHTML = d.ecole ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> école" + (d.total > 1 ? "s" : "") + " et organisme" + (d.total > 1 ? "s" : "") + " de formation" + (d.nom ? " pour « " + esc(d.nom) + " »" : "") + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + ", les plus proches d'abord." :
-        d.france ? (d.total >= 10000 ? "Plus de <b>10 000</b>" : "<b>" + d.total.toLocaleString("fr-FR") + "</b>") + " entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + " dans toute la France." :
-        d.parnom ? (d.total >= 10000 ? "Plus de <b>10 000</b>" : "<b>" + d.total.toLocaleString("fr-FR") + "</b>") + (d.activite ? " entreprise" + (d.total > 1 ? "s" : "") + " pour l'activité « " : " résultat" + (d.total > 1 ? "s" : "") + " pour « ") + esc(d.nom) + " »" + (d.lieu ? " autour de " + esc(d.lieu) + " (25 km)" : d.dep ? " dans le département " + esc(d.depNom ? d.depNom + " (" + d.dep + ")" : d.dep) : " dans toute la France") + (d.activite ? ", les plus proches d'abord." : ".") :
+        d.france ? (d.total >= 10000 ? "Plus de <b>10 000</b>" : "<b>" + d.total.toLocaleString("fr-FR") + "</b>") + " entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + (d.region ? " dans la région " + esc(d.regionNom || d.region) + ", les plus proches d'abord." : " dans toute la France.") :
+        d.parnom ? (d.total >= 10000 ? "Plus de <b>10 000</b>" : "<b>" + d.total.toLocaleString("fr-FR") + "</b>") + (d.activite ? " entreprise" + (d.total > 1 ? "s" : "") + " pour l'activité « " : " résultat" + (d.total > 1 ? "s" : "") + " pour « ") + esc(d.nom) + " »" + (d.lieu ? " autour de " + esc(d.lieu) + " (25 km)" : d.region ? " dans la région " + esc(d.regionNom || d.region) : d.dep ? " dans le département " + esc(d.depNom ? d.depNom + " (" + d.dep + ")" : d.dep) : " dans toute la France") + (d.activite ? ", les plus proches d'abord." : ".") :
         d.source === "lba" ? "<b>" + d.total + "</b> entreprise" + (d.total > 1 ? "s" : "") + " qui recrute" + (d.total > 1 ? "nt" : "") + " en alternance" + (nOff ? " (dont <b>" + nOff + "</b> offre" + (nOff > 1 ? "s" : "") + " publiée" + (nOff > 1 ? "s" : "") + ")" : "") + (S.zone === "dep" ? " autour de " : " près de ") + esc(d.commune.nom) + ", les offres d'abord." : "<b>" + d.total.toLocaleString("fr-FR") + "</b> entreprise" + (d.total > 1 ? "s" : "") + " en " + esc(low1(d.secteur)) + (S.zone === "dep" ? " dans le département " + esc(d.commune.dep) : " à " + esc(d.commune.nom)) + ", classées de la plus proche à la plus loin.";
       $("#r-more").hidden = d.page >= d.pages;
       if (page === 1) {
@@ -454,7 +463,7 @@
     list.innerHTML = items.length ? items.map(function (x, i) { return cardHtml(x).replace('<article class="card', '<article style="--n:' + Math.min(i, 10) + '" class="card'); }).join("") :
       (R.data && R.data.source === "lba" && S.source === "offre" ? '<div class="empty"><b>Aucune offre publiée en ce moment ici</b>Regarde « Prennent souvent des alternants » : ces entreprises acceptent les candidatures spontanées.' + (S.zone === "ville" ? " Ou essaie « Mon département »." : "") + "</div>" :
       (R.nom ? '<div class="empty"><b>Aucune entreprise trouvée' + (R.data && R.data.dep ? " dans le département " + esc(R.data.depNom || R.data.dep) : "") + "</b>" + (R.data && R.data.dep ? "Essaie « Partout en France », un département voisin (ex. « " + esc(R.nom.replace(/\s+\S+$/, "")) + " 71 »), ou un autre mot." : "Vérifie l\'orthographe, tape seulement une partie du nom, ou décris l\'activité (ex. « studio de musique »).") + "</div>" :
-      '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » ou « Partout en France » pour élargir." : S.zone === "dep" ? "Essaie « Partout en France » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>"));
+      '<div class="empty"><b>Aucune entreprise ici</b>' + (S.zone === "ville" ? "Essaie « Mon département » ou « Partout en France » pour élargir." : S.zone === "dep" ? "Essaie « Ma région » ou « Partout en France » pour élargir." : S.zone === "region" ? "Essaie « Partout en France » pour élargir." : "Essaie un autre secteur ou un mot-clé.") + "</div>"));
   }
   $("#f-postule").setAttribute("aria-pressed", String(!!S.cachePost));
   $("#f-postule").addEventListener("click", function () { S.cachePost = !S.cachePost; save(); this.setAttribute("aria-pressed", String(S.cachePost)); renderList(); });
