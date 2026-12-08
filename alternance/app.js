@@ -4140,7 +4140,16 @@
     return Object.keys(S.suivi || {}).map(function (k) { var s = S.suivi[k], e = s.e || {}; return { n: e.nom || "", v: e.ville || "", a: e.activite || "", d: s.date || "", s: s.statut || "envoye", m: s.via === "visite" ? "visite" : s.doc === "appel" ? "appel" : "mail", r: s.relance || "" }; })
       .sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 300);
   }
-  function promoSync() { if (!S.promo) return; clearTimeout(promoSync.t); promoSync.t = setTimeout(function () { api4("promo_sync", Object.assign({ membre: S.promo.membre, stats: mesStats() }, S.promo.ferme ? { cands: mesCands() } : {})).catch(function (e) { if (e.status === 404) { S.promo = null; store(); majPromo(); } }); }, 8000); }
+  /* classe d'école : l'avancée de l'élève pour que l'école puisse l'aider (jamais le contenu des messages) */
+  function mesFiche() {
+    var p = S.profil || {}, ids = Object.keys(S.suivi || {}), sem = Date.now() - 7 * 86400000, der = "";
+    ids.forEach(function (k) { var d = S.suivi[k].date || ""; if (d > der) der = d; });
+    return { ville: p.ville || "", contrat: p.contrat || "", rythme: p.rythme || "", duree: p.duree || "", cv: !!S.cvMode, compte: !!S.compte,
+      gardees: Object.keys(S.likes || {}).length, obj: S.objectif || 5,
+      semaine: ids.filter(function (k) { var d = S.suivi[k].date; return d && Date.parse(d) >= sem; }).length,
+      arel: ids.filter(function (k) { return aRelancer(S.suivi[k]); }).length, der: der };
+  }
+  function promoSync() { if (!S.promo) return; clearTimeout(promoSync.t); promoSync.t = setTimeout(function () { api4("promo_sync", Object.assign({ membre: S.promo.membre, stats: mesStats() }, S.promo.ferme ? { cands: mesCands(), fiche: mesFiche() } : {})).catch(function (e) { if (e.status === 404) { S.promo = null; store(); majPromo(); } }); }, 8000); }
   function majPromo() { $("#s-promo-t").textContent = S.promo ? "Ma promo : " + S.promo.nom : "Ma promo"; $("#s-promo-s").textContent = S.promo ? (S.promo.ferme ? "Classe de ton école · classement et pistes" : "Code " + S.promo.code + " · voir le classement et les pistes") : "Cherchez ensemble avec ta classe et partagez vos pistes"; }
   var PISTES = [];
   var INVP = null;
@@ -4178,7 +4187,7 @@
     }
     if (!S.promo) {
       b.innerHTML = '<p class="obj-t">Toute ta classe sur TissAlternance : vous voyez qui a trouvé, combien chacun a envoyé, et vous vous partagez les entreprises qui recrutent. Seuls ton prénom et tes compteurs sont partagés.</p>' +
-        (INVP ? '<p class="tip">🏫 <b>Ton école t\'invite dans sa classe.</b> Rejoins-la : l\'offre Pro t\'est offerte. Ton école verra la liste de tes candidatures (entreprise, date, où ça en est), jamais le contenu de tes messages.</p>' : "") +
+        (INVP ? '<p class="tip">🏫 <b>Ton école t\'invite dans sa classe.</b> Rejoins-la : l\'offre Pro t\'est offerte. Ton école suivra ton avancée pour t\'aider (candidatures, relances, CV, objectif), jamais le contenu de tes messages.</p>' : "") +
         '<form class="pr-f" data-pr="rejoindre"><h4>Rejoindre ma promo</h4><input name="code" placeholder="Code (ex. K7P2QX)" maxlength="8" required autocomplete="off" style="text-transform:uppercase" value="' + esc(INVP ? INVP.code : "") + '"><input name="prenom" placeholder="Ton prénom" value="' + esc(pr) + '" required maxlength="30"><button class="btn btn-accent">Rejoindre</button></form>' +
         '<form class="pr-f" data-pr="creer"><h4>Créer la promo de ma classe</h4><input name="nom" placeholder="Nom (ex. BTS MCO 2026 Pigier Dijon)" required maxlength="60"><input name="ecole" placeholder="École (facultatif)" maxlength="80"><input name="prenom" placeholder="Ton prénom" value="' + esc(pr) + '" required maxlength="30"><button class="btn btn-ghost">Créer et avoir un code</button></form>';
       return;
@@ -4189,7 +4198,7 @@
       var m = d.membres.slice().sort(function (a, c) { return (c.stats.ok - a.stats.ok) || (c.stats.cand - a.stats.cand); });
       var trouve = m.filter(function (x) { return x.stats.ok; }).length;
       PISTES = d.pistes || [];
-      b.innerHTML = (d.promo && d.promo.ferme ? '<p class="tip">🔒 Classe de ton école : seuls les élèves invités par l\'école peuvent la rejoindre. Ton école voit la liste de tes candidatures (entreprise, date, où ça en est), pas le contenu de tes messages.</p>' : '<div class="pr-code"><small>Code de la promo</small><b>' + esc(S.promo.code) + '</b><button type="button" class="btn btn-accent" data-prshare style="margin-top:8px">Inviter ma classe</button></div>') +
+      b.innerHTML = (d.promo && d.promo.ferme ? '<p class="tip">🔒 Classe de ton école : seuls les élèves invités par l\'école peuvent la rejoindre. Ton école suit ton avancée pour t\'aider (candidatures, relances, CV, objectif), jamais le contenu de tes messages.</p>' : '<div class="pr-code"><small>Code de la promo</small><b>' + esc(S.promo.code) + '</b><button type="button" class="btn btn-accent" data-prshare style="margin-top:8px">Inviter ma classe</button></div>') +
         (d.promo && d.promo.pack ? '<p class="tip">🏫 Ton école offre l\'<b>offre Pro</b> à toute la promo' + (d.promo.pack_fin ? " jusqu'au " + esc(new Date(d.promo.pack_fin).toLocaleDateString("fr-FR")) : "") + ".</p>" : "") +
         '<p class="obj-t"><b>' + m.length + "</b> dans la promo · <b>" + trouve + "</b> " + (trouve > 1 ? "ont" : "a") + " trouvé · <b>" + m.reduce(function (t, x) { return t + (x.stats.cand || 0); }, 0) + "</b> candidatures en tout</p>" +
         '<p class="chk-g">Classement</p>' + m.map(function (x, i) {

@@ -153,6 +153,44 @@
       return "<tr><td><b>" + esc(c.n) + "</b>" + (c.v || c.a ? "<br><small>" + esc([c.a, c.v].filter(Boolean).join(" · ")) + "</small>" : "") + "</td><td>" + esc(dateFr(c.d)) + (c.r ? "<br><small>relancée le " + esc(dateFr(c.r)) + "</small>" : "") + "</td><td>" + esc({ mail: "✉️ Mail", appel: "📞 Appel", visite: "🚶 Visite" }[c.m] || "") + '</td><td><span class="st ' + t[1] + '">' + esc(t[0]) + "</span></td></tr>";
     }).join("") + "</tbody></table></div>";
   }
+  /* ---------- fiche élève : tout ce qui aide l'école à l'accompagner (jamais le contenu des messages) ---------- */
+  var CTR = { alternance: "Alternance", stage: "Stage", cdd: "CDD", cdi: "CDI" };
+  function alertes(x) {
+    var f = x.fiche || {}, a = [];
+    if (f.arel) a.push("🔁 " + f.arel + " à relancer");
+    if (x.fiche && !f.cv) a.push("📄 Pas de CV");
+    return a.length ? '<br><small class="pf-al">' + a.join(" · ") + "</small>" : "";
+  }
+  function ficheHtml(x) {
+    var s = x.stats || {}, f = x.fiche || {}, cs = x.cands || [];
+    var parSt = {}; cs.forEach(function (c) { parSt[c.s] = (parSt[c.s] || 0) + 1; });
+    var taux = s.cand ? Math.round((s.rep || 0) / s.cand * 100) : 0;
+    var ob = f.obj || 5, sem = f.semaine || 0;
+    var it = function (ic, lab, val, cls) { return '<div class="pf-fi' + (cls ? " " + cls : "") + '"><span>' + ic + "</span><div><small>" + lab + "</small><b>" + val + "</b></div></div>"; };
+    var conseils = [];
+    if (x.fiche && !f.cv) conseils.push("Son CV n'est pas encore fait : proposez-lui de le créer dans l'appli (onglet CV), ça prend 5 minutes.");
+    if (!s.cand) conseils.push("Aucune candidature : aidez-le à choisir ses 5 premières entreprises, l'appli écrit les lettres.");
+    if (f.arel) conseils.push(f.arel + " candidature" + (f.arel > 1 ? "s attendent" : " attend") + " une relance : rappelez-lui de relancer (l'appli prépare le message).");
+    if (s.cand >= 10 && !s.rep) conseils.push("Beaucoup d'envois sans réponse : regardez ensemble son CV et ses cibles (taille d'entreprise, secteur).");
+    if (s.ent && !s.ok) conseils.push("Il a des entretiens : proposez une simulation, et la préparation aux entretiens de l'appli.");
+    if (x.fiche && sem < ob && s.cand) conseils.push("Cette semaine : " + sem + " / " + ob + " candidatures de son objectif.");
+    return '<div class="pf-fiche">' +
+      '<div class="pf-fh"><div><b>' + esc(x.nom || x.prenom) + "</b>" + (s.metier ? " · " + esc(s.metier) : "") + "<br><small>" + esc([f.ville, CTR[f.contrat] || "", f.rythme, f.duree].filter(Boolean).join(" · ") || "Profil pas encore rempli") + (x.inscrit_le ? " · inscrit le " + esc(dateFr(x.inscrit_le)) : "") + "</small></div>" +
+        (x.email ? '<a class="btn btn-ghost" href="mailto:' + esc(x.email) + "?subject=" + encodeURIComponent("Ta recherche d'alternance") + '">✉️ Lui écrire</a>' : "") + "</div>" +
+      (x.fiche ? '<div class="pf-fg">' +
+        it("📄", "CV", f.cv ? "✅ Prêt" : "❌ Pas encore", f.cv ? "" : "warn") +
+        it("🎯", "Objectif de la semaine", sem + " / " + ob, sem >= ob ? "" : "warn") +
+        it("🔁", "À relancer", f.arel || 0, f.arel ? "warn" : "") +
+        it("💬", "Taux de réponse", taux + " %") +
+        it("❤️", "Entreprises gardées", f.gardees || 0) +
+        it("🔐", "Compte", f.compte ? "✅ Créé" : "Sur son téléphone seulement") +
+        it("📅", "Dernier envoi", f.der ? dateFr(f.der) : "—") +
+        it("📊", "Candidatures", (s.cand || 0) + " · " + (parSt.entretien || 0) + " entretien" + ((parSt.entretien || 0) > 1 ? "s" : "") + " · " + (parSt.refus || 0) + " refus") +
+      "</div>" : '<p class="sub">Sa fiche détaillée apparaîtra à sa prochaine ouverture de l\'appli.</p>') +
+      (conseils.length ? '<div class="pf-cons"><b>💡 Comment l\'aider</b><ul>' + conseils.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></div>" : "") +
+      (cs.length ? "<h4>Ses candidatures</h4>" + candsHtml(cs) : "") +
+    "</div>";
+  }
   function blocRecrute() {
     var l = [];
     (D.membres || []).forEach(function (m) { recrute(m).forEach(function (c) { l.push({ e: c, p: m.prenom }); }); });
@@ -249,12 +287,12 @@
       (n ? '<div class="pf-f" role="group" aria-label="Filtrer">' + [["tous", "Tous"], ["aider", "⚠️ À aider"], ["act", "📨 Cherchent"], ["ent", "🎤 En entretien"], ["ok", "✅ Ont trouvé"]].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (filtre === f[0]) + '">' + f[1] + " <small>" + nb(f[0]) + "</small></button>"; }).join("") + "</div>" : "") +
       '<p class="pf-cl-info" id="pf-pdf-info" hidden>✨ Le rapport d\'insertion en PDF (taux d\'insertion, candidatures, entretiens, détail par élève) est inclus dans le Pack Classe et le Pack École : idéal pour votre direction et vos indicateurs Qualiopi. <a href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '">En savoir plus</a></p>' +
       (n ? '<div class="pf-w"><table><thead><tr><th data-t="prenom">Élève</th><th data-t="statut">Situation</th><th data-t="cand" class="n">Candidatures</th><th class="n">Réponses</th><th class="n">Entretiens</th><th data-t="maj">Dernière activité</th></tr></thead><tbody>' +
-        lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + (cs.length ? '<br><button type="button" class="pf-vc" data-vc="' + i + '">📋 Voir ' + (cs.length > 1 ? "ses " + cs.length + " candidatures" : "sa candidature") + "</button>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + (cs.length ? '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + candsHtml(cs) + "</td></tr>" : ""); }).join("") +
+        lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return '<tr class="pf-row" data-vc="' + i + '"><td><b>' + esc(x.nom || x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '<br><button type="button" class="pf-vc" data-vc="' + i + '">👁 Voir sa fiche</button></td><td><span class="st ' + st[1] + '">' + st[2] + '</span>' + alertes(x) + '</td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + ficheHtml(x) + "</td></tr>"; }).join("") +
         "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus : seuls les élèves invités par mail peuvent rejoindre la classe.</div>') +
       (n && !lm.length ? '<div class="empty">Aucun élève dans ce filtre.</div>' : "") +
       blocRecrute() + blocEntreprises(m) +
       '<h2>🤝 Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
-      '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Vous voyez le prénom, les compteurs et la liste des candidatures de chaque élève (entreprise, date, où ça en est), jamais le contenu de leurs messages ni leurs coordonnées. La liste se met à jour quand l\'élève ouvre l\'appli. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
+      '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Vous voyez la fiche de chaque élève (candidatures, relances, CV prêt ou non, objectif, entreprises gardées), jamais le contenu de ses messages ni de son CV. La liste se met à jour quand l\'élève ouvre l\'appli. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
     if (garde != null) { var ta = document.getElementById("pf-liste"); if (ta) { ta.value = garde; apercu(); ta.focus(); } }
   }
   function apercu() {
@@ -279,7 +317,7 @@
   });
   box.addEventListener("click", function (e) {
     var vc = e.target.closest("[data-vc]");
-    if (vc) { var r = document.getElementById("pf-cd-" + vc.dataset.vc); if (r) { r.hidden = !r.hidden; vc.textContent = vc.textContent.replace(/^📋 (Voir|Cacher)/, r.hidden ? "📋 Voir" : "📋 Cacher"); } return; }
+    if (vc && !e.target.closest("a")) { var r = document.getElementById("pf-cd-" + vc.dataset.vc); if (r) { r.hidden = !r.hidden; var bt = document.querySelector('button[data-vc="' + vc.dataset.vc + '"]'); if (bt) bt.textContent = r.hidden ? "👁 Voir sa fiche" : "🔼 Fermer la fiche"; } return; }
     var th = e.target.closest("th[data-t]"); if (th) { tri = th.dataset.t; rendu(); return; }
     var fb = e.target.closest("[data-f]"); if (fb) { filtre = fb.dataset.f; rendu(); return; }
     var mb = e.target.closest("[data-msg]");
@@ -290,7 +328,7 @@
       return;
     }
     if (e.target.closest("#pf-csv")) {
-      var l = [["Élève", "Métier visé", "Situation", "Candidatures", "Réponses", "Entretiens", "Recruté par", "Dernière activité"]].concat(D.membres.map(function (x) { var s = x.stats || {}; return [x.prenom, s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0, recrute(x).map(function (c) { return c.n + (c.v ? " (" + c.v + ")" : ""); }).join(", "), dateFr(x.maj)]; }));
+      var l = [["Élève", "Nom", "Mail", "Métier visé", "Situation", "Candidatures", "Réponses", "Entretiens", "À relancer", "CV prêt", "Objectif semaine", "Recruté par", "Dernière activité"]].concat(D.membres.map(function (x) { var s = x.stats || {}; var f = x.fiche || {}; return [x.prenom, x.nom || "", x.email || "", s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0, f.arel || 0, x.fiche ? (f.cv ? "oui" : "non") : "", x.fiche ? (f.semaine || 0) + " / " + (f.obj || 5) : "", recrute(x).map(function (c) { return c.n + (c.v ? " (" + c.v + ")" : ""); }).join(", "), dateFr(x.maj)]; }));
       var csv = "﻿" + l.map(function (r) { return r.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";"); }).join("\r\n");
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "suivi-" + D.promo.nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".csv"; document.body.appendChild(a); a.click(); a.remove();
       return;
