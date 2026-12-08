@@ -2158,7 +2158,7 @@
     } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + "</div>"; }
   }
   function mailProf(code, lien, nom) {
-    return "Bonjour,\n\nVotre accès TissAlternance pour « " + nom + " » est prêt.\n\n1. Code à donner à vos élèves : " + code + "\nDans l'appli (https://tissaweb.fr/alternance/) : onglet Suivi → « Ma promo » → Rejoindre. L'offre Pro est activée automatiquement pour eux.\n\n2. Votre tableau de bord (lien personnel, à ne pas partager) :\n" + lien + "\nVous y voyez qui a trouvé, qui est en entretien et qui a besoin d'un coup de pouce, avec un export Excel.\n\nLa présentation en vidéo : https://tissaweb.fr/alternance/presentation.html\n\nBonne journée,";
+    return "Bonjour,\n\nVotre accès TissAlternance pour « " + nom + " » est prêt.\n\nVotre espace école (lien personnel, à ne pas partager) :\n" + lien + "\n\n1. Invitez vos élèves : collez leurs adresses mail dans l'espace école. Chacun reçoit un lien d'invitation personnel, et l'offre Pro est activée pour lui. La classe est réservée à vos élèves : personne ne peut la rejoindre sans invitation.\n\n2. Suivez la classe : vous y voyez qui a trouvé, qui est en entretien et qui a besoin d'un coup de pouce, avec un export Excel.\n\nLa présentation en vidéo : https://tissaweb.fr/alternance/presentation.html\n\nBonne journée,";
   }
   $("#adm-eco").addEventListener("click", async function (e) {
     var b = e.target.closest("[data-eco-go],[data-eco-no],[data-eco-pk],[data-eco-copy]"); if (!b) return;
@@ -4153,7 +4153,7 @@
       var m = d.membres.slice().sort(function (a, c) { return (c.stats.ok - a.stats.ok) || (c.stats.cand - a.stats.cand); });
       var trouve = m.filter(function (x) { return x.stats.ok; }).length;
       PISTES = d.pistes || [];
-      b.innerHTML = '<div class="pr-code"><small>Code de la promo</small><b>' + esc(S.promo.code) + '</b><button type="button" class="btn btn-accent" data-prshare style="margin-top:8px">Inviter ma classe</button></div>' +
+      b.innerHTML = (d.promo && d.promo.ferme ? '<p class="tip">🔒 Classe de ton école : seuls les élèves invités par l\'école peuvent la rejoindre.</p>' : '<div class="pr-code"><small>Code de la promo</small><b>' + esc(S.promo.code) + '</b><button type="button" class="btn btn-accent" data-prshare style="margin-top:8px">Inviter ma classe</button></div>') +
         (d.promo && d.promo.pack ? '<p class="tip">🏫 Ton école offre l\'<b>offre Pro</b> à toute la promo' + (d.promo.pack_fin ? " jusqu'au " + esc(new Date(d.promo.pack_fin).toLocaleDateString("fr-FR")) : "") + ".</p>" : "") +
         '<p class="obj-t"><b>' + m.length + "</b> dans la promo · <b>" + trouve + "</b> " + (trouve > 1 ? "ont" : "a") + " trouvé · <b>" + m.reduce(function (t, x) { return t + (x.stats.cand || 0); }, 0) + "</b> candidatures en tout</p>" +
         '<p class="chk-g">Classement</p>' + m.map(function (x, i) {
