@@ -1781,7 +1781,12 @@
     if (d.maj && serveur > (S.maj || 0)) S.maj = serveur;
     if (!d.pass && S.pass && (S.pass.invite || S.pass.admin)) { delete S.pass; majPass(); }
     store(); appliquePass(d.pass); majCompte();
-    if (typeof INVP !== "undefined" && INVP && !S.promo) setTimeout(function () { fermeCompte(); renderPromo(); ouvre("promo"); toast("C'est bon, tu peux rejoindre ta classe 🎓"); }, 300);
+    if (typeof autoClasse === "function" && !S.promo) setTimeout(function () {
+      autoClasse(true).then(function (ok) {
+        if (ok || typeof INVP === "undefined" || !INVP || S.promo) return;
+        fermeCompte(); renderPromo(); ouvre("promo"); toast("C'est bon, tu peux rejoindre ta classe 🎓");
+      });
+    }, 300);
     if (nouveau || !d.data || (S.maj || 0) > serveur + 1000) pousse();
     return false;
   }
@@ -1798,7 +1803,7 @@
     $("#acc-btn").hidden = false; $("#acc-btn").textContent = on ? "Mon compte" : "Se connecter";
     $("#adm-btn").hidden = !(on && S.pass && S.pass.admin);
     $("#cp-out").hidden = on; $("#cp-on").hidden = !on; $("#cp-reset").hidden = true;
-    $("#cp-x").hidden = !on && !S.sansCompte; $(".cp-skip").hidden = on || !!S.sansCompte || !!(typeof INVP !== "undefined" && INVP && INVP.inv && !S.promo);
+    $("#cp-x").hidden = !on && !S.sansCompte; $(".cp-skip").hidden = on || !!S.sansCompte || !!(typeof INVP !== "undefined" && INVP && (INVP.inv || INVP.ecole) && !S.promo);
     $("#cp-t").textContent = on ? "Ton compte" : cpMode === "login" ? "Content de te revoir" : "Crée ton compte, c'est gratuit";
     $("#cp-sub").hidden = on;
     if (on) { $("#cp-email").textContent = S.compte.email; $("#cp-av").textContent = S.compte.email.charAt(0).toUpperCase(); }
@@ -2089,7 +2094,7 @@
   var API4 = API.replace("tw-alternance", "tw-alt-plus");
   function api4(action, body) {
     return fetch(API4 + "?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || "Erreur " + r.status); e.status = r.status; throw e; } return d; }); });
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || "Erreur " + r.status); e.status = r.status; e.data = d; throw e; } return d; }); });
   }
   function devId() { if (!S.dev) { var a = new Uint8Array(16); crypto.getRandomValues(a); S.dev = Array.from(a, function (b) { return (b % 36).toString(36); }).join("") + Date.now().toString(36); store(); } return S.dev; }
   function xKm(a, b, c, d) { var r = Math.PI / 180, x = Math.pow(Math.sin((c - a) * r / 2), 2) + Math.cos(a * r) * Math.cos(c * r) * Math.pow(Math.sin((d - b) * r / 2), 2); return 12742 * Math.asin(Math.sqrt(x)); }
@@ -4168,9 +4173,9 @@
       try { var sv = JSON.parse(sessionStorage.getItem("tw-inv") || "null"); if (sv && sv.code && !S.promo) { INVP = sv; setTimeout(function () { renderPromo(); ouvre("promo"); }, 900); } } catch (x) {}
       return;
     }
-    q.delete("promo"); q.delete("inv"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    q.delete("promo"); q.delete("inv"); q.delete("classe"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
     if (S.promo && S.promo.code === c) return;
-    INVP = { code: c, inv: /^[A-Za-z0-9]{16,40}$/.test(inv) ? inv : "" };
+    INVP = { code: c, inv: /^[A-Za-z0-9]{16,40}$/.test(inv) ? inv : "", ecole: q.get("classe") === "1" };
     try { sessionStorage.setItem("tw-inv", JSON.stringify(INVP)); } catch (x) {}
     setTimeout(function () {
       if (S.promo) toast("Tu es déjà dans la promo « " + S.promo.nom + " » : quitte-la d'abord pour rejoindre celle de ton école");
@@ -4179,9 +4184,16 @@
   })();
   async function renderPromo() {
     var b = $("#promo-b"), pr = (S.profil && S.profil.prenom) || "";
-    if (!S.promo && INVP && INVP.inv && !S.compte) {
+    if (!S.promo && VERIF) {
+      b.innerHTML = '<p class="tip">🏫 <b>' + (VERIF.classe ? esc(VERIF.classe) + " t'attend dans sa classe." : "Ta classe t'attend.") + "</b> L'offre Pro t'est offerte.</p>" +
+        '<form class="pr-co" id="pr-vf"><h4>📧 Vérifie ton adresse</h4><p class="obj-t">On t\'a envoyé un code à 6 chiffres sur <b>' + esc(VERIF.email) + '</b> (regarde aussi les spams). C\'est pour être sûr que c\'est bien toi.</p>' +
+        '<input name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required style="font-size:22px;letter-spacing:6px;text-align:center">' +
+        '<button class="btn btn-accent">Valider</button><button type="button" class="linklike" data-vfre>Renvoyer le code</button></form>';
+      return;
+    }
+    if (!S.promo && INVP && (INVP.inv || INVP.ecole) && !S.compte) {
       b.innerHTML = '<p class="tip">🏫 <b>Ton école t\'invite dans sa classe.</b> L\'offre Pro t\'est offerte.</p>' +
-        '<div class="pr-co"><h4>🔐 Connecte-toi d\'abord</h4><p class="obj-t">Pour rejoindre la classe de ton école, il faut un compte TissAlternance (gratuit, 30 secondes, ou avec Google). Comme ça tu retrouves tes candidatures sur ton téléphone et ton ordi, et tu ne perds rien.</p>' +
+        '<div class="pr-co"><h4>🔐 Connecte-toi d\'abord</h4><p class="obj-t">Pour rejoindre la classe de ton école, il faut un compte TissAlternance (gratuit, 30 secondes, ou avec Google). Comme ça tu retrouves tes candidatures sur ton téléphone et ton ordi, et tu ne perds rien.' + (INVP.ecole && !INVP.inv ? ' <b>Utilise l\'adresse mail que tu as donnée à ton école</b> : c\'est elle qui t\'ouvre la classe.' : "") + '</p>' +
         '<button type="button" class="btn btn-accent" data-prco>Me connecter ou créer mon compte</button></div>';
       return;
     }
@@ -4228,6 +4240,32 @@
     }
     majEleveEcole(); majPromo(); if (f && !majFerme.fait) { majFerme.fait = 1; promoSync(); }
   }
+  /* l'école a mis l'adresse de l'élève dans sa liste : il entre tout seul dans la classe dès qu'il est connecté */
+  function autoClasse(force) {
+    if (CURSUS || !S.compte || S.promo) return Promise.resolve(false);
+    try { if (!force && sessionStorage.getItem("tw-auto-cl")) return Promise.resolve(false); sessionStorage.setItem("tw-auto-cl", "1"); } catch (x) {}
+    var body = { cjeton: S.compte.cj, prenom: (S.profil && S.profil.prenom) || "", stats: mesStats() };
+    return api4("promo_auto", body).then(function (d) { return entreClasse(d); })
+      .catch(function (e) { if (e.status === 428 && e.data && e.data.verif) { demandeCode("promo_auto", body, e.data); return true; } return false; });
+  }
+  /* l'élève vient d'entrer dans une classe d'école */
+  function entreClasse(d) {
+    if (!d || !d.code || S.promo) return false;
+    S.promo = { code: d.code, membre: d.membre, nom: d.nom, ferme: !!d.ferme }; INVP = null; VERIF = null; try { sessionStorage.removeItem("tw-inv"); } catch (x) {}
+    save(); majPromo(); majEleveEcole(); renderTissa(); promoSync();
+    try { fermeCompte(); } catch (x) {}
+    toast("🏫 Bienvenue dans la classe « " + d.nom + " » : l'offre Pro t'est offerte !");
+    setTimeout(function () { renderPromo(); ouvre("promo"); }, 800);
+    return true;
+  }
+  /* adresse à prouver : code à 6 chiffres reçu par mail (sinon un ami pourrait utiliser l'adresse d'un élève) */
+  var VERIF = null;
+  function demandeCode(action, body, d) {
+    VERIF = { action: action, body: body, email: d.verif, classe: d.classe || "" };
+    try { fermeCompte(); } catch (x) {}
+    renderPromo(); ouvre("promo");
+  }
+  setTimeout(function () { autoClasse(false); }, 3000);
   /* bandeau « ma classe » (élève d'une classe d'école) */
   function majClasse() {
     var on = eleveEcole(), b = $("#classe-band"), hb = $("#cl-btn");
@@ -4245,14 +4283,25 @@
     e.preventDefault(); var f = e.target, t = f.dataset.pr, btn = f.querySelector("button"); btn.disabled = true;
     try {
       var cv = f.code && f.code.value.trim().toUpperCase(), inv = INVP && INVP.code === cv ? INVP.inv : "";
-      if (t === "rejoindre" && inv && !S.compte) { btn.disabled = false; renderPromo(); ferme("promo"); ouvreCompte(); return; }
+      if (t === "rejoindre" && (inv || (INVP && INVP.ecole)) && !S.compte) { btn.disabled = false; renderPromo(); ferme("promo"); ouvreCompte(); return; }
       var d = await api4(t === "creer" ? "promo_creer" : "promo_rejoindre", { code: f.code && f.code.value, nom: f.nom && f.nom.value, ecole: f.ecole && f.ecole.value, prenom: f.prenom.value, stats: mesStats(), inv: inv, cjeton: S.compte && S.compte.cj });
       INVP = null; try { sessionStorage.removeItem("tw-inv"); } catch (x) {}
-      S.promo = { code: d.code, membre: d.membre, nom: d.nom }; save(); majPromo(); renderTissa(); renderPromo();
+      S.promo = { code: d.code, membre: d.membre, nom: d.nom, ferme: !!d.ferme }; save(); majEleveEcole(); majPromo(); renderTissa(); renderPromo();
       toast(t === "creer" ? "Promo créée ! Partage le code à ta classe" : "Bienvenue dans " + d.nom + " 🎓");
-    } catch (er) { toast(er.message); btn.disabled = false; }
+    } catch (er) {
+      if (er.status === 428 && er.data && er.data.verif) { demandeCode("promo_rejoindre", { code: f.code && f.code.value, prenom: f.prenom.value, stats: mesStats(), inv: "", cjeton: S.compte && S.compte.cj }, er.data); return; }
+      toast(er.message); btn.disabled = false;
+    }
   });
+  $("#promo-b").addEventListener("submit", function (e) {
+    if (e.target.id !== "pr-vf") return;
+    e.preventDefault(); e.stopImmediatePropagation(); var bt = e.target.querySelector("button"); bt.disabled = true;
+    api4(VERIF.action, Object.assign({}, VERIF.body, { vcode: e.target.c.value.trim() }))
+      .then(function (d) { if (!entreClasse(d)) { VERIF = null; toast("Code bon ✓ mais aucune classe ne t'attend avec cette adresse"); renderPromo(); } })
+      .catch(function (er) { toast(er.message); bt.disabled = false; });
+  }, true);
   $("#promo-b").addEventListener("click", function (e) {
+    if (e.target.closest("[data-vfre]")) { var x = VERIF; api4(x.action, x.body).then(entreClasse).catch(function (er) { toast(er.status === 428 ? "Nouveau code envoyé ✓" : er.message); }); return; }
     if (e.target.closest("[data-prco]")) { CNT("alt_inv_co"); S.sansCompte = false; store(); ferme("promo"); ouvreCompte(); return; }
     if (e.target.closest("[data-prshare]")) {
       var t = "Rejoins notre promo « " + S.promo.nom + " » sur TissAlternance pour chercher nos alternances ensemble ! Code : " + S.promo.code;

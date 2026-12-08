@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var BASE = "https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-plus?action=";
-  var code = (location.hash || "").slice(1).split("?")[0], box = document.getElementById("pf"), D = null, tri = "statut", q = "", filtre = "tous", modeInv = "lien", APERCU = [], qrP = null;
+  var code = (location.hash || "").slice(1).split("?")[0], box = document.getElementById("pf"), D = null, tri = "statut", q = "", filtre = "tous", modeInv = "mail", envMail = true, APERCU = [], qrP = null;
   var bienvenue = false;
   try { bienvenue = sessionStorage.getItem("tw-ecole-new") === code; sessionStorage.removeItem("tw-ecole-new"); } catch (e) {}
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -27,7 +27,7 @@
     if (j >= 14) return [3, "st-al", "💤 Inactif depuis " + j + " j"];
     return [2, "st-act", "📨 Cherche activement"];
   }
-  var lienClasse = function () { return "https://tissaweb.fr/alternance/?promo=" + D.promo.code + "#suivi"; };
+  var lienClasse = function () { return "https://tissaweb.fr/alternance/?promo=" + D.promo.code + "&classe=1#suivi"; };
   function qrLib() {
     if (window.qrcode) return Promise.resolve(window.qrcode);
     return qrP || (qrP = new Promise(function (ok, ko) { var sc = document.createElement("script"); sc.src = "vendor/qrcode.js"; sc.onload = function () { ok(window.qrcode); }; sc.onerror = function () { qrP = null; ko(new Error("QR code indisponible")); }; document.head.appendChild(sc); }));
@@ -222,17 +222,21 @@
     var iv = D.invitations || [], ins = iv.filter(function (x) { return x.statut === "inscrit"; }).length;
     var att = iv.filter(function (x) { return x.statut === "invite" && x.email; }).length;
     var aDonner = iv.filter(function (x) { return x.statut !== "inscrit" && x.jeton; });
-    var onglets = '<div class="pf-tabs" role="tablist"><button type="button" role="tab" data-minv="lien" aria-selected="' + (modeInv === "lien") + '">🔗 Sans adresse mail <small>lien ou QR code à donner</small></button><button type="button" role="tab" data-minv="mail" aria-selected="' + (modeInv === "mail") + '">✉️ Par mail <small>chaque élève reçoit son invitation</small></button></div>';
+    var onglets = '<div class="pf-tabs" role="tablist"><button type="button" role="tab" data-minv="mail" aria-selected="' + (modeInv === "mail") + '">✉️ Avec leurs adresses mail <small>ils sont ajoutés dès qu\'ils se connectent</small></button><button type="button" role="tab" data-minv="lien" aria-selected="' + (modeInv === "lien") + '">🔗 Sans adresse mail <small>un lien perso ou un QR code par élève</small></button></div>';
     var parLien = '<p class="sub"><b>Le plus simple :</b> tapez ou collez juste les noms de vos élèves, <b>un par ligne</b> (pas besoin de leur adresse mail). Chacun reçoit un <b>lien perso et un QR code</b> : imprimez la feuille et distribuez-la en classe, ou envoyez le lien par Teams, Pronote ou WhatsApp.</p>' +
       '<textarea id="pf-noms" rows="6" placeholder="Léa Martin&#10;DUPONT Hugo&#10;Sarah Benali"></textarea>' +
       '<div class="pf-bar"><button class="btn btn-accent" type="button" data-codes>🔗 Créer les liens</button><span class="sub" id="pf-nn" style="margin:0"></span></div>';
-    var parMail = '<p class="sub">Collez la liste de vos élèves (depuis Excel, Pronote, un mail…) : <b>une ligne par élève</b> avec son adresse mail, et son prénom si vous l\'avez. Chacun reçoit une invitation à son nom, et l\'offre Pro est activée dès qu\'il rejoint la classe.</p>' +
+    var parMail = '<div class="pf-box"><b>✅ Activation automatique</b><span>Collez les adresses mail de vos élèves (depuis Excel, Pronote, un mail…), <b>une ligne par élève</b>, avec son prénom si vous l\'avez. Dès qu\'un élève se connecte à TissAlternance avec son adresse, <b>il entre tout seul dans la classe</b> et l\'offre Pro s\'active. Pas besoin qu\'il clique sur quoi que ce soit.</span></div>' +
         '<textarea id="pf-liste" rows="6" placeholder="Léa Martin ; lea.martin@exemple.fr&#10;DUPONT Hugo	hugo.dupont@exemple.fr&#10;sarah.ben@exemple.fr"></textarea>' +
         '<div class="pf-bar"><label class="btn btn-ghost pf-file">📄 Importer un fichier (.csv, .txt)<input type="file" id="pf-file" accept=".csv,.txt,text/csv,text/plain" hidden></label><span class="sub" id="pf-n" style="margin:0"></span></div>' +
+        '<label class="pf-ok"><input type="checkbox" id="pf-envmail"' + (envMail ? " checked" : "") + '><span>Leur envoyer aussi un <b>mail d\'invitation</b> (avec leur lien perso). Décochez si les adresses ne sont pas encore créées ou si vous préférez les prévenir vous-même.</span></label>' +
         '<div id="pf-apercu"></div>';
+    var lienCl = '<div class="pf-box pf-box-l"><b>🎓 Lien de la classe</b><span>Un seul lien (ou QR code) à afficher au tableau ou à envoyer à toute la classe. <b>Seuls les élèves de votre liste</b>' + (D.promo.domaine ? " et les adresses <b>@" + esc(D.promo.domaine) + "</b>" : "") + ' peuvent entrer avec : ils se connectent avec leur adresse, et ceux qui ne sont pas dans la liste sont refusés. Impossible d\'y inviter des amis.</span>' +
+      '<div class="pf-bar"><input id="pf-lien" readonly value="' + esc(lienClasse()) + '"><button class="btn btn-ghost" type="button" data-copie>📋 Copier</button><button class="btn btn-ghost" type="button" data-qrvoir>🔳 QR code</button></div><div id="pf-qr" hidden></div>' +
+      '<form class="pf-dom" id="pf-dom"><span>Vos élèves ont une adresse de l\'école ? Acceptez-les toutes :</span><div class="pf-bar"><span class="pf-at">@</span><input name="d" placeholder="monecole.fr" value="' + esc(D.promo.domaine || "") + '" autocomplete="off"><button class="btn btn-ghost" type="submit">' + (D.promo.domaine ? "Modifier" : "Accepter ce domaine") + "</button>" + (D.promo.domaine ? '<button class="linklike" type="button" data-domx>Retirer</button>' : "") + "</div></form></div>";
     return '<section class="pf-sec" id="inviter"><h2>📩 Inviter mes élèves</h2>' +
-      (D.promo.actif ? onglets + (modeInv === "lien" ? parLien : parMail) : (D.promo.pack === "attente" ? '<p class="pf-warn">Les invitations s\'activent dès que votre essai est validé (juste au-dessus).</p>' : '<p class="pf-warn">Votre essai ou votre pack est terminé : les invitations sont en pause. Écrivez-nous à <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a> pour le prolonger.</p>')) +
-      '<p class="pf-warn">🔒 Classe réservée à vos élèves : seuls ceux qui ont un lien perso (par mail, QR code ou message) peuvent la rejoindre. Chaque lien ne marche qu\'une fois, pour un seul élève, qui crée son compte en rejoignant.</p>' +
+      (D.promo.actif ? lienCl + onglets + (modeInv === "lien" ? parLien : parMail) : (D.promo.pack === "attente" ? '<p class="pf-warn">Les invitations s\'activent dès que votre essai est validé (juste au-dessus).</p>' : '<p class="pf-warn">Votre essai ou votre pack est terminé : les invitations sont en pause. Écrivez-nous à <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a> pour le prolonger.</p>')) +
+      '<p class="pf-warn">🔒 Classe réservée à vos élèves : seuls les élèves de votre liste (par leur adresse mail, ou leur lien perso / QR code) peuvent la rejoindre. Chaque lien perso ne marche qu\'une fois, et chaque élève crée son compte en rejoignant.</p>' +
       (iv.length ? '<h3 class="pf-h3">Invitations · <b>' + ins + "</b> inscrit" + (ins > 1 ? "s" : "") + " sur " + iv.length + '</h3>' +
         '<div class="pf-bar">' + (aDonner.length ? '<button class="btn btn-accent" type="button" data-imprime>🖨️ Imprimer les QR codes (' + aDonner.length + ')</button>' : "") + (att ? '<button class="btn btn-ghost" type="button" data-relance>🔁 Relancer par mail ceux qui ne sont pas inscrits (' + att + ')</button>' : "") + '</div>' +
         '<div class="pf-w"><table class="pf-iv"><thead><tr><th>Élève</th><th>Invitation</th><th>Situation</th><th></th></tr></thead><tbody>' +
@@ -240,6 +244,7 @@
           var st = x.statut === "inscrit" ? '<span class="st st-ok">✅ Inscrit le ' + esc(dateFr(x.inscrit_le)) + "</span>"
             : x.statut === "stop" ? '<span class="st st-0">⛔ Ne souhaite plus de mails</span>'
             : x.statut === "erreur" ? '<span class="st st-0">❌ Adresse en erreur</span>'
+            : x.statut === "autorise" ? '<span class="st st-act">🔓 Autorisé · entre dès qu\'il se connecte</span>'
             : x.email ? '<span class="st st-act">✉️ Invité' + (x.dernier_envoi ? " le " + esc(dateFr(x.dernier_envoi)) : "") + (x.envois > 1 ? " · " + (x.envois - 1) + " rappel" + (x.envois > 2 ? "s" : "") : "") + "</span>"
             : '<span class="st st-act">🔗 Lien à lui donner</span>';
           return "<tr><td><b>" + esc(nomInv(x)) + "</b></td><td><small>" + (x.email ? esc(x.email) : "Lien perso / QR code") + "</small></td><td>" + st + '</td><td class="n">' + (x.jeton ? '<button class="linklike" type="button" data-lien="' + esc(x.jeton) + '">🔗 Copier son lien</button> · ' : "") + '<button class="linklike" type="button" data-retire="' + esc(x.id) + '" aria-label="Retirer">Retirer</button></td></tr>';
@@ -345,14 +350,20 @@
     APERCU = neufs;
     b.innerHTML = neufs.length ? '<div class="pf-ap">' + neufs.slice(0, 8).map(function (x) { return "<span><b>" + esc(x.prenom || "?") + "</b> " + esc(x.email) + "</span>"; }).join("") + (neufs.length > 8 ? "<span>… et " + (neufs.length - 8) + " autres</span>" : "") + "</div>" +
       '<label class="pf-ok"><input type="checkbox" id="pf-acc"><span>Ces élèves ont été informés que leur adresse est transmise à TissAlternance pour recevoir cette invitation (<a href="/confidentialite.html#ecoles-invitations" target="_blank" rel="noopener">confidentialité</a>).</span></label>' +
-      '<button class="btn btn-accent btn-wide" type="button" data-envoi>📩 Envoyer ' + neufs.length + " invitation" + (neufs.length > 1 ? "s" : "") + "</button>" : "";
+      '<button class="btn btn-accent btn-wide" type="button" data-envoi>' + (envMail ? "📩 Ajouter et inviter " : "✅ Ajouter ") + neufs.length + " élève" + (neufs.length > 1 ? "s" : "") + "</button>" : "";
   }
   box.addEventListener("input", function (e) {
     if (e.target.id === "pf-q") { q = e.target.value.trim().toLowerCase(); var pos = e.target.selectionStart; rendu(); var i = document.getElementById("pf-q"); i.focus(); i.setSelectionRange(pos, pos); return; }
     if (e.target.id === "pf-liste") apercu();
     if (e.target.id === "pf-noms") { var nn = document.getElementById("pf-nn"), k = lireNoms(e.target.value).length; if (nn) nn.textContent = k ? k + " élève" + (k > 1 ? "s" : "") : ""; }
   });
+  box.addEventListener("submit", function (e) {
+    if (e.target.id !== "pf-dom") return;
+    e.preventDefault(); var dv = e.target.d.value.trim(), bt = e.target.querySelector("button[type=submit]"); bt.disabled = true;
+    api("prof_domaine", { domaine: dv }).then(function (d) { toast(d.domaine ? "✅ Toutes les adresses @" + d.domaine + " sont acceptées" : "Domaine retiré"); charge(); }).catch(function (er) { toast(er.message); bt.disabled = false; });
+  });
   box.addEventListener("change", function (e) {
+    if (e.target.id === "pf-envmail") { envMail = e.target.checked; apercu(); return; }
     if (e.target.id !== "pf-file" || !e.target.files[0]) return;
     var f = e.target.files[0]; if (f.size > 2e6) { toast("Fichier trop lourd (2 Mo max)"); return; }
     var r = new FileReader(); r.onload = function () { var ta = document.getElementById("pf-liste"); ta.value = (ta.value ? ta.value + "\n" : "") + r.result; apercu(); }; r.readAsText(f);
@@ -362,6 +373,13 @@
     if (vc && !e.target.closest("a")) { var r = document.getElementById("pf-cd-" + vc.dataset.vc); if (r) { r.hidden = !r.hidden; var bt = document.querySelector('button[data-vc="' + vc.dataset.vc + '"]'); if (bt) bt.textContent = r.hidden ? "👁 Voir sa fiche" : "🔼 Fermer la fiche"; } return; }
     var th = e.target.closest("th[data-t]"); if (th) { tri = th.dataset.t; rendu(); return; }
     var fb = e.target.closest("[data-f]"); if (fb) { filtre = fb.dataset.f; rendu(); return; }
+    if (e.target.closest("[data-qrvoir]")) {
+      var qb = document.getElementById("pf-qr"); if (!qb) return;
+      if (!qb.hidden) { qb.hidden = true; return; }
+      qrLib().then(function (qr) { var q = qr(0, "M"); q.addData(lienClasse()); q.make(); qb.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }) + '<button class="btn btn-ghost" type="button" data-qrdl>⬇️ Télécharger le QR code</button>'; qb.hidden = false; }).catch(function (er) { toast(er.message); });
+      return;
+    }
+    if (e.target.closest("[data-domx]")) { api("prof_domaine", { domaine: "" }).then(function () { toast("Domaine retiré"); charge(); }).catch(function (er) { toast(er.message); }); return; }
     var mi = e.target.closest("[data-minv]"); if (mi) { modeInv = mi.dataset.minv; APERCU = []; rendu(); return; }
     if (e.target.closest("[data-imprime]")) { imprimeQr(); return; }
     var li = e.target.closest("[data-lien]");
@@ -400,8 +418,9 @@
     if (env) {
       if (!document.getElementById("pf-acc").checked) { toast("Cochez la case d'information des élèves"); return; }
       env.disabled = true; env.textContent = "Envoi en cours…";
-      api("prof_inviter", { eleves: APERCU }).then(function (d) {
-        toast("✅ " + d.envoyes + " invitation" + (d.envoyes > 1 ? "s" : "") + " envoyée" + (d.envoyes > 1 ? "s" : "") + (d.erreurs ? " · " + d.erreurs + " en erreur" : ""));
+      api("prof_inviter", { eleves: APERCU, sans_mail: !envMail }).then(function (d) {
+        var n = d.autorises != null ? d.autorises : d.envoyes;
+        toast("✅ " + n + " élève" + (n > 1 ? "s" : "") + " ajouté" + (n > 1 ? "s" : "") + (envMail ? " · " + d.envoyes + " mail" + (d.envoyes > 1 ? "s" : "") + " envoyé" + (d.envoyes > 1 ? "s" : "") : " · ils entrent dans la classe dès qu'ils se connectent") + (d.erreurs ? " · " + d.erreurs + " en erreur" : ""));
         document.getElementById("pf-liste").value = ""; APERCU = []; charge();
       }).catch(function (er) { toast(er.message); env.disabled = false; env.textContent = "📩 Réessayer"; });
       return;
