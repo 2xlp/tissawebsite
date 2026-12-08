@@ -17,9 +17,11 @@
     if (!t) { t = document.createElement("div"); t.id = "pf-toast"; t.className = "pf-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
     t.textContent = m; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("on"); }, 4200);
   }
+  /* entreprise(s) qui ont recruté l'élève (candidature passée à « acceptée ») */
+  function recrute(m) { return (m.cands || []).filter(function (c) { return c.s === "accepte"; }); }
   function statut(m) {
     var s = m.stats || {}, j = jours(m.maj);
-    if (s.ok) return [0, "st-ok", "✅ A trouvé"];
+    if (s.ok || recrute(m).length) { var r = recrute(m)[0]; return [0, "st-ok", "✅ A trouvé" + (r ? " chez " + r.n : "")]; }
     if (s.ent) return [1, "st-ent", "🎤 En entretien"];
     if (!s.cand) return [4, "st-0", "⚠️ Aucune candidature"];
     if (j >= 14) return [3, "st-al", "💤 Inactif depuis " + j + " j"];
@@ -151,6 +153,16 @@
       return "<tr><td><b>" + esc(c.n) + "</b>" + (c.v || c.a ? "<br><small>" + esc([c.a, c.v].filter(Boolean).join(" · ")) + "</small>" : "") + "</td><td>" + esc(dateFr(c.d)) + (c.r ? "<br><small>relancée le " + esc(dateFr(c.r)) + "</small>" : "") + "</td><td>" + esc({ mail: "✉️ Mail", appel: "📞 Appel", visite: "🚶 Visite" }[c.m] || "") + '</td><td><span class="st ' + t[1] + '">' + esc(t[0]) + "</span></td></tr>";
     }).join("") + "</tbody></table></div>";
   }
+  function blocRecrute() {
+    var l = [];
+    (D.membres || []).forEach(function (m) { recrute(m).forEach(function (c) { l.push({ e: c, p: m.prenom }); }); });
+    var sansNom = (D.membres || []).filter(function (m) { return (m.stats || {}).ok && !recrute(m).length; }).map(function (m) { return m.prenom; });
+    if (!l.length && !sansNom.length) return '<h2>🏆 Qui a recruté</h2><p class="sub">Dès qu\'un élève passe une candidature en « Acceptée » dans l\'appli, l\'entreprise qui l\'a recruté apparaît ici.</p>';
+    l.sort(function (a, b) { return (b.e.d || "") < (a.e.d || "") ? -1 : 1; });
+    return '<h2>🏆 Qui a recruté</h2><div class="pf-w"><table class="pf-ct"><thead><tr><th>Entreprise</th><th>Élève recruté</th><th>Candidature envoyée le</th></tr></thead><tbody>' +
+      l.map(function (x) { return "<tr><td><b>" + esc(x.e.n) + "</b>" + (x.e.a || x.e.v ? "<br><small>" + esc([x.e.a, x.e.v].filter(Boolean).join(" · ")) + "</small>" : "") + "</td><td>" + esc(x.p) + "</td><td>" + esc(dateFr(x.e.d)) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      (sansNom.length ? '<p class="sub">' + esc(sansNom.join(", ")) + " " + (sansNom.length > 1 ? "ont" : "a") + " trouvé, mais l\'entreprise n\'est pas encore renseignée dans l\'appli.</p>" : "");
+  }
   function blocInviter() {
     var iv = D.invitations || [], ins = iv.filter(function (x) { return x.statut === "inscrit"; }).length;
     var att = iv.filter(function (x) { return x.statut === "invite"; }).length;
@@ -202,6 +214,7 @@
       (n ? '<div class="pf-w"><table><thead><tr><th data-t="prenom">Élève</th><th data-t="statut">Situation</th><th data-t="cand" class="n">Candidatures</th><th class="n">Réponses</th><th class="n">Entretiens</th><th data-t="maj">Dernière activité</th></tr></thead><tbody>' +
         lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + (cs.length ? '<br><button type="button" class="pf-vc" data-vc="' + i + '">📋 Voir ses ' + cs.length + " candidature" + (cs.length > 1 ? "s" : "") + "</button>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + (cs.length ? '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + candsHtml(cs) + "</td></tr>" : ""); }).join("") +
         "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus : seuls les élèves invités par mail peuvent rejoindre la classe.</div>') +
+      blocRecrute() +
       '<h2>🤝 Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
       '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Vous voyez le prénom, les compteurs et la liste des candidatures de chaque élève (entreprise, date, où ça en est), jamais le contenu de leurs messages ni leurs coordonnées. La liste se met à jour quand l\'élève ouvre l\'appli. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
     if (garde != null) { var ta = document.getElementById("pf-liste"); if (ta) { ta.value = garde; apercu(); ta.focus(); } }
@@ -236,7 +249,7 @@
       return;
     }
     if (e.target.closest("#pf-csv")) {
-      var l = [["Élève", "Métier visé", "Situation", "Candidatures", "Réponses", "Entretiens", "Dernière activité"]].concat(D.membres.map(function (x) { var s = x.stats || {}; return [x.prenom, s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0, dateFr(x.maj)]; }));
+      var l = [["Élève", "Métier visé", "Situation", "Candidatures", "Réponses", "Entretiens", "Recruté par", "Dernière activité"]].concat(D.membres.map(function (x) { var s = x.stats || {}; return [x.prenom, s.metier || "", statut(x)[2].replace(/^\S+\s/, ""), s.cand || 0, s.rep || 0, s.ent || 0, recrute(x).map(function (c) { return c.n + (c.v ? " (" + c.v + ")" : ""); }).join(", "), dateFr(x.maj)]; }));
       var csv = "﻿" + l.map(function (r) { return r.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";"); }).join("\r\n");
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "suivi-" + D.promo.nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".csv"; document.body.appendChild(a); a.click(); a.remove();
       return;
