@@ -2425,6 +2425,7 @@
   document.addEventListener("click", function (e) { if (!e.target.closest("#tc-onp,#tc-onl")) onlFerme(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && !$("#cartes").hidden) onlMaj(); });
   function ouvreCartes(sansHisto, onglet) {
+    if (eleveEcole()) { if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search); return; }
     if (onglet) CARTE_T = onglet; else if (!sansHisto) CARTE_T = "boosters";
     renderCartes(); ouvre("cartes"); majSonBtn(); CNT("alt_cartes_ouv"); onlDemarre();
     if (!sansHisto && location.hash !== "#cartes") history.pushState({ pg: PAGE, cartes: 1 }, "", location.pathname + location.search + "#cartes");
@@ -2474,6 +2475,7 @@
     if (c.ent > z.ent) g += c.ent - z.ent; if (c.ok > z.ok) g += 3 * (c.ok - z.ok);
     if (S.compte && !z.compte) n += 2;
     z.cand = Math.max(z.cand, c.cand); z.rel = Math.max(z.rel, c.rel); z.ent = Math.max(z.ent, c.ent); z.ok = Math.max(z.ok, c.ok); z.compte = z.compte || !!S.compte; store();
+    if (eleveEcole()) return;
     if (n) api5("bonus", { type: "normal", n: n }).then(function (d) { JEU.etat = d.etat; majPackBtn(); if (d.ajoutes) setTimeout(function () { toast("🎴 +" + d.ajoutes + " booster" + (d.ajoutes > 1 ? "s" : "") + " gagné" + (d.ajoutes > 1 ? "s" : "") + " !"); }, 1200); }).catch(function () {});
     if (g) api5("bonus", { type: "dore", n: g }).then(function (d) { JEU.etat = d.etat; majPackBtn(); if (d.ajoutes) setTimeout(function () { toast("🌟 +" + d.ajoutes + " booster" + (d.ajoutes > 1 ? "s" : "") + " doré" + (d.ajoutes > 1 ? "s" : "") + " !"); }, 1600); }).catch(function () {});
   }
@@ -4127,6 +4129,13 @@
   function majPromo() { $("#s-promo-t").textContent = S.promo ? "Ma promo : " + S.promo.nom : "Ma promo"; $("#s-promo-s").textContent = S.promo ? "Code " + S.promo.code + " · voir le classement et les pistes" : "Cherchez ensemble avec ta classe et partagez vos pistes"; }
   var PISTES = [];
   var INVP = null;
+  /* élève d'une classe d'école : pas de recherche d'autres écoles, pas de jeu bonus */
+  function eleveEcole() { return !CURSUS && !!(S.promo && S.promo.ferme); }
+  function majEleveEcole() {
+    var on = eleveEcole(); document.body.classList.toggle("eleve-ecole", on);
+    if (on && R.ecole) { R.ecole = false; var nb = $("#nom-back"); if (nb) nb.click(); }
+    if (on && !$("#cartes").hidden) ferme("cartes");
+  }
   (function () {
     var q = new URLSearchParams(location.search), c = (q.get("promo") || "").toUpperCase(), inv = q.get("inv") || "";
     if (!/^[A-Z0-9]{5,8}$/.test(c)) return;
@@ -4149,7 +4158,7 @@
     }
     b.innerHTML = '<p class="obj-t">Chargement…</p>';
     try {
-      var d = await api4("promo", { membre: S.promo.membre }); passPromo(d);
+      var d = await api4("promo", { membre: S.promo.membre }); passPromo(d); majFerme(d);
       var m = d.membres.slice().sort(function (a, c) { return (c.stats.ok - a.stats.ok) || (c.stats.cand - a.stats.cand); });
       var trouve = m.filter(function (x) { return x.stats.ok; }).length;
       PISTES = d.pistes || [];
@@ -4174,7 +4183,9 @@
       if (neuf) toast("🏫 Ton école t'offre l'offre Pro !");
     } else if (d && S.pass && S.pass.promo) { delete S.pass; store(); majPass(); }
   }
-  if (S.promo) setTimeout(function () { api4("promo", { membre: S.promo.membre }).then(passPromo).catch(function () {}); }, 2500);
+  function majFerme(d) { if (!S.promo || !d || !d.promo) return; var f = !!d.promo.ferme; if (!!S.promo.ferme !== f) { S.promo.ferme = f; store(); } majEleveEcole(); }
+  majEleveEcole();
+  if (S.promo) setTimeout(function () { api4("promo", { membre: S.promo.membre }).then(function (d) { passPromo(d); majFerme(d); }).catch(function () {}); }, 2500);
   $("#s-promo").addEventListener("click", function () { renderPromo(); ouvre("promo"); });
   $("#promo-b").addEventListener("submit", async function (e) {
     e.preventDefault(); var f = e.target, t = f.dataset.pr, btn = f.querySelector("button"); btn.disabled = true;

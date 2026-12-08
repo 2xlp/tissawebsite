@@ -2758,3 +2758,8 @@ html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
 .pill-eco{background:var(--accent,#0E9476);color:#fff;text-decoration:none;font-weight:700}
 .pill-eco[hidden]{display:none}
 @media (max-width:420px){.pill-eco{font-size:12px;padding-inline:10px}}
+
+/* élève d'une classe d'école : ni recherche d'écoles, ni jeu bonus */
+.eleve-ecole #t-cartes,.eleve-ecole #bonus-row,.eleve-ecole #s-cartes,.eleve-ecole [data-nomk="ecole"],.eleve-ecole .pill-btn.pill-eco,.eleve-ecole .eco-band,.eleve-ecole .annonce{display:none!important}
+.eleve-ecole .tabs{grid-template-columns:repeat(5,1fr)}
+.eleve-ecole .foot-l:has(a[href="ecoles.html"]){display:none}
