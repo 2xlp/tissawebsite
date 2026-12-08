@@ -2768,6 +2768,18 @@ html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
 .pf-cd>td{background:rgba(14,148,118,.05);padding:10px 12px}
 .pf-ct{font-size:13.5px}
 
-.r-sec{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;margin:0 0 8px}
-.r-sec select{flex:1;min-width:0;max-width:340px;font:inherit;font-weight:500;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:inherit}
+.r-sec{display:flex;flex:none;align-items:center;gap:8px;font-size:13.5px;font-weight:600;margin:0 0 8px}
+.r-sec select{flex:none;width:200px;max-width:60vw;font:inherit;font-weight:500;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:inherit}
 .r-sec[hidden]{display:none}
+
+/* élève d'une classe d'école : bandeau classe + bouton en-tête */
+.classe-band{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 14px;padding:12px 14px;border:1.5px solid color-mix(in srgb,var(--accent,#10a37f) 35%,transparent);border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent,#10a37f) 12%,#fff),#fff);color:inherit;font:inherit;cursor:pointer}
+.classe-band[hidden]{display:none}
+.classe-band .cb-i{font-size:26px;line-height:1}
+.classe-band .cb-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.classe-band .cb-t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.classe-band .cb-t small{font-size:13px;color:var(--muted,#5b6b73)}
+.classe-band .cb-go{font-weight:700;font-size:13.5px;color:var(--accent,#10a37f);white-space:nowrap}
+.pill-classe[hidden]{display:none}
+.eleve-ecole #free,.eleve-ecole #pass-btn{display:none}
+.pr-co{padding:14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface,#fff);margin:8px 0}.pr-co h4{margin:0 0 6px}.pr-co .btn{width:100%;margin-top:8px}

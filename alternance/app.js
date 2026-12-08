@@ -1781,6 +1781,7 @@
     if (d.maj && serveur > (S.maj || 0)) S.maj = serveur;
     if (!d.pass && S.pass && (S.pass.invite || S.pass.admin)) { delete S.pass; majPass(); }
     store(); appliquePass(d.pass); majCompte();
+    if (typeof INVP !== "undefined" && INVP && !S.promo) setTimeout(function () { fermeCompte(); renderPromo(); ouvre("promo"); toast("C'est bon, tu peux rejoindre ta classe 🎓"); }, 300);
     if (nouveau || !d.data || (S.maj || 0) > serveur + 1000) pousse();
     return false;
   }
@@ -1797,7 +1798,7 @@
     $("#acc-btn").hidden = false; $("#acc-btn").textContent = on ? "Mon compte" : "Se connecter";
     $("#adm-btn").hidden = !(on && S.pass && S.pass.admin);
     $("#cp-out").hidden = on; $("#cp-on").hidden = !on; $("#cp-reset").hidden = true;
-    $("#cp-x").hidden = !on && !S.sansCompte; $(".cp-skip").hidden = on || !!S.sansCompte;
+    $("#cp-x").hidden = !on && !S.sansCompte; $(".cp-skip").hidden = on || !!S.sansCompte || !!(typeof INVP !== "undefined" && INVP && INVP.inv && !S.promo);
     $("#cp-t").textContent = on ? "Ton compte" : cpMode === "login" ? "Content de te revoir" : "Crée ton compte, c'est gratuit";
     $("#cp-sub").hidden = on;
     if (on) { $("#cp-email").textContent = S.compte.email; $("#cp-av").textContent = S.compte.email.charAt(0).toUpperCase(); }
@@ -4140,22 +4141,28 @@
       .sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 300);
   }
   function promoSync() { if (!S.promo) return; clearTimeout(promoSync.t); promoSync.t = setTimeout(function () { api4("promo_sync", Object.assign({ membre: S.promo.membre, stats: mesStats() }, S.promo.ferme ? { cands: mesCands() } : {})).catch(function (e) { if (e.status === 404) { S.promo = null; store(); majPromo(); } }); }, 8000); }
-  function majPromo() { $("#s-promo-t").textContent = S.promo ? "Ma promo : " + S.promo.nom : "Ma promo"; $("#s-promo-s").textContent = S.promo ? "Code " + S.promo.code + " · voir le classement et les pistes" : "Cherchez ensemble avec ta classe et partagez vos pistes"; }
+  function majPromo() { $("#s-promo-t").textContent = S.promo ? "Ma promo : " + S.promo.nom : "Ma promo"; $("#s-promo-s").textContent = S.promo ? (S.promo.ferme ? "Classe de ton école · classement et pistes" : "Code " + S.promo.code + " · voir le classement et les pistes") : "Cherchez ensemble avec ta classe et partagez vos pistes"; }
   var PISTES = [];
   var INVP = null;
   /* élève d'une classe d'école : pas de recherche d'autres écoles, pas de jeu bonus */
   function eleveEcole() { return !CURSUS && !!(S.promo && S.promo.ferme); }
   function majEleveEcole() {
-    var on = eleveEcole(); document.body.classList.toggle("eleve-ecole", on);
+    var on = eleveEcole(); document.body.classList.toggle("eleve-ecole", on); majClasse();
+    var ck = $("#s-check-s"); if (ck && on && /^Contrat, école/.test(ck.textContent)) ck.textContent = "Contrat, aides, logement… rien oublier";
     if (on && R.ecole) { R.ecole = false; var nb = $("#nom-back"); if (nb) nb.click(); }
     if (on && !$("#cartes").hidden) ferme("cartes");
   }
   (function () {
     var q = new URLSearchParams(location.search), c = (q.get("promo") || "").toUpperCase(), inv = q.get("inv") || "";
-    if (!/^[A-Z0-9]{5,8}$/.test(c)) return;
+    if (!/^[A-Z0-9]{5,8}$/.test(c)) {
+      // invitation en attente (l'élève est parti se connecter / créer son compte)
+      try { var sv = JSON.parse(sessionStorage.getItem("tw-inv") || "null"); if (sv && sv.code && !S.promo) { INVP = sv; setTimeout(function () { renderPromo(); ouvre("promo"); }, 900); } } catch (x) {}
+      return;
+    }
     q.delete("promo"); q.delete("inv"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
     if (S.promo && S.promo.code === c) return;
     INVP = { code: c, inv: /^[A-Za-z0-9]{16,40}$/.test(inv) ? inv : "" };
+    try { sessionStorage.setItem("tw-inv", JSON.stringify(INVP)); } catch (x) {}
     setTimeout(function () {
       if (S.promo) toast("Tu es déjà dans la promo « " + S.promo.nom + " » : quitte-la d'abord pour rejoindre celle de ton école");
       renderPromo(); ouvre("promo");
@@ -4163,6 +4170,12 @@
   })();
   async function renderPromo() {
     var b = $("#promo-b"), pr = (S.profil && S.profil.prenom) || "";
+    if (!S.promo && INVP && INVP.inv && !S.compte) {
+      b.innerHTML = '<p class="tip">🏫 <b>Ton école t\'invite dans sa classe.</b> L\'offre Pro t\'est offerte.</p>' +
+        '<div class="pr-co"><h4>🔐 Connecte-toi d\'abord</h4><p class="obj-t">Pour rejoindre la classe de ton école, il faut un compte TissAlternance (gratuit, 30 secondes, ou avec Google). Comme ça tu retrouves tes candidatures sur ton téléphone et ton ordi, et tu ne perds rien.</p>' +
+        '<button type="button" class="btn btn-accent" data-prco>Me connecter ou créer mon compte</button></div>';
+      return;
+    }
     if (!S.promo) {
       b.innerHTML = '<p class="obj-t">Toute ta classe sur TissAlternance : vous voyez qui a trouvé, combien chacun a envoyé, et vous vous partagez les entreprises qui recrutent. Seuls ton prénom et tes compteurs sont partagés.</p>' +
         (INVP ? '<p class="tip">🏫 <b>Ton école t\'invite dans sa classe.</b> Rejoins-la : l\'offre Pro t\'est offerte. Ton école verra la liste de tes candidatures (entreprise, date, où ça en est), jamais le contenu de tes messages.</p>' : "") +
@@ -4197,21 +4210,41 @@
       if (neuf) toast("🏫 Ton école t'offre l'offre Pro !");
     } else if (d && S.pass && S.pass.promo) { delete S.pass; store(); majPass(); }
   }
-  function majFerme(d) { if (!S.promo || !d || !d.promo) return; var f = !!d.promo.ferme; if (!!S.promo.ferme !== f) { S.promo.ferme = f; store(); } majEleveEcole(); if (f && !majFerme.fait) { majFerme.fait = 1; promoSync(); } }
+  function majFerme(d) {
+    if (!S.promo || !d || !d.promo) return; var f = !!d.promo.ferme; if (!!S.promo.ferme !== f) { S.promo.ferme = f; store(); }
+    if (f && d.membres) {
+      var m = d.membres.slice().sort(function (a, c) { return ((c.stats.ok ? 1 : 0) - (a.stats.ok ? 1 : 0)) || ((c.stats.cand || 0) - (a.stats.cand || 0)); });
+      var rg = 0; m.forEach(function (x, i) { if (x.moi) rg = i + 1; });
+      S.promo.res = { n: m.length, ok: m.filter(function (x) { return x.stats.ok; }).length, rg: rg, ecole: d.promo.ecole || "", nom: d.promo.nom || S.promo.nom }; store();
+    }
+    majEleveEcole(); majPromo(); if (f && !majFerme.fait) { majFerme.fait = 1; promoSync(); }
+  }
+  /* bandeau « ma classe » (élève d'une classe d'école) */
+  function majClasse() {
+    var on = eleveEcole(), b = $("#classe-band"), hb = $("#cl-btn");
+    if (hb) hb.hidden = !on;
+    if (!b) return; b.hidden = !on; if (!on) return;
+    var r = S.promo.res || {};
+    b.innerHTML = '<span class="cb-i" aria-hidden="true">🏫</span><span class="cb-t"><b>' + esc(r.nom || S.promo.nom) + "</b><small>" +
+      (r.n ? esc(r.ecole ? r.ecole + " · " : "") + r.ok + " / " + r.n + " ont trouvé" + (r.rg ? " · tu es <b>#" + r.rg + "</b>" : "") : "Ta classe et ton école") + '</small></span><span class="cb-go">Voir ›</span>';
+  }
   majEleveEcole();
   if (S.promo) setTimeout(function () { api4("promo", { membre: S.promo.membre }).then(function (d) { passPromo(d); majFerme(d); }).catch(function () {}); }, 2500);
   $("#s-promo").addEventListener("click", function () { renderPromo(); ouvre("promo"); });
+  ["#classe-band", "#cl-btn"].forEach(function (s) { var x = $(s); if (x) x.addEventListener("click", function () { CNT("alt_classe"); renderPromo(); ouvre("promo"); }); });
   $("#promo-b").addEventListener("submit", async function (e) {
     e.preventDefault(); var f = e.target, t = f.dataset.pr, btn = f.querySelector("button"); btn.disabled = true;
     try {
       var cv = f.code && f.code.value.trim().toUpperCase(), inv = INVP && INVP.code === cv ? INVP.inv : "";
-      var d = await api4(t === "creer" ? "promo_creer" : "promo_rejoindre", { code: f.code && f.code.value, nom: f.nom && f.nom.value, ecole: f.ecole && f.ecole.value, prenom: f.prenom.value, stats: mesStats(), inv: inv });
-      INVP = null;
+      if (t === "rejoindre" && inv && !S.compte) { btn.disabled = false; renderPromo(); ferme("promo"); ouvreCompte(); return; }
+      var d = await api4(t === "creer" ? "promo_creer" : "promo_rejoindre", { code: f.code && f.code.value, nom: f.nom && f.nom.value, ecole: f.ecole && f.ecole.value, prenom: f.prenom.value, stats: mesStats(), inv: inv, cjeton: S.compte && S.compte.cj });
+      INVP = null; try { sessionStorage.removeItem("tw-inv"); } catch (x) {}
       S.promo = { code: d.code, membre: d.membre, nom: d.nom }; save(); majPromo(); renderTissa(); renderPromo();
       toast(t === "creer" ? "Promo créée ! Partage le code à ta classe" : "Bienvenue dans " + d.nom + " 🎓");
     } catch (er) { toast(er.message); btn.disabled = false; }
   });
   $("#promo-b").addEventListener("click", function (e) {
+    if (e.target.closest("[data-prco]")) { CNT("alt_inv_co"); S.sansCompte = false; store(); ferme("promo"); ouvreCompte(); return; }
     if (e.target.closest("[data-prshare]")) {
       var t = "Rejoins notre promo « " + S.promo.nom + " » sur TissAlternance pour chercher nos alternances ensemble ! Code : " + S.promo.code;
       if (navigator.share) navigator.share({ title: "Ma promo TissAlternance", text: t, url: "https://tissaweb.fr/alternance/" }).catch(function () {});
@@ -4313,7 +4346,7 @@
           return '<label class="chk-i' + (S.chk[i[0]] ? " chk-ok" : "") + '"><input type="checkbox" data-chk="' + i[0] + '"' + (S.chk[i[0]] ? " checked" : "") + "><span><b>" + esc(i[1]) + "</b><small>" + i[2] + "</small></span></label>";
         }).join("");
       }).join("");
-    $("#s-check-s").textContent = fait ? fait + " / " + tous.length + " étapes faites" : "Contrat, école, aides au logement… rien oublier";
+    $("#s-check-s").textContent = fait ? fait + " / " + tous.length + " étapes faites" : (eleveEcole() ? "Contrat, aides, logement… rien oublier" : "Contrat, école, aides au logement… rien oublier");
   }
   $("#s-check").addEventListener("click", function () { renderChk(); $("#chk").hidden = false; document.body.style.overflow = "hidden"; });
   $$("[data-chk-close]").forEach(function (b) { b.addEventListener("click", function () { $("#chk").hidden = true; document.body.style.overflow = ""; }); });
