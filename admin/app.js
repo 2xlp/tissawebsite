@@ -258,7 +258,7 @@ function mailBlock(m, ctx) {
 function setBadges() {
   const n = dems().filter((d) => d.statut === "nouvelle").length; $("bDem").textContent = n; $("bDem").hidden = !n;
   const na = D.demandes.filter((d) => isAvis(d) && d.statut === "nouvelle").length; if ($("bAvis")) { $("bAvis").textContent = na; $("bAvis").hidden = !na; }
-  const r = D.prospects.filter((p) => prState(p)[0] === "À relancer").length; $("bPro").textContent = r; $("bPro").hidden = !r;
+  const r = D.prospects.filter((p) => prState(p)[0] === "À relancer").length; $("bPro").textContent = r; $("bPro").hidden = !r; const ie = D.prospects.filter((p) => isEcole(p) && p.statut === "interesse").length; if ($("bEco")) { $("bEco").textContent = ie; $("bEco").hidden = !ie; }
   const f = D.pieces.filter((p) => mine(p) && (pState(p).k === "retard" || (p.type === "facture" && p.statut === "brouillon"))).length; $("bFac").textContent = f; $("bFac").hidden = !f;
   const u = unread(); $("bMsg").textContent = u; $("bMsg").hidden = !u;
   document.title = (n + u ? `(${n + u}) ` : "") + "TissaWeb Admin";
@@ -387,10 +387,12 @@ document.addEventListener("click", (ev) => {
 
 /* ---------- Pipeline glisser-déposer ---------- */
 const COLS = [["a_contacter", "À contacter"], ["contacte", "Contactés"], ["interesse", "Intéressés"], ["client", "Clients"], ["pas_interesse", "Pas intéressés"]];
+const isEcole = (p) => /tissalternance/i.test((p.activite || "") + " " + (p.notes || ""));
+const proBase = () => D.prospects.filter((p) => (S.proScope === "ecoles" ? isEcole(p) : !isEcole(p)));
 function proBoard(cnt, q) {
-  const list = D.prospects.filter((p) => !q || (p.entreprise + " " + (p.activite || "") + " " + (p.adresse || "")).toLowerCase().includes(q));
+  const list = proBase().filter((p) => !q || (p.entreprise + " " + (p.activite || "") + " " + (p.adresse || "")).toLowerCase().includes(q));
   const card = (p, i) => { const s = prState(p); return `<article class="pc" draggable="true" data-prospect="${p.id}" data-drag="${p.id}" style="--i:${Math.min(i, 12)}"><b>${esc(p.entreprise)}</b><small>${esc(p.activite || "")}</small><div class="pc-f">${p.email ? `<span class="pc-t on">mail</span>` : `<span class="pc-t">pas de mail</span>`}${p.tel ? `<span class="pc-t on">tél</span>` : ""}${s[0] === "À relancer" ? `<span class="pc-t warn">à relancer</span>` : ""}${p.nb_contacts ? `<span class="pc-t">${p.nb_contacts} mail${p.nb_contacts > 1 ? "s" : ""}</span>` : ""}</div></article>`; };
-  return `<div class="head"><div><h1>Prospection</h1><p>Glisse une carte d'une colonne à l'autre pour changer son statut. Clique dessus pour ouvrir la fiche et son futur site.</p></div><div class="actions"><div class="seg mode"><button type="button" data-promode="liste" aria-pressed="false">Liste</button><button type="button" data-promode="tableau" aria-pressed="true">Tableau</button></div><button class="btn primary" type="button" data-bulk>Envoi groupé</button><button class="btn" type="button" data-newprospect>+ Prospect</button></div></div>
+  return `<div class="head"><div><h1>${S.proScope === "ecoles" ? "TissAlternance · écoles" : "Prospection"}</h1><p>Glisse une carte d'une colonne à l'autre pour changer son statut. Clique dessus pour ouvrir la fiche et son futur site.</p></div><div class="actions"><div class="seg mode"><button type="button" data-promode="liste" aria-pressed="false">Liste</button><button type="button" data-promode="tableau" aria-pressed="true">Tableau</button></div><button class="btn primary" type="button" data-bulk>Envoi groupé</button><button class="btn" type="button" data-newprospect>+ Prospect</button></div></div>
   <div class="filters"><input id="qPro" type="search" placeholder="Rechercher" value="${esc(S.qPro || "")}"></div>
   <div class="board">${COLS.map(([k, label]) => { const items = list.filter((p) => p.statut === k).sort((a, b) => (a.priorite || 50) - (b.priorite || 50)); return `<section class="col" data-col="${k}"><header><span>${label}</span><b class="num">${items.length}</b></header><div class="col-body">${items.map(card).join("") || `<p class="col-empty">Dépose une carte ici</p>`}</div></section>`; }).join("")}</div>`;
 }
@@ -600,23 +602,25 @@ function autoPanel() {
   ${Object.keys(triCounts()).length ? `<div class="card tri-card"><h2>Réponses triées automatiquement</h2><p class="note">Chaque réponse est lue et rangée toute seule : le prospect passe en « Intéressé » ou « Pas intéressé », et tu reçois une notif.</p>${triBar()}</div>` : `<div class="card tri-card"><h2>Réponses triées automatiquement</h2><p class="note">Dès qu'un prospect répond, sa réponse est rangée toute seule : ✅ partant, ❌ refus, 💬 à lire, 🏖️ absent ou 📭 adresse invalide. Le prospect change de colonne et tu reçois une notif.</p></div>`}`;
 }
 VIEWS.prospects = function () {
+  S.proScope = S.view === "ecoles" ? "ecoles" : "sites";
   const f = S.fPro || "actifs", q = (S.qPro || "").toLowerCase();
   const order = { a_relancer: 0, a_contacter: 1, interesse: 2, contacte: 3, client: 4, pas_interesse: 5 };
-  const rows = D.prospects.filter((p) => {
+  const rows = proBase().filter((p) => {
     const k = prState(p)[0] === "À relancer" ? "a_relancer" : p.statut;
     if (f === "actifs" && ["client", "pas_interesse"].includes(p.statut)) return false;
     if (f !== "actifs" && f !== "tous" && k !== f) return false;
     return !q || (p.entreprise + " " + (p.activite || "") + " " + (p.adresse || "")).toLowerCase().includes(q);
   }).sort((a, b) => (order[prState(a)[0] === "À relancer" ? "a_relancer" : a.statut] - order[prState(b)[0] === "À relancer" ? "a_relancer" : b.statut]) || ((a.priorite || 50) - (b.priorite || 50)));
-  const cnt = (s) => D.prospects.filter((p) => p.statut === s).length;
+  const cnt = (s) => proBase().filter((p) => p.statut === s).length;
   if (S.proMode === "tableau") return proBoard(cnt, q);
-  return `<div class="head"><div><h1>Prospection</h1><p>${cnt("a_contacter")} à contacter · ${cnt("contacte")} contactés · ${cnt("interesse")} intéressés · ${cnt("client")} devenus clients. Les relances se programment toutes seules ${cfg().relance_prospect} jours après chaque mail.</p></div><div class="actions"><div class="seg mode"><button type="button" data-promode="liste" aria-pressed="${S.proMode !== "tableau"}">Liste</button><button type="button" data-promode="tableau" aria-pressed="${S.proMode === "tableau"}">Tableau</button></div><button class="btn primary" type="button" data-bulk>Envoi groupé</button><button class="btn" type="button" data-newprospect>+ Prospect</button></div></div>
+  return `<div class="head"><div><h1>${S.proScope === "ecoles" ? "TissAlternance · écoles" : "Prospection (sites)"}</h1><p>${cnt("a_contacter")} à contacter · ${cnt("contacte")} contactés · ${cnt("interesse")} intéressés · ${cnt("client")} devenus clients. Les relances se programment toutes seules ${cfg().relance_prospect} jours après chaque mail.</p></div><div class="actions"><div class="seg mode"><button type="button" data-promode="liste" aria-pressed="${S.proMode !== "tableau"}">Liste</button><button type="button" data-promode="tableau" aria-pressed="${S.proMode === "tableau"}">Tableau</button></div><button class="btn primary" type="button" data-bulk>Envoi groupé</button><button class="btn" type="button" data-newprospect>+ Prospect</button></div></div>
   ${autoPanel()}
   <div class="filters"><select id="fPro"><option value="actifs"${f === "actifs" ? " selected" : ""}>En cours</option><option value="a_relancer"${f === "a_relancer" ? " selected" : ""}>À relancer</option><option value="a_contacter"${f === "a_contacter" ? " selected" : ""}>À contacter</option><option value="interesse"${f === "interesse" ? " selected" : ""}>Intéressés</option><option value="client"${f === "client" ? " selected" : ""}>Devenus clients</option><option value="pas_interesse"${f === "pas_interesse" ? " selected" : ""}>Pas intéressés</option><option value="tous"${f === "tous" ? " selected" : ""}>Tous</option></select><input id="qPro" type="search" placeholder="Rechercher" value="${esc(S.qPro || "")}"></div>
   <div class="tablewrap"><table><thead><tr><th>Commerce</th><th>Activité</th><th>Contact</th><th>Statut</th><th>Prochaine action</th></tr></thead><tbody>
   ${rows.length ? rows.map((p) => { const s = prState(p); return `<tr class="click" data-prospect="${p.id}"><td><b>${esc(p.entreprise)}</b><br><small>${esc(p.adresse || "")}</small></td><td>${esc(p.activite || "")}</td><td><small>${esc(p.email || "pas de mail")}<br>${esc(p.tel || "")}</small></td><td><span class="chip ${s[1]}">${s[0]}</span>${p.nb_contacts ? `<br><small>${p.nb_contacts} mail(s)</small>` : ""}</td><td class="num">${p.prochaine_action ? sDate(p.prochaine_action) : p.statut === "a_contacter" ? "Maintenant" : ""}</td></tr>`; }).join("") : `<tr><td colspan="5"><div class="empty"><h3>Aucun prospect</h3>Ajoute un commerce avec « + Prospect ».</div></td></tr>`}
   </tbody></table></div>`;
 };
+VIEWS.ecoles = function () { S.proScope = "ecoles"; const html = VIEWS.prospects(); return html; };
 VIEWS.clients = function () {
   const q = (S.qCli || "").toLowerCase();
   const rows = D.clients.filter((c) => !q || ((c.entreprise || "") + " " + (c.nom || "") + " " + (c.email || "")).toLowerCase().includes(q)).sort((a, b) => (a.entreprise || a.nom || "").localeCompare(b.entreprise || b.nom || ""));
