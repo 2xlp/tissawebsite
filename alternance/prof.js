@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var BASE = "https://fhfnwvhhpmvmbqmlhruk.supabase.co/functions/v1/tw-alt-plus?action=";
-  var code = (location.hash || "").slice(1).split("?")[0], box = document.getElementById("pf"), D = null, tri = "statut", q = "", APERCU = [], qrP = null;
+  var code = (location.hash || "").slice(1).split("?")[0], box = document.getElementById("pf"), D = null, tri = "statut", q = "", filtre = "tous", APERCU = [], qrP = null;
   var bienvenue = false;
   try { bienvenue = sessionStorage.getItem("tw-ecole-new") === code; sessionStorage.removeItem("tw-ecole-new"); } catch (e) {}
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -185,11 +185,45 @@
       "</section>";
   }
 
+  /* ---------- à faire cette semaine : qui aider, avec un message prêt à coller ---------- */
+  var MSG = {
+    rien: function (p) { return "Bonjour,\n\nJe vois que tu n'as pas encore envoyé de candidature sur TissAlternance. C'est le bon moment pour démarrer : ouvre l'appli, choisis 5 entreprises près de chez toi et envoie ta première candidature, la lettre est écrite pour toi.\n\nTu peux venir me voir si tu bloques.\n\n" + p; },
+    inactif: function (p) { return "Bonjour,\n\nÇa fait quelques jours que tu n'as pas avancé dans ta recherche. Les entreprises recrutent maintenant : fixe-toi un objectif de 5 candidatures cette semaine sur TissAlternance et pense à relancer celles qui n'ont pas répondu.\n\nOn en parle si tu as besoin d'aide.\n\n" + p; },
+    entretien: function (p) { return "Bonjour,\n\nBravo pour ton entretien ! Pour bien le préparer, utilise la préparation aux entretiens dans TissAlternance, et passe me voir si tu veux qu'on fasse une simulation ensemble.\n\nBonne chance !\n\n" + p; }
+  };
+  function groupes(m) {
+    var g = { rien: [], inactif: [], entretien: [] };
+    m.forEach(function (x) { var k = statut(x)[0]; if (k === 4) g.rien.push(x); else if (k === 3) g.inactif.push(x); else if (k === 1) g.entretien.push(x); });
+    return g;
+  }
+  function blocAFaire(m) {
+    var g = groupes(m), L = [["rien", "⚠️", "N'ont rien envoyé", "Un petit mot pour les lancer"], ["inactif", "💤", "Inactifs depuis 2 semaines", "Un rappel pour les remotiver"], ["entretien", "🎤", "En entretien", "Aidez-les à se préparer"]];
+    var on = L.filter(function (l) { return g[l[0]].length; });
+    if (!on.length) return m.length ? '<div class="pf-todo pf-todo-ok">✅ <span><b>Rien d\'urgent cette semaine.</b> Tous vos élèves avancent dans leur recherche.</span></div>' : "";
+    return '<h2>🎯 À faire cette semaine</h2><div class="pf-todo">' + on.map(function (l) {
+      return '<div class="pf-td"><div class="pf-td-h"><span>' + l[1] + "</span><b>" + l[2] + " (" + g[l[0]].length + ")</b></div><p>" + g[l[0]].map(function (x) { return esc(x.prenom); }).join(", ") + '</p><button type="button" class="btn btn-ghost pf-td-b" data-msg="' + l[0] + '">📋 Copier un message</button><small>' + l[3] + " : collez-le dans Pronote, Teams ou un mail.</small></div>";
+    }).join("") + "</div>";
+  }
+  /* entreprises démarchées par plusieurs élèves (doublons à éviter, contacts pour l'école) */
+  function blocEntreprises(m) {
+    var c = {};
+    m.forEach(function (x) { var vu = {}; (x.cands || []).forEach(function (e) { var k = (e.n || "").trim().toLowerCase(); if (!k || vu[k]) return; vu[k] = 1; (c[k] = c[k] || { n: e.n, a: e.a, v: e.v, el: [], ok: 0 }).el.push(x.prenom); if (e.s === "accepte") c[k].ok++; }); });
+    var l = Object.keys(c).map(function (k) { return c[k]; }).filter(function (e) { return e.el.length >= 2; }).sort(function (a, b) { return b.el.length - a.el.length; }).slice(0, 10);
+    if (!l.length) return "";
+    return '<h2>🏢 Entreprises contactées par plusieurs élèves</h2><p class="sub">Pour éviter que toute la classe écrive à la même entreprise, et repérer les entreprises à contacter directement.</p><div class="pf-w"><table class="pf-ct"><thead><tr><th>Entreprise</th><th class="n">Élèves</th><th>Qui</th></tr></thead><tbody>' +
+      l.map(function (e) { return "<tr><td><b>" + esc(e.n) + "</b>" + (e.a || e.v ? "<br><small>" + esc([e.a, e.v].filter(Boolean).join(" · ")) + "</small>" : "") + (e.ok ? ' <span class="pf-rec">🏆 a recruté</span>' : "") + '</td><td class="n">' + e.el.length + "</td><td>" + esc(e.el.join(", ")) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function filtreOk(x) {
+    var k = statut(x)[0];
+    return filtre === "tous" || (filtre === "aider" && k >= 3) || (filtre === "ent" && k === 1) || (filtre === "ok" && k === 0) || (filtre === "act" && k === 2);
+  }
   function rendu() {
     var p = D.promo, m = D.membres.slice(), n = m.length;
     var ok = m.filter(function (x) { return x.stats && x.stats.ok; }).length, ent = m.filter(function (x) { return x.stats && x.stats.ent && !x.stats.ok; }).length;
     var al = m.filter(function (x) { return statut(x)[0] >= 3; }).length, cand = m.reduce(function (t, x) { return t + ((x.stats && x.stats.cand) || 0); }, 0);
-    var lm = m.filter(function (x) { return !q || x.prenom.toLowerCase().indexOf(q) >= 0; });
+    var lm = m.filter(function (x) { return (!q || x.prenom.toLowerCase().indexOf(q) >= 0) && filtreOk(x); });
+    var nb = function (f) { var s = filtre; filtre = f; var r = m.filter(filtreOk).length; filtre = s; return r; };
+    var pct = n ? Math.round(ok / n * 100) : 0;
     lm.sort(function (a, b) {
       if (tri === "prenom") return a.prenom.localeCompare(b.prenom);
       if (tri === "cand") return ((b.stats || {}).cand || 0) - ((a.stats || {}).cand || 0);
@@ -206,15 +240,19 @@
       '<p class="sub">' + esc([p.ecole, p.pack === "attente" ? "Essai gratuit en attente d'activation" : p.actif ? nomPack + " · " + (p.pack === "essai" ? "encore " + reste + " jour" + (reste > 1 ? "s" : "") + " (jusqu'au " + fin + ")" : "jusqu'au " + fin) : "Pack terminé : l'offre Pro n'est plus active pour les élèves"].filter(Boolean).join(" · ")) + "</p>" +
       (p.actif && p.pack === "essai" ? '<div class="pf-pack">🚀 <span>Ça vous plaît ? Gardez l\'espace après l\'essai : <b>Pack Classe 99 € / an</b> ou <b>Pack École 299 € / an</b> (toutes vos classes), tarif de lancement.</span><a class="btn btn-accent" href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '&body=' + encodeURIComponent("Bonjour,\n\nNous souhaitons continuer avec TissAlternance après l'essai.\nÉtablissement : " + (p.ecole || "") + "\nClasse : " + p.nom + " (code " + p.code + ")\nPack souhaité : \n\nMerci !") + '">Choisir mon pack</a></div>' : "") +
       '<div class="pf-k"><div><b>' + n + '</b><span>élèves inscrits</span></div><div class="k-ok"><b>' + ok + '</b><span>ont trouvé</span></div><div><b>' + ent + '</b><span>en entretien</span></div><div class="k-al"><b>' + al + '</b><span>à relancer</span></div></div>' +
+      (n ? '<div class="pf-ins"><div class="pf-ins-h"><b>Taux d\'insertion : ' + pct + ' %</b><span>' + ok + " / " + n + " élève" + (n > 1 ? "s" : "") + ' ont trouvé</span></div><div class="pf-ins-b"><i style="width:' + pct + '%"></i></div></div>' : "") +
       '<p class="sub">' + cand + " candidatures envoyées par la classe · mis à jour en direct</p>" +
+      blocAFaire(m) +
       blocInviter() +
       '<h2>📊 Suivi de la classe</h2>' +
       '<div class="pf-bar"><input type="search" id="pf-q" placeholder="Chercher un élève…" value="' + esc(q) + '"><button class="btn btn-ghost" id="pf-csv" type="button">📊 Exporter (Excel)</button><button class="btn btn-ghost" id="pf-pdf" type="button">📄 Rapport d\'insertion (PDF)' + (p.pack === "essai" ? " ✨" : "") + '</button></div>' +
+      (n ? '<div class="pf-f" role="group" aria-label="Filtrer">' + [["tous", "Tous"], ["aider", "⚠️ À aider"], ["act", "📨 Cherchent"], ["ent", "🎤 En entretien"], ["ok", "✅ Ont trouvé"]].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (filtre === f[0]) + '">' + f[1] + " <small>" + nb(f[0]) + "</small></button>"; }).join("") + "</div>" : "") +
       '<p class="pf-cl-info" id="pf-pdf-info" hidden>✨ Le rapport d\'insertion en PDF (taux d\'insertion, candidatures, entretiens, détail par élève) est inclus dans le Pack Classe et le Pack École : idéal pour votre direction et vos indicateurs Qualiopi. <a href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '">En savoir plus</a></p>' +
       (n ? '<div class="pf-w"><table><thead><tr><th data-t="prenom">Élève</th><th data-t="statut">Situation</th><th data-t="cand" class="n">Candidatures</th><th class="n">Réponses</th><th class="n">Entretiens</th><th data-t="maj">Dernière activité</th></tr></thead><tbody>' +
-        lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + (cs.length ? '<br><button type="button" class="pf-vc" data-vc="' + i + '">📋 Voir ses ' + cs.length + " candidature" + (cs.length > 1 ? "s" : "") + "</button>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + (cs.length ? '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + candsHtml(cs) + "</td></tr>" : ""); }).join("") +
+        lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return "<tr><td><b>" + esc(x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + (cs.length ? '<br><button type="button" class="pf-vc" data-vc="' + i + '">📋 Voir ' + (cs.length > 1 ? "ses " + cs.length + " candidatures" : "sa candidature") + "</button>" : "") + '</td><td><span class="st ' + st[1] + '">' + st[2] + '</span></td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + (cs.length ? '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + candsHtml(cs) + "</td></tr>" : ""); }).join("") +
         "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus : seuls les élèves invités par mail peuvent rejoindre la classe.</div>') +
-      blocRecrute() +
+      (n && !lm.length ? '<div class="empty">Aucun élève dans ce filtre.</div>' : "") +
+      blocRecrute() + blocEntreprises(m) +
       '<h2>🤝 Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
       '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Vous voyez le prénom, les compteurs et la liste des candidatures de chaque élève (entreprise, date, où ça en est), jamais le contenu de leurs messages ni leurs coordonnées. La liste se met à jour quand l\'élève ouvre l\'appli. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
     if (garde != null) { var ta = document.getElementById("pf-liste"); if (ta) { ta.value = garde; apercu(); ta.focus(); } }
@@ -243,6 +281,9 @@
     var vc = e.target.closest("[data-vc]");
     if (vc) { var r = document.getElementById("pf-cd-" + vc.dataset.vc); if (r) { r.hidden = !r.hidden; vc.textContent = vc.textContent.replace(/^📋 (Voir|Cacher)/, r.hidden ? "📋 Voir" : "📋 Cacher"); } return; }
     var th = e.target.closest("th[data-t]"); if (th) { tri = th.dataset.t; rendu(); return; }
+    var fb = e.target.closest("[data-f]"); if (fb) { filtre = fb.dataset.f; rendu(); return; }
+    var mb = e.target.closest("[data-msg]");
+    if (mb) { var t = MSG[mb.dataset.msg]((D.promo.ecole ? "L'équipe de " + D.promo.ecole : "Votre école")); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast("Message copié ✓ collez-le dans Pronote, Teams ou un mail"); }, function () { prompt("Copiez ce message :", t); }); return; }
     if (e.target.closest("#pf-pdf")) {
       if (!D.promo.actif || D.promo.pack === "essai") { var pi = document.getElementById("pf-pdf-info"); if (pi) pi.hidden = !pi.hidden; return; }
       rapportPdf().catch(function (er) { toast(er.message || "Rapport indisponible"); });

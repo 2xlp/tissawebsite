@@ -15,6 +15,19 @@
   .pf-top img{width:48px;height:auto}
   .pf h1{font:800 clamp(26px,5vw,38px)/1.1 var(--display);margin:16px 0 4px}
   .pf .sub{color:var(--muted);margin:0 0 16px}
+  .pf-ins{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;box-shadow:var(--shadow)}
+  .pf-ins-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}.pf-ins-h span{color:var(--muted)}
+  .pf-ins-b{height:10px;border-radius:99px;background:#e6eeeb;overflow:hidden}.pf-ins-b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0E9476,#3fd3a5);min-width:4px}
+  .pf-todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 18px}
+  .pf-td{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+  .pf-td-h{display:flex;gap:8px;align-items:center;font-size:14.5px}.pf-td p{margin:0;font-size:14px}.pf-td small{color:var(--muted);font-size:12px}
+  .pf-td-b{align-self:flex-start}
+  .pf-todo-ok{display:flex;gap:10px;align-items:center;background:#eefaf5;border:1px solid #bfe9d8;border-radius:14px;padding:12px 14px;margin:0 0 18px;font-size:14px}
+  .pf-f{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+  .pf-f button{font:inherit;font-size:13.5px;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;cursor:pointer}
+  .pf-f button small{color:var(--muted);font-weight:700;margin-left:2px}
+  .pf-f button[aria-pressed="true"]{background:#0E9476;border-color:#0E9476;color:#fff}.pf-f button[aria-pressed="true"] small{color:#d9fff1}
+  .pf-rec{font-size:12px;color:#0B7A55;font-weight:700;white-space:nowrap}
   .pf-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
   @media(max-width:640px){.pf-k{grid-template-columns:repeat(2,1fr)}}
   .pf-k div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;box-shadow:var(--shadow)}
