@@ -4165,6 +4165,11 @@
   function eleveEcole() { return !CURSUS && (!!(S.promo && S.promo.ferme) || equipeEcole()); }
   function majEleveEcole() {
     var on = eleveEcole(); document.body.classList.toggle("eleve-ecole", on); majClasse();
+    // en plus du CSS (au cas où une ancienne feuille de style serait en cache sur le téléphone)
+    ["#t-cartes", "#bonus-row", "#s-cartes", "[data-nomk=\"ecole\"]", ".pill-btn.pill-eco", ".eco-band"].forEach(function (s) {
+      document.querySelectorAll(s).forEach(function (el) { if (on) el.style.setProperty("display", "none", "important"); else el.style.removeProperty("display"); });
+    });
+    var tb = $(".tabs"); if (tb) { if (on) tb.style.gridTemplateColumns = "repeat(5,1fr)"; else tb.style.removeProperty("grid-template-columns"); }
     var ck = $("#s-check-s"); if (ck && on && /^Contrat, école/.test(ck.textContent)) ck.textContent = "Contrat, aides, logement… rien oublier";
     if (on && R.ecole) { R.ecole = false; var nb = $("#nom-back"); if (nb) nb.click(); }
     if (on && !$("#cartes").hidden) ferme("cartes");
