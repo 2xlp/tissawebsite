@@ -3,6 +3,7 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /merci.html
+Disallow: /desinscription.html
 Disallow: /demo-plombier.html
 Disallow: /demo-boulangerie.html
 Disallow: /demo-coach.html
@@ -27,6 +28,7 @@ User-agent: Mistral-User
 Allow: /
 Disallow: /admin/
 Disallow: /merci.html
+Disallow: /desinscription.html
 Disallow: /demo-plombier.html
 Disallow: /demo-boulangerie.html
 Disallow: /demo-coach.html
