@@ -175,8 +175,9 @@
       var tot = l.filter(function (p) { return !p.rembourse; }).reduce(function (a, p) { return a + (p.montant || 0); }, 0);
       main.innerHTML = "<h2>Paiements</h2><p class=\"ad-sub\">" + l.length + " paiement" + (l.length > 1 ? "s" : "") + " · <b>" + eur(tot) + "</b> encaissés (hors remboursés)</p><div class=\"ad-list\">" +
         (l.map(function (p) {
-          return '<div class="ad-row"><div><b>' + (p.tier === "pro" ? "Pro" : "Essentiel") + " · " + eur(p.montant) + "</b><small>" + esc(p.email) + '</small><span class="ad-tag">Payé le ' + esc(dt(p.le, true)) + "</span>" + (p.rembourse ? '<span class="ad-tag r">Remboursé le ' + esc(dt(p.rembourse)) + "</span>" : "") + "</div>" +
-            '<div class="ad-acts">' + (p.rembourse ? "" : '<button type="button" class="ad-ko" data-rb="' + esc(p.id) + '" data-m="' + esc(eur(p.montant)) + '" data-e="' + esc(p.email) + '">Rembourser</button>') + "</div></div>";
+          var vir = /^virement_/.test(p.id || "");
+          return '<div class="ad-row"><div><b>' + (vir ? "🏫 Pack École" : p.tier === "pro" ? "Pro" : "Essentiel") + " · " + eur(p.montant) + "</b><small>" + esc(p.email) + '</small><span class="ad-tag">Payé le ' + esc(dt(p.le, true)) + "</span>" + (vir ? '<span class="ad-tag v">Virement · facture ' + esc(p.id.replace(/^virement_/, "")) + "</span>" : "") + (p.rembourse ? '<span class="ad-tag r">Remboursé le ' + esc(dt(p.rembourse)) + "</span>" : "") + "</div>" +
+            '<div class="ad-acts">' + (p.rembourse || vir ? "" : '<button type="button" class="ad-ko" data-rb="' + esc(p.id) + '" data-m="' + esc(eur(p.montant)) + '" data-e="' + esc(p.email) + '">Rembourser</button>') + "</div></div>";
         }).join("") || '<div class="ad-empty">Aucun paiement pour l\'instant</div>') + "</div>";
     }).catch(erreur);
   }

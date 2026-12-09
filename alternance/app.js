@@ -1966,9 +1966,10 @@
     $("#adm-pay").innerHTML = '<p class="adm-tot">' + l.length + " paiement" + (l.length > 1 ? "s" : "") + " · <b>" + (tot / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" }) + "</b> encaissés (hors remboursés)</p>" +
       (l.length ? l.map(function (p) {
         var m = ((p.montant || 0) / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
-        return '<div class="adm-c"><div class="adm-h"><span class="cp-av">€</span><div><b>' + (p.tier === "pro" ? "Pro" : "Essentiel") + " · " + m + '</b><small>' + esc(p.email) + "</small></div></div>" +
-          '<div class="meta"><span class="tag">Payé le ' + esc(dateCourte(p.le)) + "</span>" + (p.rembourse ? '<span class="tag">Remboursé le ' + esc(dateCourte(p.rembourse)) + "</span>" : "") + "</div>" +
-          (p.rembourse ? "" : '<button type="button" class="btn btn-wide adm-rb" data-rb="' + esc(p.id) + '" data-rbm="' + esc(m) + '" data-rbe="' + esc(p.email) + '">Rembourser ' + esc(m) + "</button>") + "</div>";
+        var vir = /^virement_/.test(p.id || "");
+        return '<div class="adm-c"><div class="adm-h"><span class="cp-av">' + (vir ? "🏫" : "€") + '</span><div><b>' + (vir ? "Pack École" : p.tier === "pro" ? "Pro" : "Essentiel") + " · " + m + '</b><small>' + esc(p.email) + "</small></div></div>" +
+          '<div class="meta"><span class="tag">Payé le ' + esc(dateCourte(p.le)) + "</span>" + (vir ? '<span class="tag">Virement · facture ' + esc(p.id.replace(/^virement_/, "")) + "</span>" : "") + (p.rembourse ? '<span class="tag">Remboursé le ' + esc(dateCourte(p.rembourse)) + "</span>" : "") + "</div>" +
+          (p.rembourse || vir ? "" : '<button type="button" class="btn btn-wide adm-rb" data-rb="' + esc(p.id) + '" data-rbm="' + esc(m) + '" data-rbe="' + esc(p.email) + '">Rembourser ' + esc(m) + "</button>") + "</div>";
       }).join("") : '<div class="empty"><b>Aucun paiement</b>Les achats Essentiel et Pro apparaîtront ici.</div>');
   }
   async function payCharge() {
