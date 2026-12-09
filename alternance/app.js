@@ -1820,6 +1820,7 @@
         var l = (d && d.espaces) || []; if (!l.length) { b.hidden = true; return; }
         var e = l[0]; b.href = "prof.html#" + encodeURIComponent(e.prof_code); b.hidden = false;
         try { localStorage.setItem("tw-ecole-espace", e.prof_code); } catch (x) {}
+        majEleveEcole();
         if (!sessionStorage.getItem("tw-eco-vu")) {
           try { sessionStorage.setItem("tw-eco-vu", "1"); } catch (x) {}
           CNT("alt_eco_login");
@@ -4159,7 +4160,9 @@
   var PISTES = [];
   var INVP = null;
   /* élève d'une classe d'école : pas de recherche d'autres écoles, pas de jeu bonus */
-  function eleveEcole() { return !CURSUS && !!(S.promo && S.promo.ferme); }
+  /* élève d'une classe d'école, ou appareil de l'école (directeur, prof : espace école ouvert ici) → pas de recherche d'écoles ni de bonus */
+  function equipeEcole() { try { return !!localStorage.getItem("tw-ecole-espace"); } catch (x) { return false; } }
+  function eleveEcole() { return !CURSUS && (!!(S.promo && S.promo.ferme) || equipeEcole()); }
   function majEleveEcole() {
     var on = eleveEcole(); document.body.classList.toggle("eleve-ecole", on); majClasse();
     var ck = $("#s-check-s"); if (ck && on && /^Contrat, école/.test(ck.textContent)) ck.textContent = "Contrat, aides, logement… rien oublier";
@@ -4268,7 +4271,7 @@
   setTimeout(function () { autoClasse(false); }, 3000);
   /* bandeau « ma classe » (élève d'une classe d'école) */
   function majClasse() {
-    var on = eleveEcole(), b = $("#classe-band"), hb = $("#cl-btn");
+    var on = eleveEcole() && !!S.promo, b = $("#classe-band"), hb = $("#cl-btn");
     if (hb) hb.hidden = !on;
     if (!b) return; b.hidden = !on; if (!on) return;
     var r = S.promo.res || {};
