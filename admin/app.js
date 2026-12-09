@@ -1209,6 +1209,7 @@ function triBar() {
   const n = triCounts(), tot = Object.entries(n).filter(([k]) => !["pub", "spam"].includes(k)).reduce((a, [, b]) => a + b, 0), f = S.msgCat || "";
   return `<div class="tri"><span class="tri-l">Tri auto des réponses</span>${[["", "Toutes"], ["accepte", CAT.accepte[0]], ["question", CAT.question[0]], ["refus", CAT.refus[0]], ["absence", CAT.absence[0]], ["non_distribue", CAT.non_distribue[0]], ["pub", CAT.pub[0]], ["spam", CAT.spam[0]]].filter((x) => !x[0] || n[x[0]]).map((x) => `<button type="button" class="tri-b ${f === x[0] ? "on" : ""}" data-msgcat="${x[0]}">${x[1]}${x[0] ? ` <b>${n[x[0]]}</b>` : tot ? ` <b>${tot}</b>` : ""}</button>`).join("")}</div>`;
 }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-msgplus]")) { S.msgMax = (S.msgMax || 80) + 80; render(); } });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-msgcat]"); if (!b) return; S.msgCat = b.dataset.msgcat; if (S.view !== "messages") { location.hash = "#messages"; } else render(); });
 VIEWS.messages = function () {
   const arch = !!S.msgArch, list = convs(arch || ["pub", "spam"].includes(S.msgCat)).filter((c) => !S.msgCat || catOf(c) === S.msgCat);
@@ -1216,7 +1217,8 @@ VIEWS.messages = function () {
   <div class="actions"><button class="btn primary" type="button" data-compose-new>+ Nouveau mail</button><button class="btn" type="button" data-syncmail>Actualiser</button><button class="btn ghost" type="button" data-msgarch>${arch ? "Voir la boîte de réception" : "Voir les archives"}</button></div></div>
   ${S.mailError ? `<p class="alert warn" style="margin-bottom:12px">Lecture des mails impossible : ${esc(S.mailError)}. Vérifie les secrets dans Supabase (étape 5 du guide).</p>` : ""}
   ${triBar()}
-  <ul class="list">${list.length ? list.map((c) => `<li class="item click ${c.unread ? "info" : ""}" data-conv="${esc(c.email)}"><div><b>${esc(c.name)}</b>${catChip(catOf(c))}${c.last.boite === "equipe" ? ' <span class="chip">equipe@</span>' : ""}${c.unread ? ` <span class="chip info">${c.unread} non lu${c.unread > 1 ? "s" : ""}</span>` : ""}<small>${esc(c.last.subject || "")} · ${esc((c.last.body || "").replace(/\s+/g, " ").slice(0, 90))}</small></div><small class="num">${fmtWhen(c.last.date)}</small></li>`).join("") : `<li class="item"><div class="empty"><h3>${arch ? "Aucune archive" : "Aucun message"}</h3>${arch ? "" : "Les mails reçus sur contact@ apparaissent ici toutes les 2 minutes."}</div></li>`}</ul>`;
+  <ul class="list">${list.length ? list.slice(0, S.msgMax || 80).map((c) => `<li class="item click ${c.unread ? "info" : ""}" data-conv="${esc(c.email)}"><div><b>${esc(c.name)}</b>${catChip(catOf(c))}${c.last.boite === "equipe" ? ' <span class="chip">equipe@</span>' : ""}${c.unread ? ` <span class="chip info">${c.unread} non lu${c.unread > 1 ? "s" : ""}</span>` : ""}<small>${esc(c.last.subject || "")} · ${esc((c.last.body || "").replace(/\s+/g, " ").slice(0, 90))}</small></div><small class="num">${fmtWhen(c.last.date)}</small></li>`).join("") : `<li class="item"><div class="empty"><h3>${arch ? "Aucune archive" : "Aucun message"}</h3>${arch ? "" : "Les mails reçus sur contact@ apparaissent ici toutes les 2 minutes."}</div></li>`}</ul>
+  ${list.length > (S.msgMax || 80) ? `<div class="actions" style="justify-content:center;margin-top:12px"><button class="btn" type="button" data-msgplus>Voir plus (${list.length - (S.msgMax || 80)} autres conversations)</button></div>` : ""}`;
 };
 function sheetConversation(email) {
   S.convEmail = email;

@@ -585,3 +585,10 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.85em}
 .pf-in{width:100%;min-width:70px;font:inherit;font-size:.85rem;padding:5px 7px;border:1px solid var(--line,#d9dfdc);border-radius:7px;background:transparent;color:inherit}
 .pf-in.num{text-align:right;max-width:90px}
 .pf-in:focus{outline:2px solid var(--accent,#3ddc97);outline-offset:0}
+
+/* Téléphone (Safari iOS) : pas d'animation ni de 3D ligne par ligne sur les longues listes (sinon la page plante) */
+.lite3d .main.enter .list .item,.lite3d .main.enter tbody tr,.lite3d .autolog .item,.lite3d .main.enter .pc,.lite3d .pc.landed{animation:none!important}
+.lite3d .pc,.lite3d .pc:hover,.lite3d .col,.lite3d .col.over,.lite3d .item.click:hover,.lite3d tr.click:hover{transform:none!important;transform-style:flat!important;will-change:auto!important}
+.lite3d .board{perspective:none}
+.lite3d .item,.lite3d .pc{background-image:none}
+.list .item{content-visibility:auto;contain-intrinsic-size:auto 64px}
