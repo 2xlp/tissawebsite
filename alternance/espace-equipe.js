@@ -192,7 +192,7 @@
           var tag = p.actif ? '<span class="ad-tag ' + (p.pack === "essai" ? "o" : "v") + '">' + (p.pack === "essai" ? "Essai" : p.pack === "ecole" ? "Pack École" : p.pack === "classe" ? "Pack Classe" : "Pack Réseau") + " jusqu'au " + esc(fin) + "</span>" : '<span class="ad-tag r">Terminé' + (fin ? " le " + esc(fin) : "") + "</span>";
           var bt = function (pk, t) { return '<button type="button" data-pack="' + pk + '" data-promo="' + esc(p.code) + '" data-nom="' + esc(p.nom) + '">' + t + "</button>"; };
           return '<div class="ad-row"><div><b>' + esc(p.ecole || "—") + " · " + esc(p.nom) + "</b><small>" + esc(p.prof_email || "") + " · code " + esc(p.code) + "</small>" + tag + '<span class="ad-tag">' + (p.membres || 0) + " élève" + ((p.membres || 0) > 1 ? "s" : "") + '</span><span class="ad-tag">Créé le ' + esc(dt(p.created_at)) + "</span></div>" +
-            '<div class="ad-acts">' + (p.prof_code ? '<a href="' + esc(lien) + '" target="_blank" rel="noopener">Ouvrir l\'espace</a><button type="button" data-copie="' + esc(lien) + '">Copier le lien</button>' : "") + bt("classe", "Pack Classe") + bt("ecole", "Pack École") + bt("essai", "+30 j d'essai") + "</div></div>";
+            '<div class="ad-acts">' + (p.prof_code && p.membres ? '<button type="button" data-eleves="' + esc(p.prof_code) + '" data-actif="' + (p.actif ? 1 : 0) + '" data-pk="' + esc(p.pack || "") + '">👥 Voir les ' + p.membres + " élève" + (p.membres > 1 ? "s" : "") + "</button>" : "") + (p.prof_code ? '<a href="' + esc(lien) + '" target="_blank" rel="noopener">Ouvrir l\'espace</a><button type="button" data-copie="' + esc(lien) + '">Copier le lien</button>' : "") + bt("classe", "Pack Classe") + bt("ecole", "Pack École") + bt("essai", "+30 j d'essai") + "</div>" + (p.prof_code ? '<div class="ad-el" data-el="' + esc(p.prof_code) + '" hidden></div>' : "") + "</div>";
         }).join("") || '<div class="ad-empty">Aucun espace école pour l\'instant</div>') + "</div>";
     }).catch(erreur);
   }
@@ -243,6 +243,22 @@
       var q = document.getElementById("jq"); if (q) q.oninput = function () { JQ = q.value; clearTimeout(q._t); q._t = setTimeout(function () { jeu(); }, 400); };
     }).catch(erreur);
   }
+  /* élèves d'un espace école : qui est inscrit, avec quelle adresse, et s'il a bien le Pro offert par le pack */
+  main.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-eleves]"); if (!b) return;
+    var box = main.querySelector('[data-el="' + b.dataset.eleves + '"]'); if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false; box.innerHTML = '<p class="ad-sub">Chargement…</p>';
+    var actif = b.dataset.actif === "1", pk = b.dataset.pk === "ecole" ? "Pack École" : b.dataset.pk === "classe" ? "Pack Classe" : b.dataset.pk === "essai" ? "essai" : "pack";
+    P("prof", { code: b.dataset.eleves }).then(function (d) {
+      var l = (d.membres || []).slice().sort(function (x, y) { return String(y.inscrit_le || y.maj || "").localeCompare(String(x.inscrit_le || x.maj || "")); });
+      box.innerHTML = '<table class="ad-elt"><thead><tr><th>Élève</th><th>Inscrit le</th><th>Pro</th><th>Dernière activité</th></tr></thead><tbody>' + l.map(function (m) {
+        var f = m.fiche || {};
+        return "<tr><td><b>" + esc(m.nom || m.prenom) + "</b>" + (m.email ? "<small>" + esc(m.email) + "</small>" : "<small>sans invitation (ancien lien)</small>") + "</td><td>" + (m.inscrit_le ? esc(dt(m.inscrit_le, true)) : "—") + "</td><td>" +
+          (actif ? '<span class="ad-tag v">✅ Pro offert (' + esc(pk) + ")</span>" : '<span class="ad-tag r">❌ Pack terminé</span>') + (f.compte ? '<span class="ad-tag">Compte créé</span>' : "") + "</td><td>" + esc(dt(m.maj, true)) + "</td></tr>";
+      }).join("") + "</tbody></table>" + ((d.invitations || []).filter(function (i) { return i.statut !== "inscrit"; }).length ? '<p class="ad-sub">' + d.invitations.filter(function (i) { return i.statut !== "inscrit"; }).length + " invitation(s) pas encore utilisée(s).</p>" : "");
+    }).catch(function (er) { box.innerHTML = '<p class="ad-sub">' + esc(er.message) + "</p>"; });
+  });
   main.addEventListener("click", function (e) {
     var b = e.target.closest("[data-jban]");
     if (b) { var on = b.dataset.on === "1"; if (on && !confirm("Bannir ce joueur ? Il ne pourra plus écrire, échanger ni miser, et disparaît du classement.")) return; b.disabled = true; J("admin_joueur", { code: b.dataset.jban, bannir: on }).then(function () { toast(on ? "Joueur banni" : "Joueur débanni"); jeu(); }).catch(function (er) { toast(er.message); b.disabled = false; }); return; }

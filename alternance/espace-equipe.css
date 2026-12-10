@@ -54,3 +54,5 @@
 .ad-empty{text-align:center;color:var(--muted);padding:26px 10px}
 .ad-extrait{margin:6px 0 0;font-size:13px;background:#fff6f6;border-left:3px solid #e5484d;padding:6px 10px;border-radius:6px;white-space:pre-wrap;word-break:break-word}
 .ad-q{width:100%;max-width:420px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.ad-el{grid-column:1/-1;overflow-x:auto;border-top:1px dashed var(--line);padding-top:8px}
+.ad-elt{width:100%;border-collapse:collapse;font-size:13px}.ad-elt th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;font-size:12px}.ad-elt td{padding:6px;border-top:1px solid var(--line);vertical-align:top}.ad-elt td small{display:block}
