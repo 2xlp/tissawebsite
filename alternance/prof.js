@@ -316,11 +316,13 @@
     if (!EQUIPE) { if (b) b.remove(); return; }
     try { localStorage.removeItem("tw-ecole-espace"); } catch (x) {}
     if (!b) { b = document.createElement("div"); b.id = "pf-eq"; b.className = "pf-eq"; document.body.insertBefore(b, document.body.firstChild); }
-    b.innerHTML = lecture() ? '👁 <span><b>Vue équipe TissaWeb : lecture seule.</b> Vous voyez l\'espace de l\'école sans pouvoir rien modifier.</span><button type="button" data-eqmod>✏️ L\'école m\'a demandé de l\'aide : modifier</button>'
-      : '✏️ <span><b>Modification activée</b> (à la demande de l\'école). Tout ce que vous faites est au nom de l\'école.</span><button type="button" data-eqlec>👁 Repasser en lecture seule</button>';
+    var retour = '<a class="pf-eq-r" href="equipe.html#ecoles" data-eqret>← Espace équipe</a>';
+    b.innerHTML = retour + (lecture() ? '👁 <span><b>Vue équipe TissaWeb : lecture seule.</b> Vous voyez l\'espace de l\'école sans pouvoir rien modifier.</span><button type="button" data-eqmod>✏️ L\'école m\'a demandé de l\'aide : modifier</button>'
+      : '✏️ <span><b>Modification activée</b> (à la demande de l\'école). Tout ce que vous faites est au nom de l\'école.</span><button type="button" data-eqlec>👁 Repasser en lecture seule</button>');
   }
   document.addEventListener("click", function (e) {
     if (e.target.closest("[data-eqmod]")) { if (!confirm("L'école vous a bien demandé de l'aide ? Tout ce que vous modifiez (invitations, mails, classes) sera fait au nom de l'école.")) return; try { sessionStorage.setItem("tw-prof-edit-" + code, "1"); } catch (x) {} rendu(); return; }
+    if (e.target.closest("[data-eqret]") && /\/alternance\/equipe\.html/.test(document.referrer) && history.length > 1) { e.preventDefault(); history.back(); return; }
     if (e.target.closest("[data-eqlec]")) { try { sessionStorage.removeItem("tw-prof-edit-" + code); } catch (x) {} rendu(); }
   });
   function rendu() {
