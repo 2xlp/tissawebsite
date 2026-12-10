@@ -62,8 +62,19 @@ const ETAPES = ["Acompte reçu", "Infos et photos reçues", "Maquette envoyée",
 
 /* ================= base de données ================= */
 function dbErr(e) { console.error(e); toast(e && e.message ? "Erreur : " + e.message : "Erreur d'enregistrement"); throw e; }
+// Supabase ne renvoie jamais plus de 1 000 lignes par requête : on charge par paquets de 1 000 (prospects : plus de 10 000)
+async function loadTable(t, max = 50000) {
+  const out = [];
+  for (let from = 0; from < max; from += 1000) {
+    const r = await sb.from(t).select("*").order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, from + 999);
+    if (r.error) return r;
+    out.push(...(r.data || []));
+    if (!r.data || r.data.length < 1000) break;
+  }
+  return { data: out, error: null };
+}
 async function loadAll() {
-  const res = await Promise.all(TABLES.map((t) => sb.from(t).select("*").order("created_at", { ascending: false }).limit(5000)));
+  const res = await Promise.all(TABLES.map((t) => loadTable(t)));
   res.forEach((r, i) => { if (r.error) throw r.error; D[TABLES[i]] = r.data || []; });
   const c = await sb.from("config").select("*").eq("id", "main").maybeSingle();
   D.config = c.data || { id: "main", data: DEF_CFG };
