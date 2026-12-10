@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=177">
+<link rel="stylesheet" href="app.css?v=178">
 <style>
 .hero{position:relative}
 .tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
@@ -145,6 +145,7 @@
     <button role="tab" id="t-profil" aria-controls="v-profil" data-tab="profil"><i>1</i>Profil</button>
     <button role="tab" id="t-cv" aria-controls="v-cv" data-tab="cv"><i>2</i>CV</button>
     <button role="tab" id="t-recherche" aria-controls="v-recherche" data-tab="recherche"><i>3</i>Entreprises</button>
+    <button role="tab" id="t-annonces" aria-controls="v-annonces" data-tab="annonces"><i>★</i><span>Annonces<span class="oj-tl2"> du jour</span></span> <span class="badge" id="badge-annonces" hidden></span></button>
     <button role="tab" id="t-suivi" aria-controls="v-suivi" data-tab="suivi"><i>4</i>Suivi <span class="badge" id="badge-suivi" hidden></span></button>
     <button type="button" id="t-cartes" class="t-cartes" aria-label="Tissa Cards : ouvrir mes boosters"><i>🎴</i>Cartes <span class="badge" id="badge-cartes" hidden></span></button>
   </nav>
@@ -464,6 +465,32 @@
     <div id="r-map" class="rmap" hidden><div id="r-map-c" class="rmap-c" role="region" aria-label="Carte des entreprises"></div><p class="rmap-n" id="r-map-n"></p></div>
     <div id="r-list" class="list" aria-live="polite"></div>
     <button class="btn btn-ghost btn-wide" id="r-more" hidden>Voir plus d'entreprises</button>
+  </section>
+
+  <!-- ANNONCES DU JOUR : offres d'alternance publiées (La bonne alternance), gratuites pour tous -->
+  <section class="view" id="v-annonces" role="tabpanel" aria-labelledby="t-annonces" hidden>
+    <div class="vhead">
+      <h2>Annonces <em class="oj-em">du jour</em></h2>
+      <p id="oj-resume">Les vraies offres d'alternance publiées près de chez toi, de la plus récente à la plus ancienne.</p>
+    </div>
+    <form class="oj-f" id="oj-f" role="search" autocomplete="off" novalidate>
+      <label class="oj-fv"><span>Ville ou code postal</span><input id="oj-ville" name="ville" maxlength="60" placeholder="ex. Dijon ou 75014" enterkeyhint="search" autocomplete="address-level2"></label>
+      <label><span>Rayon</span><select id="oj-rayon" aria-label="Rayon autour de la ville">
+        <option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="30" selected>30 km</option><option value="50">50 km</option><option value="100">100 km</option>
+      </select></label>
+      <label><span>Secteur</span><select id="oj-sec" aria-label="Secteur des annonces"><option value="toutes">Tous les secteurs</option></select></label>
+      <button class="btn btn-accent" type="submit">Voir les annonces</button>
+    </form>
+    <div class="chips oj-j" role="group" aria-label="Date de publication">
+      <button type="button" class="chip" data-ojj="0" aria-pressed="true">Toutes</button>
+      <button type="button" class="chip" data-ojj="1" aria-pressed="false">⚡ Depuis 24 h</button>
+      <button type="button" class="chip" data-ojj="2" aria-pressed="false">Depuis 48 h</button>
+      <button type="button" class="chip" data-ojj="7" aria-pressed="false">Cette semaine</button>
+      <button type="button" class="chip" data-ojj="30" aria-pressed="false">Ce mois-ci</button>
+    </div>
+    <div id="oj-list" class="list oj-list" aria-live="polite"></div>
+    <button class="btn btn-ghost btn-wide" id="oj-more" hidden>Voir plus d'annonces</button>
+    <p class="oj-src">Offres publiées par les entreprises et relayées par <a href="https://labonnealternance.apprentissage.beta.gouv.fr/" target="_blank" rel="noopener">La bonne alternance</a> (service public). Annonces et coordonnées gratuites pour tous.</p>
   </section>
 
   <!-- 4. SUIVI -->
@@ -867,6 +894,6 @@
 <script src="cv.js" defer></script>
 <script src="cartes-data.js?v=9" defer></script>
 <script src="cartes-cursus.js?v=9" defer></script>
-<script src="app.js?v=183" defer></script>
+<script src="app.js?v=184" defer></script>
 </body>
 </html>

@@ -126,7 +126,7 @@
 
   /* ---------- onglets ---------- */
   /* ---------- pages (une page par onglet) ---------- */
-  var PH = { accueil: "", profil: "#profil", cv: "#cv", recherche: "#entreprises", suivi: "#suivi" };
+  var PH = { accueil: "", profil: "#profil", cv: "#cv", recherche: "#entreprises", annonces: "#annonces", suivi: "#suivi" };
   function pageDeHash(h) { for (var k in PH) if (PH[k] && PH[k] === h) return k; return h === "#app" ? null : null; }
   var PAGE = null;
   function page(name, depuisHisto) {
@@ -154,6 +154,7 @@
     if (name === "suivi") renderSuivi();
     if (name === "cv") renderCv();
     if (name === "recherche" && (S.profil || S.quick) && !R.data && !R.loading) search(1);
+    if (name === "annonces") ojOuvre();
   }
   $$(".tabs [data-tab]").forEach(function (b) { b.addEventListener("click", function () { tab(b.dataset.tab, true); }); });
   $("#t-suivi").addEventListener("click", function () { setTimeout(function () { $$("#s-stats .stat b").forEach(function (b) { compte(b, parseInt(b.textContent, 10) || 0, 700); }); }, 30); });
@@ -376,6 +377,7 @@
       var seen = {}; R.items.forEach(function (x) { seen[keyOf(x)] = 1; });
       d.results.forEach(function (x) { if (!seen[keyOf(x)]) R.items.push(x); });
       chargeStats(d.results);
+      if (!d.ecole) chargeContacts(d.results);
       if (page === 1 && !R.nom && d.commune && d.commune.dep) chargeOffresTissa(d.commune.dep);
       var nOff = d.results.filter(function (x) { return x.type === "offre"; }).length;
       $("#r-resume").innerHTML = d.ecole ? "<b>" + d.total.toLocaleString("fr-FR") + "</b> école" + (d.total > 1 ? "s" : "") + " et organisme" + (d.total > 1 ? "s" : "") + " de formation" + (d.nom ? " pour « " + esc(d.nom) + " »" : "") + (d.dep ? " dans le département " + esc(d.dep) : " dans toute la France") + ", les plus proches d'abord." :
@@ -439,6 +441,7 @@
       '<p class="addr">' + esc(x.adresse) + "</p>" +
       (x.description && mode !== "suivi" ? '<p class="desc">' + esc(x.description) + "</p>" : "") +
       (x.dirigeant ? '<p class="who">Dirigeant : <b>' + esc(x.dirigeant.nom) + "</b>" + (x.dirigeant.qualite ? ", " + esc(low1(x.dirigeant.qualite)) : "") + "</p>" : "") +
+      (mode !== "suivi" ? '<div class="oj-ct" data-ctbox="' + esc(id) + '">' + ctBloc(x, id) + "</div>" : "") +
       (mode === "suivi" ? suiviBloc(id, s) :
         '<div class="card-act"><button class="btn btn-accent" data-open="' + esc(id) + '">' + (s ? "Revoir ma candidature" : "Préparer ma candidature") + '</button><button class="btn btn-ghost" data-hide="' + esc(id) + '" aria-label="Masquer ' + esc(court) + '">Masquer</button></div>') +
       "</article>";
@@ -550,6 +553,255 @@
     if (S.likes && S.likes[id]) return S.likes[id].e;
     return S.suivi[id] && S.suivi[id].e;
   }
+
+  /* ---------- coordonnées sur les fiches entreprises (mail, téléphone, site) ---------- */
+  /* Sources : données de l'offre (La bonne alternance), coordonnées publiques déjà trouvées (alt_contacts, lues par tw-alt-annonces?action=contacts),
+     puis recherche à la demande (tw-alt-contact : OpenStreetMap + site de l'entreprise, IA seulement si l'élève le demande). Rien n'est inventé. Gratuit pour tous. */
+  var API_OJ = API.replace("tw-alternance", "tw-alt-annonces");
+  async function apiOj(action, body) {
+    var r = await fetch(API_OJ + "?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var e = new Error(d.error || "Erreur " + r.status); e.status = r.status; throw e; }
+    return d;
+  }
+  function ctConnu(x) {
+    var k = keyOf(x), c = CT[k] || x.ct || null;
+    if (!c && S.likes) { var lk = Object.keys(S.likes).find(function (i) { return S.likes[i] && S.likes[i].ct && S.likes[i].e && keyOf(S.likes[i].e) === k; }); if (lk) c = S.likes[lk].ct; }
+    var mails = ((c && c.mails) || []).slice(0, 4);
+    if (x.mail && mails.indexOf(x.mail) < 0) mails.unshift(x.mail);
+    return { mails: mails, tel: (c && c.tel) || (x.apply && x.apply.phone) || "", site: (c && c.site) || x.site || "", cherche: !!CT[k], ia: !!(CT[k] && (CT[k].ia || CT[k].fin)), sources: (c && c.sources) || [] };
+  }
+  function ctBloc(x, ref) {
+    if (!x.nom) return '<p class="oj-ctn">L\'entreprise n\'est pas nommée dans cette offre : ses coordonnées ne sont pas publiées. Postule depuis l\'offre d\'origine.</p>';
+    var c = ctConnu(x), l = c.mails.map(function (m) { return '<a href="mailto:' + esc(m) + '">✉️ ' + esc(m) + "</a>"; });
+    if (c.tel) l.push('<a href="tel:' + esc(c.tel.replace(/[^\d+]/g, "")) + '">📞 ' + esc(c.tel) + "</a>");
+    if (c.site && /^https?:\/\//i.test(c.site)) l.push('<a href="' + esc(c.site) + '" target="_blank" rel="noopener">🌐 ' + esc(c.site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")) + " ↗</a>");
+    var h = l.join("");
+    if (!c.mails.length) {
+      if (!c.cherche) h += '<button type="button" data-ctc="' + esc(ref) + '">📇 ' + (l.length ? "Chercher son mail" : "Chercher ses coordonnées") + "</button>";
+      else {
+        var n = nomCourt(x.nom), ou = x.ville || x.cp || "";
+        if (!l.length) h = '<span class="oj-ctn">Pas de coordonnées publiques trouvées.</span>';
+        if (!c.ia) h += '<button type="button" data-ctc="' + esc(ref) + '" data-ia="1">🔎 Chercher son mail avec l\'IA</button>';
+        h += '<a href="https://www.google.com/search?q=' + encodeURIComponent('"' + n + '" ' + ou + " contact") + '" target="_blank" rel="noopener">Google ↗</a>' +
+          '<a href="https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=' + encodeURIComponent(n) + "&ou=" + encodeURIComponent(ou) + '" target="_blank" rel="noopener">Pages Jaunes ↗</a>';
+      }
+    }
+    return h;
+  }
+  function ctItem(ref) { return ref.indexOf("oj:") === 0 ? ojFind(ref.slice(3)) : findItem(ref); }
+  function ctMaj(x) {
+    var k = keyOf(x);
+    $$("[data-ctbox]").forEach(function (b) { var y = ctItem(b.dataset.ctbox); if (y && keyOf(y) === k) b.innerHTML = ctBloc(y, b.dataset.ctbox); });
+  }
+  async function ctCherche(x, ia) {
+    var k = keyOf(x);
+    var r = await fetch(API.replace("tw-alternance", "tw-alt-contact"), { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ siret: x.siret || "", siren: x.siren || "", nom: nomCourt(x.nom), ville: x.ville || "", lat: x.lat, lon: x.lon, site: x.site || "", activite: x.activite || "", ia: !!ia, osm: await osmContact(x) }) });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || "Erreur");
+    if (ia) d.fin = 1;
+    CT[k] = d; return d;
+  }
+  document.addEventListener("click", async function (e) {
+    var b = e.target.closest && e.target.closest("[data-ctc]"); if (!b) return;
+    var x = ctItem(b.dataset.ctc), box = b.closest("[data-ctbox]"); if (!x || !box) return;
+    var ia = b.dataset.ia === "1";
+    box.innerHTML = '<span class="oj-ctn"><i class="live-dot"></i> ' + (ia ? "L'IA cherche son mail public (jusqu'à 30 secondes)…" : "Je cherche ses coordonnées…") + "</span>";
+    CNT(ia ? "alt_ct_ia" : "alt_ct");
+    try { await ctCherche(x, ia); } catch (er) { toast(er.message); if (!CT[keyOf(x)]) { box.innerHTML = ctBloc(x, b.dataset.ctc); return; } }
+    ctMaj(x);
+  });
+  var ctDem = {};
+  function chargeContacts(l) {
+    var cles = [];
+    (l || []).forEach(function (x) { var k = x.siret || x.siren; if (k && !ctDem[k] && !x.ct) { ctDem[k] = 1; cles.push(k); } });
+    if (!cles.length) return;
+    apiOj("contacts", { cles: cles.slice(0, 300) }).then(function (d) {
+      var c = d.contacts || {}, n = 0;
+      R.items.forEach(function (x) { var v = c[x.siret] || c[x.siren]; if (v && !x.ct) { x.ct = v; n++; } });
+      if (n && (modeR() === "liste" || modeR() === "fav")) renderList();
+    }).catch(function () {});
+  }
+
+  /* ---------- Annonces du jour (fonction tw-alt-annonces) ---------- */
+  /* Vraies offres d'alternance publiées (La bonne alternance), de la plus récente à la plus ancienne. Toujours gratuites, sans compte ni Pass. */
+  var OJ = { items: [], page: 0, pages: 0, data: null, loading: false, ouvert: {}, pret: false, le: 0 };
+  var OJ_PART = { offres_emploi_lba: "La bonne alternance", ATS_Hellowork: "Hellowork" }, OJ_TT = { onsite: "Sur site", hybrid: "Télétravail partiel", remote: "Télétravail" };
+  function ojFind(id) { for (var i = 0; i < OJ.items.length; i++) if (OJ.items[i].id === id) return OJ.items[i]; return null; }
+  function ojJours(iso) { var d = new Date(iso), n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); }
+  function ojQuand(iso) {
+    if (!iso) return "";
+    var j = ojJours(iso);
+    return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : j < 60 ? "il y a " + j + " jours" : "le " + dateFr(iso);
+  }
+  function ojNeuf(iso) { return !!iso && Date.now() - new Date(iso).getTime() < 48 * 3600000; }
+  function ojSecLabel(k) { var o = $('#oj-sec option[value="' + k + '"]'); return o ? o.textContent : ""; }
+  /* version courte de l'annonce pour le panneau candidature et le suivi (sauvegardés dans le navigateur et le compte) */
+  function ojLeger(x) {
+    var o = {};
+    ["type", "id", "siren", "siret", "nom", "activite", "naf", "effectif", "groupe", "adresse", "cp", "ville", "lat", "lon", "km", "site", "titre", "debut", "duree", "partenaire", "apply", "dirigeant", "ct", "publie"].forEach(function (k) { if (x[k] !== undefined) o[k] = x[k]; });
+    o.description = String(x.description || "").slice(0, 900);
+    if (!o.nom) o.nom = "Entreprise non précisée";
+    if (!o.activite) o.activite = "Offre d'alternance";
+    return o;
+  }
+  function ojDetail(x) {
+    var ul = function (t, l) { return l && l.length ? "<h4>" + t + '</h4><ul class="oj-ul">' + l.map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</ul>" : ""; };
+    var part = OJ_PART[x.partenaire] || String(x.partenaire || "").replace(/_/g, " ");
+    var infos = [x.adresse, x.effectif, x.publie ? "Publiée le " + dateFr(x.publie) + (part ? " via " + part : "") : "", x.expire ? "jusqu'au " + dateFr(x.expire) : ""].filter(Boolean);
+    var u = x.apply && x.apply.url, lba = x.lba_url && x.lba_url !== u ? x.lba_url : "";
+    return '<div class="oj-x">' +
+      "<h4>La mission</h4>" + '<p class="oj-t">' + esc(x.description || "Le descriptif n'est pas fourni : ouvre l'offre d'origine.") + "</p>" +
+      ul("Qualités attendues", x.competences) + ul("Ce que tu vas apprendre", x.acquis) +
+      (x.entreprise_desc ? "<h4>L'entreprise</h4>" + '<p class="oj-t">' + esc(x.entreprise_desc) + "</p>" : "") +
+      (infos.length ? '<p class="oj-i">' + esc(infos.join(" · ")) + "</p>" : "") +
+      "<h4>Contact</h4>" +
+      (x.apply && x.apply.recipient_id && FL.postuler && x.nom ? '<p class="oj-i">✉️ Cette entreprise reçoit les candidatures par La bonne alternance : touche « Postuler », ta candidature lui est transmise.</p>' : "") +
+      '<div class="oj-ct" data-ctbox="oj:' + esc(x.id) + '">' + ctBloc(x, "oj:" + x.id) + "</div>" +
+      '<div class="links oj-lk">' +
+      (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Voir l\'offre d\'origine ↗</a>' : "") +
+      (lba ? '<a href="' + esc(lba) + '" target="_blank" rel="noopener">Sur La bonne alternance ↗</a>' : "") +
+      (x.adresse ? '<a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(x.adresse) + (S.profil && S.profil.ville ? "&origin=" + encodeURIComponent(S.profil.ville) : "") + '" target="_blank" rel="noopener">Y aller en bus / tram ↗</a>' : "") +
+      (x.siren ? '<a href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + encodeURIComponent(x.siren) + '" target="_blank" rel="noopener">Fiche officielle ↗</a>' : "") +
+      "</div></div>";
+  }
+  function ojCard(x, i) {
+    var s = S.suivi[keyOf(x)], ouvert = !!OJ.ouvert[x.id], neuf = ojNeuf(x.publie);
+    var nom = x.nom ? nomCourt(x.nom) : "Entreprise non précisée", lieu = [x.ville || "", x.cp ? "(" + x.cp + ")" : ""].filter(Boolean).join(" ");
+    var tags = [];
+    if (neuf) tags.push('<span class="tag hot">Nouveau</span>');
+    (x.contrat || []).forEach(function (c) { tags.push('<span class="tag g">' + esc(c) + "</span>"); });
+    if (x.niveau) tags.push('<span class="tag">🎓 ' + esc(x.niveau) + "</span>");
+    if (x.duree) tags.push('<span class="tag">' + esc(x.duree) + "</span>");
+    if (x.debut && !isNaN(new Date(x.debut))) tags.push('<span class="tag">Début ' + esc(new Date(x.debut).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })) + "</span>");
+    if (x.km != null) tags.push('<span class="tag">' + (x.km < 1 ? "moins de 1 km" : String(x.km).replace(".", ",") + " km") + "</span>");
+    if (x.postes > 1) tags.push('<span class="tag">' + x.postes + " postes</span>");
+    if (OJ_TT[x.teletravail]) tags.push('<span class="tag">' + OJ_TT[x.teletravail] + "</span>");
+    if (ecole(x)) tags.push('<span class="tag warn" title="' + esc(ECOLE_TIP) + '">⚠️ Peut-être une école</span>');
+    if (s) tags.push('<span class="tag g">✓ Dans ton suivi</span>');
+    var c = ctConnu(x);
+    if (!ouvert && x.nom && (c.mails.length || c.tel)) tags.push('<span class="tag g">📇 Contact connu</span>');
+    var u = x.apply && x.apply.url;
+    return '<article class="card oj-c' + (s ? " done" : "") + (ouvert ? " on" : "") + '" data-oj="' + esc(x.id) + '" style="--n:' + Math.min(i, 10) + '">' +
+      '<div class="oj-h"><div><h3 data-oj-open>' + esc(x.titre) + '</h3><p class="full"><b>' + esc(nom) + "</b>" + (lieu ? " · 📍 " + esc(lieu) : "") + "</p></div>" +
+      (x.publie ? '<span class="oj-d' + (neuf ? " neuf" : "") + '">' + esc(ojQuand(x.publie)) + "</span>" : "") + "</div>" +
+      '<div class="meta">' + (x.activite ? '<span class="tag">' + esc(x.activite) + "</span>" : "") + tags.join("") + "</div>" +
+      (ouvert ? ojDetail(x) : '<p class="desc">' + esc(String(x.description || "").replace(/\s+/g, " ").slice(0, 280)) + "</p>") +
+      '<div class="card-act oj-act">' +
+      (x.nom || !u ? '<button type="button" class="btn btn-accent" data-oj-post>' + (s ? "Revoir ma candidature" : "Postuler") + "</button>" : '<a class="btn btn-accent" href="' + esc(u) + '" target="_blank" rel="noopener">Postuler sur le site ↗</a>') +
+      '<button type="button" class="btn btn-ghost" data-oj-open aria-expanded="' + ouvert + '">' + (ouvert ? "Replier" : "Voir l'annonce") + "</button>" +
+      '<button type="button" class="btn btn-ghost" data-oj-suivi title="J\'ai postulé : ajouter cette annonce à mon suivi" aria-label="J\'ai postulé : ajouter à mon suivi"' + (s ? " disabled" : "") + ">" + (s ? "✓ Suivie" : "＋ Suivi") + "</button>" +
+      "</div></article>";
+  }
+  function ojRender() {
+    var list = $("#oj-list"), d = OJ.data, st = S.oj || {};
+    if (!d) return;
+    if (!OJ.items.length) {
+      list.innerHTML = d.jours && d.total_tout ? '<div class="empty"><b>Aucune annonce publiée ' + (d.jours === 1 ? "depuis 24 h" : d.jours === 2 ? "depuis 48 h" : d.jours === 7 ? "cette semaine" : "ce mois-ci") + " ici</b>Il y en a " + d.total_tout + " plus ancienne" + (d.total_tout > 1 ? "s" : "") + " : touche « Toutes ».</div>"
+        : '<div class="empty"><b>Aucune annonce en ce moment ici</b>' + (d.rayon < 100 ? "Élargis le rayon (50 ou 100 km)" : "Essaie une autre ville") + (st.sec && st.sec !== "toutes" ? ", choisis « Tous les secteurs »" : "") + ". Beaucoup d'alternances se trouvent aussi en candidature spontanée : regarde l'onglet Entreprises.</div>";
+    } else list.innerHTML = OJ.items.map(ojCard).join("");
+    $("#oj-more").hidden = OJ.page >= OJ.pages;
+  }
+  function ojMaj() { var v = $("#v-annonces"); if (v && !v.hidden && OJ.data) ojRender(); }
+  function ojUne(x) { var el = $('#oj-list [data-oj="' + x.id + '"]'); if (el) el.outerHTML = ojCard(x, 0); }
+  async function ojCharge(page) {
+    var ville = $("#oj-ville").value.trim();
+    $("#oj-ville").toggleAttribute("aria-invalid", ville.length < 2);
+    if (ville.length < 2) { toast("Indique une ville ou un code postal"); $("#oj-ville").focus(); return; }
+    if (OJ.loading) return;
+    OJ.loading = true;
+    var st = S.oj = S.oj || {};
+    st.ville = ville; st.rayon = +$("#oj-rayon").value || 30; st.sec = $("#oj-sec").value || "toutes"; store();
+    var list = $("#oj-list");
+    if (page === 1) {
+      OJ.items = []; OJ.ouvert = {}; OJ.data = null;
+      list.innerHTML = '<div class="empty"><b><i class="live-dot"></i> Je cherche les annonces…</b>Offres d\'alternance publiées autour de ' + esc(ville) + ".</div>";
+      $("#oj-more").hidden = true; $("#oj-resume").textContent = "Recherche en cours…";
+    }
+    $("#oj-more").disabled = true;
+    try {
+      var d = await apiOj("annonces", { ville: ville, rayon: st.rayon, secteur: st.sec, jours: st.jours || 0, page: page });
+      OJ.data = d; OJ.page = d.page; OJ.pages = d.pages; OJ.le = Date.now();
+      var vus = {}, lab = st.sec !== "toutes" ? ojSecLabel(st.sec) : "";
+      OJ.items.forEach(function (x) { vus[x.id] = 1; });
+      (d.results || []).forEach(function (x) {
+        if (vus[x.id]) return;
+        if (!x.activite && lab) x.activite = lab;
+        if (x.ct && (x.ct.mails || []).length && !CT[keyOf(x)]) CT[keyOf(x)] = x.ct;
+        OJ.items.push(x);
+      });
+      var h = new Date(d.maj || Date.now()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      $("#oj-resume").innerHTML = '<span class="live"><i class="live-dot"></i>EN DIRECT · ' + h + "</span><b>" + d.total.toLocaleString("fr-FR") + "</b> annonce" + (d.total > 1 ? "s" : "") + " d'alternance" +
+        (d.jours === 1 ? " depuis 24 h" : d.jours === 2 ? " depuis 48 h" : d.jours === 7 ? " cette semaine" : d.jours === 30 ? " ce mois-ci" : "") +
+        " à moins de " + d.rayon + " km de " + esc(d.commune.nom) + (lab ? " en " + esc(low1(lab)) : "") +
+        (!d.jours && d.nouveaux ? ", dont <b>" + d.nouveaux + "</b> nouvelle" + (d.nouveaux > 1 ? "s" : "") + " (moins de 48 h)" : "") + ", les plus récentes d'abord.";
+      if (page === 1) { compte($("#oj-resume > b"), d.total); var bg = $("#badge-annonces"); if (bg && !d.jours) { bg.hidden = !d.nouveaux; bg.textContent = d.nouveaux > 99 ? "99+" : d.nouveaux; } CNT("alt_oj"); }
+      ojRender();
+    } catch (e) {
+      if (page === 1) { list.innerHTML = '<div class="empty"><b>Oups</b>' + esc(e.message) + "</div>"; $("#oj-resume").textContent = "Les annonces n'ont pas pu être chargées."; }
+      else toast(e.message);
+    } finally { OJ.loading = false; $("#oj-more").disabled = false; }
+  }
+  function ojOuvre() {
+    var st = S.oj = S.oj || {};
+    if (!OJ.pret) {
+      OJ.pret = true;
+      var sel = $("#oj-sec");
+      [].forEach.call(F.secteur.options, function (o) { if (o.value && o.value !== "autre" && o.value !== "toutes") sel.appendChild(new Option(o.textContent, o.value)); });
+      sel.value = st.sec || "toutes"; if (!sel.value) sel.value = "toutes";
+      $("#oj-rayon").value = String(st.rayon || 30); if (!$("#oj-rayon").value) $("#oj-rayon").value = "30";
+      $("#oj-ville").value = st.ville || (S.profil && S.profil.ville) || (S.quick && S.quick.ville) || "";
+      $$("[data-ojj]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.ojj === (st.jours || 0))); });
+    }
+    if ($("#oj-ville").value.trim().length >= 2) { if (!OJ.loading && (!OJ.data || Date.now() - OJ.le > 30 * 60000)) ojCharge(1); else ojRender(); }
+    else if (!OJ.data) $("#oj-list").innerHTML = '<div class="empty"><b>Où cherches-tu ?</b>Indique ta ville ou ton code postal pour voir les annonces d\'alternance du moment.</div>';
+  }
+  $("#oj-f").addEventListener("submit", function (e) { e.preventDefault(); try { $("#oj-ville").blur(); } catch (x) {} OJ.loading || ojCharge(1); });
+  $("#oj-rayon").addEventListener("change", function () { if ($("#oj-ville").value.trim().length >= 2) ojCharge(1); });
+  $("#oj-sec").addEventListener("change", function () { if ($("#oj-ville").value.trim().length >= 2) ojCharge(1); });
+  $$("[data-ojj]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (OJ.loading) return;
+      (S.oj = S.oj || {}).jours = +b.dataset.ojj || 0; store();
+      $$("[data-ojj]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      if ($("#oj-ville").value.trim().length >= 2) ojCharge(1);
+    });
+  });
+  $("#oj-more").addEventListener("click", function () { ojCharge(OJ.page + 1); });
+  $("#oj-list").addEventListener("click", function (e) {
+    var art = e.target.closest("[data-oj]"); if (!art) return;
+    var x = ojFind(art.dataset.oj); if (!x) return;
+    if (e.target.closest("[data-oj-open]")) {
+      OJ.ouvert[x.id] = !OJ.ouvert[x.id]; ojUne(x);
+      if (OJ.ouvert[x.id]) {
+        CNT("alt_oj_vue");
+        /* à l'ouverture : on cherche tout de suite ses coordonnées publiques (sans IA) si on ne les a pas */
+        if (x.nom && !ctConnu(x).mails.length && !CT[keyOf(x)]) {
+          var box = $('[data-ctbox="oj:' + x.id + '"]'); if (box) box.innerHTML = '<span class="oj-ctn"><i class="live-dot"></i> Je cherche ses coordonnées…</span>';
+          ctCherche(x, false).catch(function () {}).then(function () { ctMaj(x); });
+        }
+      } else { var el = $('#oj-list [data-oj="' + x.id + '"]'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" }); }
+      return;
+    }
+    if (e.target.closest("[data-oj-post]")) {
+      if (!S.profil) { toast("Remplis ton profil (1 min) pour préparer ta candidature"); tab("profil", true); return; }
+      CNT("alt_oj_post");
+      var id = keyOf(x);
+      openSheet(S.suivi[id] ? S.suivi[id].e : ojLeger(x), S.suivi[id] ? (S.suivi[id].doc || "mail") : "mail");
+      return;
+    }
+    if (e.target.closest("[data-oj-suivi]")) {
+      if (!S.profil) { toast("Remplis ton profil (1 min) pour suivre tes candidatures"); tab("profil", true); return; }
+      var k = keyOf(x);
+      if (S.suivi[k]) { toast("Déjà dans ton suivi"); return; }
+      if (suiviPlein()) { paywall("suivi"); return; }
+      var lg = ojLeger(x);
+      S.suivi[k] = { e: lg, statut: "envoye", date: new Date().toISOString(), textes: {}, via: "annonce" }; statEvt(lg, "envoi");
+      save(); badge(); ojUne(x); CNT("alt_oj_suivi");
+      toast("Ajoutée à ton suivi. On te rappelle de relancer dans " + RELANCE_J + " jours.");
+    }
+  });
 
   /* ---------- swipe ---------- */
   var SW = { hist: [] };
@@ -666,6 +918,7 @@
       (x.description ? '<p class="sw-desc">' + esc(x.description) + "</p>" : "") +
       '<p class="sw-addr">' + esc(x.adresse || "") + "</p>" +
       (x.dirigeant ? '<p class="sw-who">👤 ' + esc(x.dirigeant.nom) + (x.dirigeant.qualite ? ", " + esc(low1(x.dirigeant.qualite)) : "") + "</p>" : "") +
+      (function (c) { var l = []; if (c.mails[0]) l.push("✉️ " + c.mails[0]); if (c.tel) l.push("📞 " + c.tel); if (!l.length && c.site) l.push("🌐 " + c.site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")); return l.length ? '<p class="sw-who">' + esc(l.join(" · ")) + "</p>" : ""; })(ctConnu(x)) +
       "</div></article>";
   }
   function renderSwipe(items) {
@@ -1008,14 +1261,14 @@
         '<p class="cnt-s">' + (mails.length ? "Touche une adresse pour l'utiliser. " : "") + "Trouvé sur " + esc((c.sources || []).join(" et ") || "des sources publiques") + ". Vérifie avant d'envoyer.</p>";
       if (mails.length && !$("#sh-to").value.trim()) { $("#sh-to").value = mails[0]; $("#sh-to").dispatchEvent(new Event("input", { bubbles: true })); aff(c); }
     }
-    if (CT[id]) { aff(CT[id]); return; }
+    if (CT[id] && ((CT[id].mails || []).length || CT[id].ia || CT[id].fin)) { aff(CT[id]); return; }
     box.innerHTML = '<p class="cnt-t"><i class="live-dot"></i>Je cherche ses coordonnées…</p>';
     try {
       var r = await fetch(API.replace("tw-alternance", "tw-alt-contact"), { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ siret: x.siret || "", siren: x.siren || "", nom: nomCourt(x.nom), ville: x.ville || "", lat: x.lat, lon: x.lon, site: x.site || "", activite: x.activite || "", ia: true, osm: await osmContact(x) }) });
       var d = await r.json().catch(function () { return {}; });
       if (!r.ok) throw new Error(d.error || "Erreur");
-      CT[id] = d; aff(d);
+      d.fin = 1; CT[id] = d; aff(d); ctMaj(x);
     } catch (e) { if (cur === x) box.innerHTML = ""; }
   }
   $("#sh-links").addEventListener("click", function (e) {
@@ -1030,7 +1283,7 @@
     $$("[data-ctm]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     toast("Adresse ajoutée");
   });
-  function closeSheet() { tapeFin(); $("#sheet").hidden = true; document.body.style.overflow = ""; cur = null; PJ = { cv: null, lettre: null }; }
+  function closeSheet() { tapeFin(); $("#sheet").hidden = true; document.body.style.overflow = ""; cur = null; PJ = { cv: null, lettre: null }; ojMaj(); }
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
   $$("[data-doc]").forEach(function (b) { b.addEventListener("click", function () { setDoc(b.dataset.doc).then(prepare); }); });
@@ -4728,7 +4981,7 @@
     charge();
   }
   fillForm(); badge();
-  var start = location.hash === "#suivi" ? "suivi" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
+  var start = location.hash === "#suivi" ? "suivi" : location.hash === "#annonces" ? "annonces" : location.hash === "#entreprises" && (S.profil || S.quick) ? "recherche" : !S.profil ? "profil" : location.hash === "#cv" || !S.cvMode ? "cv" : "recherche";
   if (location.hash === "#cv" && !S.profil) toast("Remplis d'abord ton profil, ensuite on fait ton CV");
   var direct = pageDeHash(location.hash) || location.hash === "#app";
   if (direct || S.profil) tab(start); else { tab(start); PAGE = null; page("accueil"); }
