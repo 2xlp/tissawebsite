@@ -658,6 +658,7 @@
       (infos.length ? '<p class="oj-i">' + esc(infos.join(" · ")) + "</p>" : "") +
       "<h4>Contact</h4>" +
       (x.apply && x.apply.recipient_id && FL.postuler && x.nom ? '<p class="oj-i">✉️ Cette entreprise reçoit les candidatures par La bonne alternance : touche « Postuler », ta candidature lui est transmise.</p>' : "") +
+      (x.dirigeant && x.dirigeant.nom ? '<p class="who">👤 Dirigeant : <b>' + esc(x.dirigeant.nom) + "</b>" + (x.dirigeant.qualite ? ", " + esc(low1(x.dirigeant.qualite)) : "") + ' <span class="who-src">(annuaire officiel des entreprises)</span></p>' : "") +
       '<div class="oj-ct" data-ctbox="oj:' + esc(x.id) + '">' + ctBloc(x, "oj:" + x.id) + "</div>" +
       '<div class="links oj-lk">' +
       (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">Voir l\'offre d\'origine ↗</a>' : "") +

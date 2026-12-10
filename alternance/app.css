@@ -107,6 +107,8 @@ input[aria-invalid="true"]{border-color:var(--bad)}
 .tag.w{background:var(--warn-soft);color:var(--warn)}
 .addr{font-size:14px;color:var(--muted);margin:0}
 .who{font-size:14px;margin:0;color:var(--ink-2)}
+.who-src{font-size:12px;color:var(--muted)}
+.oj-c .who{margin:10px 0 0}
 .card-act{display:flex;gap:8px;margin-top:2px}
 .card-act .btn{min-height:42px;padding:9px 14px;font-size:15px}
 .card-act .btn-accent{flex:1}
