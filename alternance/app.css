@@ -2763,7 +2763,7 @@ html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
 
 /* élève d'une classe d'école : ni recherche d'écoles, ni jeu bonus */
 .eleve-ecole #t-cartes,.eleve-ecole #bonus-row,.eleve-ecole #s-cartes,.eleve-ecole [data-nomk="ecole"],.eleve-ecole .pill-btn.pill-eco,.eleve-ecole .eco-band,.eleve-ecole .annonce{display:none!important}
-.eleve-ecole .tabs{grid-template-columns:repeat(5,1fr)}
+.eleve-ecole .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 .eleve-ecole .foot-l:has(a[href="ecoles.html"]){display:none}
 
 .pf-vc{margin-top:6px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--accent,#0E9476)}
@@ -2841,3 +2841,12 @@ html.cursus-jeu #cartes-b .bst-head #bst-tot{color:#ffd76a!important}
 .oj-act .btn[disabled]{opacity:.6;cursor:default}
 .oj-src{margin:14px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
 #oj-resume b{color:var(--ink)}
+
+/* ---------- annonces recommandées par l'école (en tête de l'onglet Annonces du jour) ---------- */
+.oj-reco-h{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px 14px;border-radius:14px;background:linear-gradient(120deg,#FFF4C7,#FFFBEA);border:1px solid #F1DC8A;color:#5C4500}
+.oj-reco-h b{font:700 16px var(--display);letter-spacing:-.01em}
+.oj-reco-h span{font-size:13.5px}
+.oj-reco-f{grid-column:1/-1;margin:6px 0 0;padding-top:12px;border-top:1px dashed var(--line);font:700 13px var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.oj-c.reco{border-color:#E9C84A;box-shadow:0 0 0 1px #E9C84A,var(--shadow)}
+.tag.reco{background:#FFF4C7;color:#5C4500;font-weight:700}
+.oj-note{margin:0;padding:8px 12px;border-radius:10px;background:#FFFBEA;font-size:14px;color:var(--ink-2);overflow-wrap:anywhere}

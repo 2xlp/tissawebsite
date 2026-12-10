@@ -626,9 +626,16 @@
 
   /* ---------- Annonces du jour (fonction tw-alt-annonces) ---------- */
   /* Vraies offres d'alternance publiées (La bonne alternance), de la plus récente à la plus ancienne. Toujours gratuites, sans compte ni Pass. */
-  var OJ = { items: [], page: 0, pages: 0, data: null, loading: false, ouvert: {}, pret: false, le: 0 };
+  var OJ = { items: [], recos: [], page: 0, pages: 0, data: null, loading: false, ouvert: {}, pret: false, le: 0 };
   var OJ_PART = { offres_emploi_lba: "La bonne alternance", ATS_Hellowork: "Hellowork" }, OJ_TT = { onsite: "Sur site", hybrid: "Télétravail partiel", remote: "Télétravail" };
-  function ojFind(id) { for (var i = 0; i < OJ.items.length; i++) if (OJ.items[i].id === id) return OJ.items[i]; return null; }
+  function ojFind(id) { var l = ojRecos().concat(OJ.items); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  /* annonces recommandées par l'école de l'élève (chargées par ecoleMaj), affichées en tête de la liste */
+  function ojRecos() { var n = new Date().toISOString(); return S.promo ? (OJ.recos || []).filter(function (x) { return !x.expire || x.expire > n; }) : []; }
+  function ojRecosHtml() {
+    var l = ojRecos(); if (!l.length) return "";
+    return '<div class="oj-reco-h"><b>⭐ Recommandée' + (l.length > 1 ? "s" : "") + " par ton école</b><span>" + l.length + " annonce" + (l.length > 1 ? "s" : "") + " choisie" + (l.length > 1 ? "s" : "") + " pour ta classe</span></div>" +
+      l.map(ojCard).join("") + '<div class="oj-reco-f">Toutes les annonces</div>';
+  }
   function ojJours(iso) { var d = new Date(iso), n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); }
   function ojQuand(iso) {
     if (!iso) return "";
@@ -671,6 +678,7 @@
     var s = S.suivi[keyOf(x)], ouvert = !!OJ.ouvert[x.id], neuf = ojNeuf(x.publie);
     var nom = x.nom ? nomCourt(x.nom) : "Entreprise non précisée", lieu = [x.ville || "", x.cp ? "(" + x.cp + ")" : ""].filter(Boolean).join(" ");
     var tags = [];
+    if (x.reco) tags.push('<span class="tag reco">⭐ Recommandée par ton école</span>');
     if (neuf) tags.push('<span class="tag hot">Nouveau</span>');
     (x.contrat || []).forEach(function (c) { tags.push('<span class="tag g">' + esc(c) + "</span>"); });
     if (x.niveau) tags.push('<span class="tag">🎓 ' + esc(x.niveau) + "</span>");
@@ -684,10 +692,11 @@
     var c = ctConnu(x);
     if (!ouvert && x.nom && (c.mails.length || c.tel)) tags.push('<span class="tag g">📇 Contact connu</span>');
     var u = x.apply && x.apply.url;
-    return '<article class="card oj-c' + (s ? " done" : "") + (ouvert ? " on" : "") + '" data-oj="' + esc(x.id) + '" style="--n:' + Math.min(i, 10) + '">' +
+    return '<article class="card oj-c' + (x.reco ? " reco" : "") + (s ? " done" : "") + (ouvert ? " on" : "") + '" data-oj="' + esc(x.id) + '" style="--n:' + Math.min(i, 10) + '">' +
       '<div class="oj-h"><div><h3 data-oj-open>' + esc(x.titre) + '</h3><p class="full"><b>' + esc(nom) + "</b>" + (lieu ? " · 📍 " + esc(lieu) : "") + "</p></div>" +
       (x.publie ? '<span class="oj-d' + (neuf ? " neuf" : "") + '">' + esc(ojQuand(x.publie)) + "</span>" : "") + "</div>" +
       '<div class="meta">' + (x.activite ? '<span class="tag">' + esc(x.activite) + "</span>" : "") + tags.join("") + "</div>" +
+      (x.reco && x.reco.note ? '<p class="oj-note">💬 <b>Ton école :</b> ' + esc(x.reco.note) + "</p>" : "") +
       (ouvert ? ojDetail(x) : '<p class="desc">' + esc(String(x.description || "").replace(/\s+/g, " ").slice(0, 280)) + "</p>") +
       '<div class="card-act oj-act">' +
       (x.nom || !u ? '<button type="button" class="btn btn-accent" data-oj-post>' + (s ? "Revoir ma candidature" : "Postuler") + "</button>" : '<a class="btn btn-accent" href="' + esc(u) + '" target="_blank" rel="noopener">Postuler sur le site ↗</a>') +
@@ -696,15 +705,21 @@
       "</div></article>";
   }
   function ojRender() {
-    var list = $("#oj-list"), d = OJ.data, st = S.oj || {};
-    if (!d) return;
+    var list = $("#oj-list"), d = OJ.data, st = S.oj || {}, rh = ojRecosHtml(), ids = {};
+    if (!d) {
+      // pas encore de recherche : les annonces de l'école s'affichent quand même
+      if (!OJ.loading) { $$("#oj-list .oj-reco-h, #oj-list .oj-reco-f, #oj-list .oj-c.reco").forEach(function (el) { el.remove(); }); if (rh) list.insertAdjacentHTML("afterbegin", rh); }
+      return;
+    }
+    ojRecos().forEach(function (x) { ids[x.id] = 1; });
+    var items = OJ.items.filter(function (x) { return !ids[x.id]; });
     if (!OJ.items.length) {
-      list.innerHTML = d.jours && d.total_tout ? '<div class="empty"><b>Aucune annonce publiée ' + (d.jours === 1 ? "depuis 24 h" : d.jours === 2 ? "depuis 48 h" : d.jours === 7 ? "cette semaine" : "ce mois-ci") + " ici</b>Il y en a " + d.total_tout + " plus ancienne" + (d.total_tout > 1 ? "s" : "") + " : touche « Toutes ».</div>"
-        : '<div class="empty"><b>Aucune annonce en ce moment ici</b>' + (d.rayon < 100 ? "Élargis le rayon (50 ou 100 km)" : "Essaie une autre ville") + (st.sec && st.sec !== "toutes" ? ", choisis « Tous les secteurs »" : "") + ". Beaucoup d'alternances se trouvent aussi en candidature spontanée : regarde l'onglet Entreprises.</div>";
-    } else list.innerHTML = OJ.items.map(ojCard).join("");
+      list.innerHTML = rh + (d.jours && d.total_tout ? '<div class="empty"><b>Aucune annonce publiée ' + (d.jours === 1 ? "depuis 24 h" : d.jours === 2 ? "depuis 48 h" : d.jours === 7 ? "cette semaine" : "ce mois-ci") + " ici</b>Il y en a " + d.total_tout + " plus ancienne" + (d.total_tout > 1 ? "s" : "") + " : touche « Toutes ».</div>"
+        : '<div class="empty"><b>Aucune annonce en ce moment ici</b>' + (d.rayon < 100 ? "Élargis le rayon (50 ou 100 km)" : "Essaie une autre ville") + (st.sec && st.sec !== "toutes" ? ", choisis « Tous les secteurs »" : "") + ". Beaucoup d'alternances se trouvent aussi en candidature spontanée : regarde l'onglet Entreprises.</div>");
+    } else list.innerHTML = rh + items.map(ojCard).join("");
     $("#oj-more").hidden = OJ.page >= OJ.pages;
   }
-  function ojMaj() { var v = $("#v-annonces"); if (v && !v.hidden && OJ.data) ojRender(); }
+  function ojMaj() { var v = $("#v-annonces"); if (v && !v.hidden) ojRender(); }
   function ojUne(x) { var el = $('#oj-list [data-oj="' + x.id + '"]'); if (el) el.outerHTML = ojCard(x, 0); }
   async function ojCharge(page) {
     var ville = $("#oj-ville").value.trim();
@@ -740,7 +755,7 @@
       if (page === 1) { compte($("#oj-resume > b"), d.total); var bg = $("#badge-annonces"); if (bg && !d.jours) { bg.hidden = !d.nouveaux; bg.textContent = d.nouveaux > 99 ? "99+" : d.nouveaux; } CNT("alt_oj"); }
       ojRender();
     } catch (e) {
-      if (page === 1) { list.innerHTML = '<div class="empty"><b>Oups</b>' + esc(e.message) + "</div>"; $("#oj-resume").textContent = "Les annonces n'ont pas pu être chargées."; }
+      if (page === 1) { list.innerHTML = ojRecosHtml() + '<div class="empty"><b>Oups</b>' + esc(e.message) + "</div>"; $("#oj-resume").textContent = "Les annonces n'ont pas pu être chargées."; }
       else toast(e.message);
     } finally { OJ.loading = false; $("#oj-more").disabled = false; }
   }
@@ -756,7 +771,8 @@
       $$("[data-ojj]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.ojj === (st.jours || 0))); });
     }
     if ($("#oj-ville").value.trim().length >= 2) { if (!OJ.loading && (!OJ.data || Date.now() - OJ.le > 30 * 60000)) ojCharge(1); else ojRender(); }
-    else if (!OJ.data) $("#oj-list").innerHTML = '<div class="empty"><b>Où cherches-tu ?</b>Indique ta ville ou ton code postal pour voir les annonces d\'alternance du moment.</div>';
+    else if (!OJ.data) $("#oj-list").innerHTML = ojRecosHtml() + '<div class="empty"><b>Où cherches-tu ?</b>Indique ta ville ou ton code postal pour voir les annonces d\'alternance du moment.</div>';
+    if (S.promo && Date.now() - (ecoleMaj.le || 0) > 5 * 60000) ecoleMaj();
   }
   $("#oj-f").addEventListener("submit", function (e) { e.preventDefault(); try { $("#oj-ville").blur(); } catch (x) {} OJ.loading || ojCharge(1); });
   $("#oj-rayon").addEventListener("change", function () { if ($("#oj-ville").value.trim().length >= 2) ojCharge(1); });
@@ -2709,7 +2725,7 @@
   document.addEventListener("click", function (e) { if (!e.target.closest("#tc-onp,#tc-onl")) onlFerme(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && !$("#cartes").hidden) onlMaj(); });
   function ouvreCartes(sansHisto, onglet) {
-    if (eleveEcole()) { if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search); return; }
+    if (sansJeux()) { if (location.hash === "#cartes") history.replaceState({ pg: PAGE }, "", location.pathname + location.search); return; }
     if (onglet) CARTE_T = onglet; else if (!sansHisto) CARTE_T = "boosters";
     renderCartes(); ouvre("cartes"); majSonBtn(); CNT("alt_cartes_ouv"); onlDemarre();
     if (!sansHisto && location.hash !== "#cartes") history.pushState({ pg: PAGE, cartes: 1 }, "", location.pathname + location.search + "#cartes");
@@ -2759,7 +2775,7 @@
     if (c.ent > z.ent) g += c.ent - z.ent; if (c.ok > z.ok) g += 3 * (c.ok - z.ok);
     if (S.compte && !z.compte) n += 2;
     z.cand = Math.max(z.cand, c.cand); z.rel = Math.max(z.rel, c.rel); z.ent = Math.max(z.ent, c.ent); z.ok = Math.max(z.ok, c.ok); z.compte = z.compte || !!S.compte; store();
-    if (eleveEcole()) return;
+    if (sansJeux()) return;
     if (n) api5("bonus", { type: "normal", n: n }).then(function (d) { JEU.etat = d.etat; majPackBtn(); if (d.ajoutes) setTimeout(function () { toast("🎴 +" + d.ajoutes + " booster" + (d.ajoutes > 1 ? "s" : "") + " gagné" + (d.ajoutes > 1 ? "s" : "") + " !"); }, 1200); }).catch(function () {});
     if (g) api5("bonus", { type: "dore", n: g }).then(function (d) { JEU.etat = d.etat; majPackBtn(); if (d.ajoutes) setTimeout(function () { toast("🌟 +" + d.ajoutes + " booster" + (d.ajoutes > 1 ? "s" : "") + " doré" + (d.ajoutes > 1 ? "s" : "") + " !"); }, 1600); }).catch(function () {});
   }
@@ -4431,16 +4447,41 @@
   /* élève d'une classe d'école, ou appareil de l'école (directeur, prof : espace école ouvert ici) → pas de recherche d'écoles ni de bonus */
   function equipeEcole() { try { return !!localStorage.getItem("tw-ecole-espace"); } catch (x) { return false; } }
   function eleveEcole() { return !CURSUS && (!!(S.promo && S.promo.ferme) || equipeEcole()); }
+  /* options choisies par l'école pour sa classe (alt_promos.options, lues par tw-alt-ecole-annonces) : sans jeu bonus, sans recherche d'écoles */
+  function optEcole(k) { return !CURSUS && !!(S.promo && S.promo.opt && S.promo.opt[k]); }
+  function sansJeux() { return eleveEcole() || optEcole("sans_jeux"); }
+  function sansEcoles() { return eleveEcole() || optEcole("sans_ecoles"); }
   function majEleveEcole() {
-    var on = eleveEcole(); document.body.classList.toggle("eleve-ecole", on); majClasse();
+    var on = eleveEcole(), sj = sansJeux(), se = sansEcoles(); document.body.classList.toggle("eleve-ecole", on); majClasse();
     // en plus du CSS (au cas où une ancienne feuille de style serait en cache sur le téléphone)
-    ["#t-cartes", "#bonus-row", "#s-cartes", "[data-nomk=\"ecole\"]", ".pill-btn.pill-eco", ".eco-band"].forEach(function (s) {
-      document.querySelectorAll(s).forEach(function (el) { if (on) el.style.setProperty("display", "none", "important"); else el.style.removeProperty("display"); });
+    [["#t-cartes", sj], ["#bonus-row", sj], ["#s-cartes", sj], ["[data-nomk=\"ecole\"]", se], [".pill-btn.pill-eco", se], [".eco-band", se]].forEach(function (c) {
+      document.querySelectorAll(c[0]).forEach(function (el) { if (c[1]) el.style.setProperty("display", "none", "important"); else el.style.removeProperty("display"); });
     });
-    var tb = $(".tabs"); if (tb) { if (on) tb.style.gridTemplateColumns = "repeat(5,1fr)"; else tb.style.removeProperty("grid-template-columns"); }
+    // 6 onglets sans les cartes : Accueil, Profil, CV, Entreprises, Annonces, Suivi
+    var tb = $(".tabs"); if (tb) { if (sj) tb.style.gridTemplateColumns = "repeat(6,minmax(0,1fr))"; else tb.style.removeProperty("grid-template-columns"); }
     var ck = $("#s-check-s"); if (ck && on && /^Contrat, école/.test(ck.textContent)) ck.textContent = "Contrat, aides, logement… rien oublier";
-    if (on && R.ecole) { R.ecole = false; var nb = $("#nom-back"); if (nb) nb.click(); }
-    if (on && !$("#cartes").hidden) ferme("cartes");
+    if (se && R.ecole) { R.ecole = false; var nb = $("#nom-back"); if (nb) nb.click(); }
+    if (sj && !$("#cartes").hidden) ferme("cartes");
+  }
+  /* annonces recommandées par l'école à la classe + options de l'école (fonction tw-alt-ecole-annonces, identifiant de membre de la promo) */
+  function ecoleMaj() {
+    if (CURSUS || !S.promo || !S.promo.membre) return;
+    ecoleMaj.le = Date.now();
+    fetch(API.replace("tw-alternance", "tw-alt-ecole-annonces") + "?action=eleve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ membre: S.promo.membre }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !S.promo) return;
+        var o = d.options || {}, av = S.promo.opt || {};
+        if (!!o.sans_jeux !== !!av.sans_jeux || !!o.sans_ecoles !== !!av.sans_ecoles) { S.promo.opt = { sans_jeux: !!o.sans_jeux, sans_ecoles: !!o.sans_ecoles }; store(); majEleveEcole(); }
+        OJ.recos = (d.recos || []).filter(function (x) { return x && x.id && x.titre; });
+        OJ.recos.forEach(function (x) { if (x.ct && (x.ct.mails || []).length && !CT[keyOf(x)]) CT[keyOf(x)] = x.ct; });
+        var der = OJ.recos.reduce(function (m, x) { return x.reco && x.reco.le > m ? x.reco.le : m; }, ""), n = ojRecos().length;
+        if (n && der && der > (S.promo.recoVu || "")) {
+          S.promo.recoVu = der; store();
+          if ($("#v-annonces").hidden) toast("⭐ Ton école te recommande " + n + " annonce" + (n > 1 ? "s" : "") + " : regarde l'onglet Annonces");
+        }
+        ojMaj();
+      }).catch(function () {});
   }
   (function () {
     var q = new URLSearchParams(location.search), c = (q.get("promo") || "").toUpperCase(), inv = q.get("inv") || "";
@@ -4528,7 +4569,7 @@
   function entreClasse(d) {
     if (!d || !d.code || S.promo) return false;
     S.promo = { code: d.code, membre: d.membre, nom: d.nom, ferme: !!d.ferme }; INVP = null; VERIF = null; try { sessionStorage.removeItem("tw-inv"); } catch (x) {}
-    save(); majPromo(); majEleveEcole(); renderTissa(); promoSync();
+    save(); majPromo(); majEleveEcole(); renderTissa(); promoSync(); ecoleMaj();
     try { fermeCompte(); } catch (x) {}
     toast("🏫 Bienvenue dans la classe « " + d.nom + " » : l'offre Pro t'est offerte !");
     setTimeout(function () { renderPromo(); ouvre("promo"); }, 800);
@@ -4552,7 +4593,7 @@
       (r.n ? esc(r.ecole ? r.ecole + " · " : "") + r.ok + " / " + r.n + " ont trouvé" + (r.rg ? " · tu es <b>#" + r.rg + "</b>" : "") : "Ta classe et ton école") + '</small></span><span class="cb-go">Voir ›</span>';
   }
   majEleveEcole();
-  if (S.promo) setTimeout(function () { api4("promo", { membre: S.promo.membre }).then(function (d) { passPromo(d); majFerme(d); }).catch(function () {}); }, 2500);
+  if (S.promo) setTimeout(function () { api4("promo", { membre: S.promo.membre }).then(function (d) { passPromo(d); majFerme(d); }).catch(function () {}); if (Date.now() - (ecoleMaj.le || 0) > 60000) ecoleMaj(); }, 2500);
   $("#s-promo").addEventListener("click", function () { renderPromo(); ouvre("promo"); });
   ["#classe-band", "#cl-btn"].forEach(function (s) { var x = $(s); if (x) x.addEventListener("click", function () { CNT("alt_classe"); renderPromo(); ouvre("promo"); }); });
   $("#promo-b").addEventListener("submit", async function (e) {
@@ -4562,7 +4603,7 @@
       if (t === "rejoindre" && (inv || (INVP && INVP.ecole)) && !S.compte) { btn.disabled = false; renderPromo(); ferme("promo"); ouvreCompte(); return; }
       var d = await api4(t === "creer" ? "promo_creer" : "promo_rejoindre", { code: f.code && f.code.value, nom: f.nom && f.nom.value, ecole: f.ecole && f.ecole.value, prenom: f.prenom.value, stats: mesStats(), inv: inv, cjeton: S.compte && S.compte.cj });
       INVP = null; try { sessionStorage.removeItem("tw-inv"); } catch (x) {}
-      S.promo = { code: d.code, membre: d.membre, nom: d.nom, ferme: !!d.ferme }; save(); majEleveEcole(); majPromo(); renderTissa(); renderPromo();
+      S.promo = { code: d.code, membre: d.membre, nom: d.nom, ferme: !!d.ferme }; save(); majEleveEcole(); majPromo(); renderTissa(); renderPromo(); ecoleMaj();
       toast(t === "creer" ? "Promo créée ! Partage le code à ta classe" : "Bienvenue dans " + d.nom + " 🎓");
     } catch (er) {
       if (er.status === 428 && er.data && er.data.verif) { demandeCode("promo_rejoindre", { code: f.code && f.code.value, prenom: f.prenom.value, stats: mesStats(), inv: "", cjeton: S.compte && S.compte.cj }, er.data); return; }
@@ -4591,7 +4632,7 @@
       if (!confirm("Quitter la promo « " + S.promo.nom + " » ?")) return;
       api4("promo_quitter", { membre: S.promo.membre }).catch(function () {});
       if (S.pass && S.pass.promo) { delete S.pass; majPass(); }
-      S.promo = null; save(); majPromo(); renderPromo();
+      S.promo = null; OJ.recos = []; save(); majPromo(); renderPromo(); ojMaj();
     }
   });
   majPromo();

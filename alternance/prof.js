@@ -306,6 +306,130 @@
     return '<h2>🏢 Entreprises contactées par plusieurs élèves</h2><p class="sub">Pour éviter que toute la classe écrive à la même entreprise, et repérer les entreprises à contacter directement.</p><div class="pf-w"><table class="pf-ct"><thead><tr><th>Entreprise</th><th class="n">Élèves</th><th>Qui</th></tr></thead><tbody>' +
       l.map(function (e) { return "<tr><td><b>" + esc(e.n) + "</b>" + (e.a || e.v ? "<br><small>" + esc([e.a, e.v].filter(Boolean).join(" · ")) + "</small>" : "") + (e.ok ? ' <span class="pf-rec">🏆 a recruté</span>' : "") + '</td><td class="n">' + e.el.length + "</td><td>" + esc(e.el.join(", ")) + "</td></tr>"; }).join("") + "</tbody></table></div>";
   }
+  /* ---------- annonces du jour autour de l'école + annonces recommandées à la classe (fonction tw-alt-ecole-annonces) ---------- */
+  /* L'école recommande une annonce : elle apparaît en tête de l'onglet « Annonces du jour » de ses élèves.
+     « Qui a postulé » : d'après les candidatures que les élèves notent dans leur suivi (même entreprise), rien de plus n'est collecté. */
+  var AN = { items: [], recos: null, page: 0, pages: 0, data: null, loading: false, ouvert: {}, pret: false, ville: "", rayon: 10, sec: "toutes", jours: 0, q: "" };
+  var AN_SEC = [["toutes", "Tous les secteurs"], ["marketing", "Marketing / communication"], ["audiovisuel", "Audiovisuel / photo / édition"], ["design", "Design / graphisme"], ["culture", "Culture / spectacle"], ["commerce", "Commerce / vente"], ["ecommerce", "E-commerce"], ["informatique", "Informatique / développement"], ["compta", "Comptabilité / gestion"], ["rh", "Ressources humaines"], ["banque", "Banque / assurance"], ["immobilier", "Immobilier"], ["juridique", "Juridique"], ["conseil", "Conseil / études"], ["hotellerie", "Hôtellerie / restauration"], ["tourisme", "Tourisme / événementiel"], ["beaute", "Coiffure / esthétique"], ["sport", "Sport / loisirs"], ["industrie", "Industrie / production"], ["maintenance", "Maintenance"], ["btp", "BTP / construction"], ["electricite", "Électricité / plomberie"], ["auto", "Automobile"], ["logistique", "Transport / logistique"], ["sante", "Pharmacie / optique / dentaire"], ["hopital", "Hôpitaux / médical"], ["social", "Petite enfance / social"], ["education", "Éducation / formation"], ["securite", "Sécurité"], ["public", "Services publics"], ["association", "Associations"]];
+  function apiEa(action, body) {
+    if (lecture() && (action === "prof_recommander" || action === "prof_reco_retirer")) return Promise.reject(new Error("Vue équipe en lecture seule : activez la modification si l'école vous l'a demandé"));
+    return fetch(BASE.replace("tw-alt-plus", "tw-alt-ecole-annonces") + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: code }, body || {})) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
+  }
+  function anNorm(v) { return String(v || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+  function anQuand(iso) { if (!iso) return ""; var j = jours(iso); return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : j < 60 ? "il y a " + j + " jours" : "le " + dateFr(iso); }
+  function anReco(id) { return (AN.recos || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function anFind(id) { return anReco(id) || AN.items.filter(function (x) { return x.id === id; })[0] || null; }
+  var AN_ST = { envoye: "candidature envoyée", relance: "relancée", entretien: "🎤 entretien", accepte: "🏆 recruté(e)", refus: "refus" };
+  /* élèves qui ont une candidature dans leur suivi pour l'entreprise de l'annonce */
+  function anQui(x) {
+    var k = anNorm(x.nom), l = [];
+    if (!k) return l;
+    ((D && D.membres) || []).forEach(function (m) { var c = (m.cands || []).filter(function (e) { return anNorm(e.n) === k; })[0]; if (c) l.push({ p: m.nom || m.prenom, c: c }); });
+    return l;
+  }
+  function anCard(x, reco) {
+    var ouvert = !!AN.ouvert[x.id], dj = !!anReco(x.id), lieu = [x.ville || "", x.cp ? "(" + x.cp + ")" : ""].filter(Boolean).join(" ");
+    var tags = [x.activite].concat(x.contrat || [], [x.niveau ? "🎓 " + x.niveau : "", x.duree, x.km != null ? (x.km < 1 ? "moins de 1 km" : String(x.km).replace(".", ",") + " km") : ""]).filter(Boolean);
+    var ct = x.ct && ((x.ct.mails || []).length || x.ct.tel) ? '<span class="pf-an-tag ok">📇 Contact connu</span>' : "";
+    var u = (x.apply && x.apply.url) || x.lba_url || "", qui = reco ? anQui(x) : [];
+    return '<article class="pf-an-c' + (dj ? " on" : "") + '" data-an="' + esc(x.id) + '">' +
+      '<div class="pf-an-h"><div><b>' + esc(x.titre) + "</b><span>" + esc(x.nom || "Entreprise non précisée") + (lieu ? " · 📍 " + esc(lieu) : "") + "</span></div>" + (x.publie ? "<small>" + esc(anQuand(x.publie)) + "</small>" : "") + "</div>" +
+      '<div class="pf-an-m">' + tags.map(function (t) { return '<span class="pf-an-tag">' + esc(t) + "</span>"; }).join("") + ct + "</div>" +
+      (reco && x.reco && x.reco.note ? '<p class="pf-an-n">💬 Votre mot : ' + esc(x.reco.note) + "</p>" : "") +
+      (ouvert ? '<p class="pf-an-d">' + esc(x.description || "Le descriptif n'est pas fourni : ouvrez l'offre d'origine.") + "</p>" + (u ? '<p class="pf-an-l"><a href="' + esc(u) + '" target="_blank" rel="noopener">Voir l\'offre d\'origine ↗</a></p>' : "") : "") +
+      (reco ? '<p class="pf-an-q">' + (qui.length ? "👥 <b>" + qui.length + " élève" + (qui.length > 1 ? "s" : "") + "</b> " + (qui.length > 1 ? "ont" : "a") + " cette entreprise dans " + (qui.length > 1 ? "leur" : "son") + " suivi : " + qui.map(function (q) { return esc(q.p) + " (" + esc(AN_ST[q.c.s] || "candidature envoyée") + (q.c.d ? ", le " + esc(dateFr(q.c.d)) : "") + ")"; }).join(", ")
+        : "Aucun élève n'a encore noté de candidature pour cette entreprise.") + "</p>" : "") +
+      '<div class="pf-bar pf-an-a">' + (dj ? '<span class="st st-ok">⭐ Recommandée' + (reco && x.reco ? " le " + esc(dateFr(x.reco.le)) : "") + '</span><button type="button" class="linklike" data-an-retire>Retirer</button>' : '<button type="button" class="btn btn-accent" data-an-reco>⭐ Recommander à ma classe</button>') +
+      '<button type="button" class="btn btn-ghost" data-an-voir aria-expanded="' + ouvert + '">' + (ouvert ? "Replier" : "Voir l'annonce") + "</button></div></article>";
+  }
+  function anRecosRendu() {
+    var el = document.getElementById("pf-an-recos"); if (!el) return;
+    var l = AN.recos;
+    el.innerHTML = l == null ? "" : l.length ? '<h3 class="pf-h3">Recommandées à la classe · ' + l.length + '</h3><div class="pf-an-g">' + l.map(function (x) { return anCard(x, true); }).join("") + '</div><p class="sub pf-an-i">« Qui a postulé » vient des candidatures que vos élèves notent dans leur suivi (même entreprise). Une annonce retirée ou expirée disparaît de leur onglet.</p>'
+      : '<p class="sub">Aucune annonce recommandée pour l\'instant : choisissez-en une ci-dessous.</p>';
+  }
+  function anListeRendu() {
+    var el = document.getElementById("pf-an-list"), rs = document.getElementById("pf-an-res"), mo = document.getElementById("pf-an-more"); if (!el) return;
+    var d = AN.data;
+    if (!d) return;
+    rs.innerHTML = "<b>" + d.total + "</b> annonce" + (d.total > 1 ? "s" : "") + " d'alternance à moins de " + d.rayon + " km de " + esc(d.commune.nom) + (d.nouveaux && !d.jours ? ", dont <b>" + d.nouveaux + "</b> de moins de 48 h" : "") + ", les plus récentes d'abord.";
+    el.innerHTML = AN.items.length ? AN.items.map(function (x) { return anCard(x, false); }).join("") : '<div class="empty">Aucune annonce ici pour ces critères. Élargissez le rayon ou choisissez « Tous les secteurs ».</div>';
+    mo.hidden = AN.page >= AN.pages;
+  }
+  function anCharge(page) {
+    var f = document.getElementById("pf-an-f"); if (!f || AN.loading) return;
+    AN.ville = f.ville.value.trim(); AN.rayon = +f.rayon.value || 10; AN.sec = f.sec.value || "toutes"; AN.q = f.q.value.trim(); AN.jours = +f.jours.value || 0;
+    if (AN.ville.length < 2) { toast("Indiquez la ville ou le code postal de l'école"); f.ville.focus(); return; }
+    AN.loading = true;
+    var el = document.getElementById("pf-an-list"), rs = document.getElementById("pf-an-res");
+    if (page === 1) { AN.items = []; AN.ouvert = {}; AN.data = null; el.innerHTML = ""; rs.textContent = "Recherche des annonces…"; document.getElementById("pf-an-more").hidden = true; }
+    apiEa("prof_annonces", { ville: AN.ville, rayon: AN.rayon, secteur: AN.sec, jours: AN.jours, q: AN.q, page: page }).then(function (d) {
+      AN.data = d; AN.page = d.page; AN.pages = d.pages;
+      var vus = {}; AN.items.forEach(function (x) { vus[x.id] = 1; });
+      (d.results || []).forEach(function (x) { if (!vus[x.id]) AN.items.push(x); });
+      try { localStorage.setItem("tw-ecole-an-" + D.promo.code, JSON.stringify({ ville: AN.ville, rayon: AN.rayon, sec: AN.sec })); } catch (x) {}
+      anListeRendu();
+    }).catch(function (er) { if (page === 1) rs.textContent = er.message; else toast(er.message); })
+      .then(function () { AN.loading = false; });
+  }
+  function anRecos() {
+    return apiEa("prof_recos").then(function (d) {
+      AN.recos = d.recos || []; anRecosRendu(); if (AN.data) anListeRendu();
+      // première ouverture : on part de la ville de l'école
+      var f = document.getElementById("pf-an-f");
+      if (f && !AN.pret) { if (!f.ville.value.trim() && d.ville) f.ville.value = d.ville; if (f.ville.value.trim().length >= 2) { AN.pret = true; anCharge(1); } }
+    }).catch(function () { if (AN.recos == null) { AN.recos = []; anRecosRendu(); } });
+  }
+  /* le bloc est construit une seule fois par classe puis remis en place à chaque rafraîchissement du tableau de bord (on garde la saisie et la liste) */
+  var AN_EL = null;
+  function anBloc() {
+    var el = AN_EL;
+    if (el && el.dataset.promo === D.promo.code) return el;
+    AN = { items: [], recos: null, page: 0, pages: 0, data: null, loading: false, ouvert: {}, pret: false, ville: "", rayon: 10, sec: "toutes", jours: 0, q: "" };
+    try { var sv = JSON.parse(localStorage.getItem("tw-ecole-an-" + D.promo.code) || "null"); if (sv) { AN.ville = sv.ville || AN.ville; AN.rayon = sv.rayon || 10; AN.sec = sv.sec || "toutes"; } } catch (x) {}
+    el = document.createElement("section"); el.className = "pf-sec"; el.id = "pf-an"; el.dataset.promo = D.promo.code;
+    el.innerHTML = "<h2>⭐ Annonces à recommander à la classe</h2>" +
+      '<p class="sub">Les vraies offres d\'alternance publiées autour de l\'école (La bonne alternance, service public), les plus récentes d\'abord. Touchez <b>« Recommander à ma classe »</b> : l\'annonce s\'affiche en tête de l\'onglet « Annonces du jour » de vos élèves, avec la mention <b>« Recommandée par ton école »</b>.</p>' +
+      '<div id="pf-an-recos"></div>' +
+      '<h3 class="pf-h3">Annonces du jour autour de l\'école</h3>' +
+      '<form class="pf-an-f" id="pf-an-f" autocomplete="off"><label>Ville ou code postal<input name="ville" maxlength="60" placeholder="ex. Paris ou 75014" value="' + esc(AN.ville) + '"></label>' +
+      '<label>Rayon<select name="rayon">' + [5, 10, 20, 30, 50].map(function (r) { return '<option value="' + r + '"' + (r === AN.rayon ? " selected" : "") + ">" + r + " km</option>"; }).join("") + "</select></label>" +
+      '<label>Secteur<select name="sec">' + AN_SEC.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === AN.sec ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>" +
+      '<label>Publiées<select name="jours"><option value="0">Toutes</option><option value="1">Depuis 24 h</option><option value="2">Depuis 48 h</option><option value="7">Cette semaine</option><option value="30">Ce mois-ci</option></select></label>' +
+      '<label>Mot-clé <input name="q" maxlength="60" placeholder="ex. communication, montage"></label>' +
+      '<button class="btn btn-accent" type="submit">Voir les annonces</button></form>' +
+      '<p class="sub" id="pf-an-res" aria-live="polite"></p><div id="pf-an-list" class="pf-an-g"></div>' +
+      '<button class="btn btn-ghost btn-wide" id="pf-an-more" type="button" hidden>Voir plus d\'annonces</button>';
+    el.addEventListener("submit", function (e) { e.preventDefault(); anCharge(1); });
+    el.addEventListener("change", function (e) { if (e.target.name === "rayon" || e.target.name === "sec" || e.target.name === "jours") anCharge(1); });
+    el.addEventListener("click", function (e) {
+      if (e.target.closest("#pf-an-more")) { anCharge(AN.page + 1); return; }
+      var art = e.target.closest("[data-an]"); if (!art) return;
+      var x = anFind(art.dataset.an); if (!x) return;
+      if (e.target.closest("[data-an-voir]")) { AN.ouvert[x.id] = !AN.ouvert[x.id]; anRecosRendu(); anListeRendu(); return; }
+      var b = e.target.closest("[data-an-reco]");
+      if (b) {
+        var note = prompt("Un mot pour vos élèves ? (facultatif, 200 caractères au plus)\nEx. « Entreprise partenaire de l'école, postulez vite. »", "");
+        if (note === null) return;
+        b.disabled = true;
+        apiEa("prof_recommander", { annonce: x, note: note.trim().slice(0, 200) }).then(function () { toast("⭐ Annonce recommandée : vos élèves la voient en tête de leurs annonces"); return anRecos(); })
+          .catch(function (er) { toast(er.message); b.disabled = false; });
+        return;
+      }
+      if (e.target.closest("[data-an-retire]")) {
+        if (!confirm("Retirer cette annonce des recommandations ? Vos élèves ne la verront plus en tête de liste.")) return;
+        apiEa("prof_reco_retirer", { id: x.id }).then(function () { toast("Recommandation retirée"); return anRecos(); }).catch(function (er) { toast(er.message); });
+      }
+    });
+    return (AN_EL = el);
+  }
+  function anPose() {
+    var slot = document.getElementById("pf-an-slot"); if (!slot) return;
+    var neuf = !(AN_EL && AN_EL.dataset.promo === D.promo.code), el = anBloc();
+    slot.parentNode.replaceChild(el, slot);
+    if (neuf) anRecos(); else anRecosRendu();
+  }
   function filtreOk(x) {
     var k = statut(x)[0];
     return filtre === "tous" || (filtre === "aider" && k >= 3) || (filtre === "ent" && k === 1) || (filtre === "ok" && k === 0) || (filtre === "act" && k === 2);
@@ -353,6 +477,7 @@
       '<p class="sub">' + cand + " candidatures envoyées par la classe · mis à jour en direct</p>" +
       blocAFaire(m) +
       blocInviter() +
+      '<div id="pf-an-slot"></div>' +
       '<h2>📊 Suivi de la classe</h2>' +
       '<div class="pf-bar"><input type="search" id="pf-q" placeholder="Chercher un élève…" value="' + esc(q) + '"><button class="btn btn-ghost" id="pf-csv" type="button">📊 Exporter (Excel)</button><button class="btn btn-ghost" id="pf-pdf" type="button">📄 Rapport d\'insertion (PDF)' + (p.pack === "essai" ? " ✨" : "") + '</button></div>' +
       (n ? '<div class="pf-f" role="group" aria-label="Filtrer">' + [["tous", "Tous"], ["aider", "⚠️ À aider"], ["act", "📨 Cherchent"], ["ent", "🎤 En entretien"], ["ok", "✅ Ont trouvé"]].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (filtre === f[0]) + '">' + f[1] + " <small>" + nb(f[0]) + "</small></button>"; }).join("") + "</div>" : "") +
@@ -364,6 +489,7 @@
       blocRecrute() + blocEntreprises(m) +
       '<h2>🤝 Entreprises partagées par la classe</h2><div class="pf-p">' + (D.pistes.length ? D.pistes.map(function (x) { var e = x.entreprise || {}; return "<div><b>" + esc(e.nom) + "</b> <small>· " + esc([e.activite, e.ville].filter(Boolean).join(" · ")) + " · partagée par " + esc(x.par) + "</small></div>"; }).join("") : '<p class="sub">Les élèves peuvent partager une entreprise avec « 🎓 Partager à ma promo ».</p>') + "</div>" +
       '<p class="sub" style="margin-top:26px">Une autre classe ? Ajoutez-la avec « ＋ Nouvelle classe » en haut de la page. · Vous voyez la fiche de chaque élève (candidatures, relances, CV prêt ou non, objectif, entreprises gardées), jamais le contenu de ses messages ni de son CV. La liste se met à jour quand l\'élève ouvre l\'appli. Une question : <a href="mailto:equipe@tissaweb.fr">equipe@tissaweb.fr</a></p>';
+    anPose();
     var tn = document.getElementById("pf-noms"); if (tn && gardeN && !tn.value) tn.value = gardeN;
     if (garde != null) { var ta = document.getElementById("pf-liste"); if (ta) { ta.value = garde; apercu(); ta.focus(); } }
   }
@@ -465,5 +591,5 @@
     }
   });
   charge();
-  setInterval(function () { var a = document.activeElement; if (!(a && (a.id === "pf-liste" || a.id === "pf-q" || a.id === "pf-noms")) && !APERCU.length) charge(); }, 120000);
+  setInterval(function () { var a = document.activeElement; if (!(a && (a.id === "pf-liste" || a.id === "pf-q" || a.id === "pf-noms" || (a.closest && a.closest("#pf-an-f")))) && !APERCU.length) charge(); }, 120000);
 })();
