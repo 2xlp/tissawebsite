@@ -8,7 +8,17 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jours(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); }
   function dateFr(iso) { return iso ? new Date(iso).toLocaleDateString("fr-FR") : ""; }
+  /* équipe TissaWeb sur l'espace d'une école : lecture seule, sauf si l'école a demandé de l'aide */
+  var EQUIPE = (function () {
+    var L = ["hugo.thirion21@gmail.com", "parislucas39600@gmail.com", "lucasparis3939@gmail.com", "clemxnce@gmail.com"], e = "";
+    try { var a = JSON.parse(localStorage.getItem("tw-admin") || "null"); if (a && a.email) e = a.email; } catch (x) {}
+    if (!e) try { var s = JSON.parse(localStorage.getItem("tw-alt") || "null"); if (s && s.compte && s.compte.email) e = s.compte.email; } catch (x) {}
+    e = String(e).toLowerCase(); return L.indexOf(e) >= 0 || /@tissaweb\.fr$/.test(e);
+  })();
+  function lecture() { try { return EQUIPE && !sessionStorage.getItem("tw-prof-edit-" + code); } catch (x) { return EQUIPE; } }
+  var MODIF = ["prof_inviter", "prof_codes", "prof_retirer", "prof_relancer", "prof_domaine", "creer"];
   function api(action, body) {
+    if (lecture() && MODIF.indexOf(action) >= 0) return Promise.reject(new Error("Vue équipe en lecture seule : activez la modification si l'école vous l'a demandé"));
     return fetch(BASE + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ code: code }, body || {})) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "Erreur " + r.status); return d; }); });
   }
@@ -103,7 +113,7 @@
     var nom = document.getElementById("pf-cl-nom").value.trim(), bt = e.target.querySelector("button[type=submit]");
     bt.disabled = true; bt.textContent = "Création…";
     apiCl("creer", { classe: nom }).then(function (d) {
-      try { localStorage.setItem("tw-ecole-espace", d.prof_code); } catch (x) {}
+      try { if (!EQUIPE) localStorage.setItem("tw-ecole-espace", d.prof_code); } catch (x) {}
       toast("✅ Classe « " + nom + " » créée · code " + d.code); allerClasse(d.prof_code);
     }).catch(function (er) { toast(er.message); bt.disabled = false; bt.textContent = "Créer"; });
   });
@@ -120,7 +130,7 @@
   });
   function charge() {
     if (!/^[A-Za-z0-9]{12,20}$/.test(code)) { box.innerHTML = '<div class="empty"><b>Lien incomplet</b>Vérifiez que vous avez copié le lien en entier, ou <a href="ecoles.html#essai">créez votre espace école</a>.</div>'; return; }
-    api("prof").then(function (d) { D = d; try { localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); classes(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
+    api("prof").then(function (d) { D = d; try { if (!EQUIPE) localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); classes(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
   }
 
   /* --- lecture d'une liste collée (Excel, CSV, ou une adresse par ligne) --- */
@@ -300,7 +310,21 @@
     var k = statut(x)[0];
     return filtre === "tous" || (filtre === "aider" && k >= 3) || (filtre === "ent" && k === 1) || (filtre === "ok" && k === 0) || (filtre === "act" && k === 2);
   }
+  function bandeauEquipe() {
+    document.body.classList.toggle("pf-lecture", lecture());
+    var b = document.getElementById("pf-eq");
+    if (!EQUIPE) { if (b) b.remove(); return; }
+    try { localStorage.removeItem("tw-ecole-espace"); } catch (x) {}
+    if (!b) { b = document.createElement("div"); b.id = "pf-eq"; b.className = "pf-eq"; document.body.insertBefore(b, document.body.firstChild); }
+    b.innerHTML = lecture() ? '👁 <span><b>Vue équipe TissaWeb : lecture seule.</b> Vous voyez l\'espace de l\'école sans pouvoir rien modifier.</span><button type="button" data-eqmod>✏️ L\'école m\'a demandé de l\'aide : modifier</button>'
+      : '✏️ <span><b>Modification activée</b> (à la demande de l\'école). Tout ce que vous faites est au nom de l\'école.</span><button type="button" data-eqlec>👁 Repasser en lecture seule</button>';
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-eqmod]")) { if (!confirm("L'école vous a bien demandé de l'aide ? Tout ce que vous modifiez (invitations, mails, classes) sera fait au nom de l'école.")) return; try { sessionStorage.setItem("tw-prof-edit-" + code, "1"); } catch (x) {} rendu(); return; }
+    if (e.target.closest("[data-eqlec]")) { try { sessionStorage.removeItem("tw-prof-edit-" + code); } catch (x) {} rendu(); }
+  });
   function rendu() {
+    bandeauEquipe();
     var p = D.promo, m = D.membres.slice(), n = m.length;
     var ok = m.filter(function (x) { return x.stats && x.stats.ok; }).length, ent = m.filter(function (x) { return x.stats && x.stats.ent && !x.stats.ok; }).length;
     var al = m.filter(function (x) { return statut(x)[0] >= 3; }).length, cand = m.reduce(function (t, x) { return t + ((x.stats && x.stats.cand) || 0); }, 0);
