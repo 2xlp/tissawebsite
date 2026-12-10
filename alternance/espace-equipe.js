@@ -89,19 +89,26 @@
   /* ---------- comptes ---------- */
   function comptes() {
     A("admin_comptes").then(function (d) { tabs.hidden = false; D.comptes = d.comptes || []; rendComptes(); }).catch(erreur);
+    // élèves des classes d'école : Pro offert par le pack (sinon ils auraient l'air « gratuits »)
+    P("admin_ecoles").then(function (d) {
+      return Promise.all((d.promos || []).filter(function (p) { return p.prof_code && p.membres; }).map(function (p) { return P("prof", { code: p.prof_code }).then(function (x) { return { p: p, x: x }; }).catch(function () { return null; }); }));
+    }).then(function (arr) {
+      var m = {}; arr.forEach(function (r) { if (r) (r.x.membres || []).forEach(function (mb) { if (mb.email) m[mb.email.toLowerCase()] = { ecole: r.p.ecole || r.p.nom, actif: !!r.p.actif }; }); });
+      D.ec = m; if (ONGLET === "comptes") rendComptes();
+    }).catch(function () {});
   }
   function rendComptes() {
     var l = D.comptes.filter(function (c) {
-      if (FILTRE === "paye" && !c.paye) return false; if (FILTRE === "offert" && !c.offert) return false; if (FILTRE === "google" && !c.google) return false; if (FILTRE === "mdp" && c.google) return false;
+      if (FILTRE === "paye" && !c.paye) return false; if (FILTRE === "offert" && !c.offert) return false; if (FILTRE === "ecole" && !(D.ec || {})[c.email]) return false; if (FILTRE === "google" && !c.google) return false; if (FILTRE === "mdp" && c.google) return false;
       return !Q || (c.email + " " + c.nom + " " + c.ville + " " + c.formation).toLowerCase().indexOf(Q) >= 0;
     });
     var f = function (v, t) { return '<button type="button" data-f="' + v + '" aria-pressed="' + (FILTRE === v) + '">' + t + "</button>"; };
     main.innerHTML = "<h2>" + nb(D.comptes.length) + " comptes</h2>" +
       '<div class="ad-bar"><input type="search" id="ad-q" placeholder="Chercher un nom, une adresse, une ville, une formation…" value="' + esc(Q) + '" autocomplete="off"></div>' +
-      '<div class="ad-ch">' + f("tous", "Tous") + f("mdp", "Mot de passe") + f("google", "Google") + f("paye", "Payé") + f("offert", "Offert") + "</div>" +
+      '<div class="ad-ch">' + f("tous", "Tous") + f("mdp", "Mot de passe") + f("google", "Google") + f("paye", "Payé") + f("offert", "Offert") + f("ecole", "🏫 Élèves d'école") + "</div>" +
       '<p class="ad-sub">' + nb(l.length) + " résultat" + (l.length > 1 ? "s" : "") + " · « 🔑 Code » crée un code pour changer le mot de passe, à envoyer à la personne par SMS ou WhatsApp.</p>" +
       '<div class="ad-list">' + (l.slice(0, N).map(function (c) {
-        var off = c.offert ? '<span class="ad-tag b">' + (c.offert === "pro" ? "Pro" : "Essentiel") + " offert</span>" : "";
+        var ec = (D.ec || {})[c.email], off = c.offert ? '<span class="ad-tag b">' + (c.offert === "pro" ? "Pro" : "Essentiel") + " offert</span>" : ec ? '<span class="ad-tag ' + (ec.actif ? "v" : "r") + '">🏫 ' + (ec.actif ? "Pro offert · " : "Pack terminé · ") + esc(ec.ecole) + "</span>" : (c.paye || c.admin ? "" : '<span class="ad-tag">Gratuit</span>');
         return '<div class="ad-row"><div><b>' + esc(c.nom || "Sans nom") + "</b><small>" + esc(c.email) + (c.ville || c.formation ? " · " + esc([c.ville, c.formation].filter(Boolean).join(" · ")) : "") + "</small>" +
           '<span class="ad-tag">' + (c.google ? "Google" : "Mot de passe") + "</span>" + (c.paye ? '<span class="ad-tag v">' + (c.paye === "pro" ? "Pro" : "Essentiel") + " payé</span>" : "") + off + (c.admin ? '<span class="ad-tag o">Admin</span>' : "") +
           '<span class="ad-tag">Créé le ' + esc(dt(c.cree)) + "</span>" + (c.maj ? '<span class="ad-tag">Vu le ' + esc(dt(c.maj)) + "</span>" : "") + (c.suivi ? '<span class="ad-tag">' + c.suivi + " candidature" + (c.suivi > 1 ? "s" : "") + "</span>" : "") + "</div>" +

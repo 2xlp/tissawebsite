@@ -1930,18 +1930,30 @@
     deconnexion(false);
   });
   /* ---------- espace admin ---------- */
-  var ADM = { list: [], f: "tous" };
+  var ADM = { list: [], f: "tous", ec: {} };
+  /* élèves d'une classe d'école : Pro offert par le pack de l'école (pas un compte « gratuit ») */
+  function admEcoles() {
+    return api4("admin_ecoles", { cjeton: S.compte.cj }).then(function (d) {
+      return Promise.all((d.promos || []).filter(function (p) { return p.prof_code && p.membres; }).map(function (p) {
+        return api4("prof", { code: p.prof_code }).then(function (x) { return { p: p, x: x }; }).catch(function () { return null; });
+      }));
+    }).then(function (arr) {
+      var m = {};
+      arr.forEach(function (r) { if (r) (r.x.membres || []).forEach(function (mb) { if (mb.email) m[mb.email.toLowerCase()] = { ecole: r.p.ecole || r.p.nom, actif: !!r.p.actif }; }); });
+      return m;
+    }).catch(function () { return {}; });
+  }
   function dateCourte(d) { return d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : ""; }
   function admRender() {
     var q = $("#adm-q").value.trim().toLowerCase();
     var l = ADM.list.filter(function (c) {
-      if (ADM.f === "gratuit" && (c.offert || c.paye || c.admin)) return false;
+      if (ADM.f === "gratuit" && (c.offert || c.paye || c.admin || ADM.ec[c.email])) return false;
       if (ADM.f === "offert" && !c.offert) return false;
       if (ADM.f === "paye" && !c.paye) return false;
       return !q || (c.email + " " + c.nom + " " + c.ville + " " + c.formation).toLowerCase().indexOf(q) >= 0;
     });
     $("#adm-list").innerHTML = l.length ? l.map(function (c) {
-      var statut = c.admin ? '<span class="tag g">Admin</span>' : c.paye ? '<span class="tag hot">Payé ' + (c.paye === "pro" ? "Pro" : "Essentiel") + "</span>" : c.offert ? '<span class="tag g">Offert ' + (c.offert === "pro" ? "Pro" : "Essentiel") + "</span>" : '<span class="tag">Gratuit</span>';
+      var statut = c.admin ? '<span class="tag g">Admin</span>' : c.paye ? '<span class="tag hot">Payé ' + (c.paye === "pro" ? "Pro" : "Essentiel") + "</span>" : c.offert ? '<span class="tag g">Offert ' + (c.offert === "pro" ? "Pro" : "Essentiel") + "</span>" : ADM.ec[c.email] ? (ADM.ec[c.email].actif ? '<span class="tag g">🏫 Pro offert · ' + esc(ADM.ec[c.email].ecole) + "</span>" : '<span class="tag">🏫 ' + esc(ADM.ec[c.email].ecole) + " · pack terminé</span>") : '<span class="tag">Gratuit</span>';
       return '<div class="adm-c" data-ac="' + esc(c.email) + '"><div class="adm-h"><span class="cp-av">' + esc((c.nom || c.email).charAt(0).toUpperCase()) + '</span><div><b>' + esc(c.nom || "Sans nom") + '</b><small>' + esc(c.email) + "</small></div></div>" +
         '<div class="meta">' + statut + (c.google ? '<span class="tag">Google</span>' : "") + (c.ville ? '<span class="tag">' + esc(c.ville) + "</span>" : "") + (c.formation ? '<span class="tag">' + esc(c.formation) + "</span>" : "") + '<span class="tag">' + c.suivi + " candidature" + (c.suivi > 1 ? "s" : "") + '</span><span class="tag">Inscrit le ' + esc(dateCourte(c.cree)) + "</span></div>" +
         '<button type="button" class="adm-voir" data-av2="' + esc(c.email) + '">👀 Voir ses candidatures</button><div class="adm-det" hidden></div>' +
@@ -1956,6 +1968,7 @@
       var sem = ADM.list.filter(function (c) { return Date.now() - Date.parse(c.cree) < 7 * 86400000; }).length;
       $("#adm-stats").textContent = n + " compte" + (n > 1 ? "s" : "") + " · " + sem + " cette semaine · " + pa + " payé" + (pa > 1 ? "s" : "") + " · " + of + " offert" + (of > 1 ? "s" : "");
       admRender();
+      admEcoles().then(function (m) { ADM.ec = m; admRender(); });
     } catch (e) { $("#adm-stats").textContent = e.message; }
   }
   $("#adm-btn").addEventListener("click", admOuvre);
