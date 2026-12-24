@@ -269,6 +269,13 @@ function mailBlock(m, ctx) {
 /* ================= rendu commun ================= */
 const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 S.fold = {}; S.drafts = {}; S.composers = {};
+const phone = () => matchMedia("(max-width:900px)").matches;
+const TITLES = { accueil: "Aujourd'hui", messages: "Mails", prospects: "Prospects", demandes: "Demandes du site", agenda: "Agenda", clients: "Clients", client: "Client", pieces: "Devis et factures", projets: "Sites en cours", abonnements: "Maintenance", urssaf: "URSSAF", notes: "Notes", avis: "Avis reçus", stats: "Visites du site", perfs: "Pubs et réseaux", ecoles: "TissAlternance", reglages: "Réglages" };
+/* clavier du téléphone : on mesure sa hauteur pour garder la zone de saisie et les boutons juste au-dessus */
+if (window.visualViewport) {
+  const vv = window.visualViewport, kb = () => { const k = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)), on = k > 80; document.documentElement.style.setProperty("--kb", (on ? k : 0) + "px"); document.body.classList.toggle("kb", on); };
+  vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb);
+}
 function setBadges() {
   S._idx = null; S._convs = null;
   const n = dems().filter((d) => d.statut === "nouvelle").length; $("bDem").textContent = n; $("bDem").hidden = !n;
@@ -287,7 +294,7 @@ function route() {
   if (S.view === "messages" && !S.param) S.mlY = window.scrollY;
   S.view = h[0] || "accueil"; S.param = null;
   if (h[1]) { try { S.param = decodeURIComponent(h.slice(1).join("/")); } catch (e) { S.param = h[1]; } }
-  S._moved = was !== S.view + "/" + (S.param || "");
+  S._moved = was !== S.view + "/" + (S.param || ""); if (S._moved) S.replying = false;
   const cur = S.view === "client" ? "clients" : S.view;
   document.querySelectorAll("#nav a, #tabbar a").forEach((a) => { if (a.dataset.v === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   closeMenu();
@@ -312,8 +319,14 @@ function render() {
   const moved = S._moved; S._moved = false;
   const back = keepUi(el);
   el.dataset.view = document.body.dataset.view = name; el.dataset.sub = document.body.dataset.sub = S.param ? "1" : "0";
+  document.body.dataset.reply = S.replying && name === "messages" && S.param ? "1" : "0";
+  $("topTitle").textContent = name === "messages" && S.msgArch ? "Archives" : TITLES[name] || "";
+  // sur téléphone c'est toute la page qui défile : on garde la hauteur le temps de redessiner, sinon la lecture saute
+  const y0 = window.scrollY; el.style.minHeight = el.offsetHeight + "px";
   el.innerHTML = v();
+  el.style.minHeight = "";
   back();
+  if (!moved && Math.abs(window.scrollY - y0) > 1) window.scrollTo(0, y0);
   if (changed) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
   if (moved) window.scrollTo(0, name === "messages" && !S.param ? S.mlY || 0 : 0);
   if (S.after) { const f = S.after; S.after = null; f(); }
@@ -474,10 +487,11 @@ VIEWS.accueil = function () {
     ${tile(late.length, "euro", late.length > 1 ? "Factures en retard" : "Facture en retard", late.length ? eur0(lateSum) + " à réclamer" : "Aucun retard de paiement", "#pieces", late.length ? "pie:retard" : "", "bad")}
   </div>
   <div class="quickbar" aria-label="Actions rapides">
-    <button class="btn" type="button" data-compose-new>${ic("mail")}Écrire un mail</button>
-    <button class="btn" type="button" data-new="devis">${ic("file")}Créer un devis</button>
-    <button class="btn" type="button" data-newprospect>${ic("prospect")}Ajouter un prospect</button>
-    <button class="btn" type="button" data-rdvnew>${ic("cal")}Planifier un rendez-vous</button>
+    <button class="btn" type="button" data-compose-new>${ic("mail")}<span>Écrire un mail</span></button>
+    <button class="btn" type="button" data-new="devis">${ic("file")}<span>Créer un devis</span></button>
+    <button class="btn" type="button" data-newprospect>${ic("prospect")}<span>Ajouter un prospect</span></button>
+    <button class="btn" type="button" data-rdvnew>${ic("cal")}<span>Planifier un rendez-vous</span></button>
+    <a class="btn" href="#notes">${ic("pen")}<span>Écrire une note</span></a>
   </div>
   <div class="grid2">
     <div class="card"><div class="card-h"><h2>À faire, dans l'ordre</h2><span class="chip">${todo.length}</span></div>
@@ -545,7 +559,7 @@ function autoPanel() {
   const q = autoQueue(), I = idx();
   const pr = (m) => I.proId.get(m.prospect_id) || I.proMail.get((m.to_email || "").toLowerCase()) || {};
   return `<details class="card fold" data-fold="auto"${foldOpen("auto", false)}>
-    <summary><span class="fold-t"><b>Envoi automatique</b> <span class="chip ${on ? "ok" : ""}">${on ? "Activé" : "Coupé"}</span></span><span class="fold-s">${on ? `${sentToday}/${max} aujourd'hui · ` : ""}${q.length} en file · ${pct} % des prospects avec mail déjà contactés</span></summary>
+    <summary><span class="fold-t"><b>Envoi automatique</b> <span class="chip ${on ? "ok" : ""}">${on ? "Activé" : "Coupé"}</span></span><span class="fold-s">${on ? `${sentToday}/${max} aujourd'hui` : `${q.length} en file`}<span class="ml-x">${on ? ` · ${q.length} en file` : ""} · ${pct} % des prospects avec mail déjà contactés</span></span></summary>
     <div class="pilot">
       <div class="pilot-auto"><p><b>${esc(A.next)}</b></p>
         <div class="pa-stats"><div><b class="num">${sentToday}/${max}</b><small>aujourd'hui</small></div><div><b class="num">${auto.length}</b><small>envoyés au total</small></div><div><b class="num">${q.length}</b><small>en file d'attente</small></div></div>
@@ -581,7 +595,7 @@ VIEWS.prospects = function () {
   <div class="tabs" role="group" aria-label="Filtrer les prospects">${tab("actifs", "En cours", actifs)}${tab("a_relancer", "À relancer", cnt.a_relancer || 0, "warn")}${tab("a_contacter", "À contacter", cnt.a_contacter || 0)}${tab("contacte", "Contactés", (cnt.contacte || 0) + (cnt.a_relancer || 0))}${tab("interesse", "Intéressés", cnt.interesse || 0, "ok")}${tab("client", "Devenus clients", cnt.client || 0)}${tab("pas_interesse", "Pas intéressés", cnt.pas_interesse || 0)}${tab("tous", "Tous", base.length)}</div>
   <div class="filters"><input id="qPro" type="search" placeholder="Chercher un commerce, une activité, une ville" value="${esc(S.qPro || "")}"></div>
   <div class="tablewrap stack"><table><thead><tr><th>Commerce</th><th>Activité</th><th>Contact</th><th>Statut</th><th>Prochaine action</th></tr></thead><tbody>
-  ${rows.length ? rows.slice(0, max).map((p) => { const s = prState(p); return `<tr class="click" data-prospect="${p.id}"><td><b>${esc(p.entreprise)}</b><br><small>${esc(p.adresse || "")}</small></td><td>${esc(p.activite || "")}</td><td><small>${esc(p.email || "pas de mail")}${p.tel ? "<br>" + esc(p.tel) : ""}</small></td><td><span class="chip ${s[1]}">${s[0]}</span>${p.nb_contacts ? ` <small>${p.nb_contacts} mail${p.nb_contacts > 1 ? "s" : ""} envoyé${p.nb_contacts > 1 ? "s" : ""}</small>` : ""}</td><td class="num">${p.prochaine_action ? (s[0] === "À relancer" ? "Relance prévue le " : "") + sDate(p.prochaine_action) : p.statut === "a_contacter" ? "À contacter maintenant" : ""}</td></tr>`; }).join("") : `<tr><td colspan="5"><div class="empty"><h3>${q ? "Aucun prospect ne correspond" : f === "a_relancer" ? "Personne à relancer aujourd'hui" : "Aucun prospect ici"}</h3>${q ? "Essaie un autre mot, ou change de filtre." : f === "a_relancer" ? "Les relances apparaissent ici quand leur date arrive." : "Ajoute un commerce avec le bouton « Prospect »."}</div></td></tr>`}
+  ${rows.length ? rows.slice(0, max).map((p) => { const s = prState(p); return `<tr class="click" data-prospect="${p.id}"><td><b>${esc(p.entreprise)}</b><br><small>${esc(p.adresse || "")}</small></td><td>${esc(p.activite || "")}</td><td><small>${esc(p.email || "pas de mail")}${p.tel ? "<br>" + esc(p.tel) : ""}</small></td><td><span class="chip ${s[1]}">${s[0]}</span>${p.nb_contacts ? ` <small class="ml-x">${p.nb_contacts} mail${p.nb_contacts > 1 ? "s" : ""} envoyé${p.nb_contacts > 1 ? "s" : ""}</small>` : ""}</td><td class="num">${p.prochaine_action ? (s[0] === "À relancer" ? "Relance prévue le " : "") + sDate(p.prochaine_action) : p.statut === "a_contacter" ? "À contacter maintenant" : ""}</td></tr>`; }).join("") : `<tr><td colspan="5"><div class="empty"><h3>${q ? "Aucun prospect ne correspond" : f === "a_relancer" ? "Personne à relancer aujourd'hui" : "Aucun prospect ici"}</h3>${q ? "Essaie un autre mot, ou change de filtre." : f === "a_relancer" ? "Les relances apparaissent ici quand leur date arrive." : "Ajoute un commerce avec le bouton « Prospect »."}</div></td></tr>`}
   </tbody></table></div>
   ${rows.length > max ? `<div class="actions more"><button class="btn" type="button" data-promore>Voir plus (${rows.length - max} autres)</button></div>` : ""}`;
 };
@@ -731,8 +745,8 @@ VIEWS.reglages = function () {
 };
 
 /* ================= panneaux ================= */
-function openSheet(title, renderFn) { S.sheetRender = () => { const back = keepUi($("sheetBody")); $("sheetTitle").textContent = typeof title === "function" ? title() : title; $("sheetBody").innerHTML = renderFn(); hydratePv($("sheetBody")); back(); }; S.sheetRender(); $("sheet").hidden = false; document.body.style.overflow = "hidden"; $("sheet").querySelector("section").scrollTop = 0; }
-function closeSheet() { $("sheet").hidden = true; S.sheetRender = null; S.mail = null; document.body.style.overflow = ""; }
+function openSheet(title, renderFn) { S.sheetRender = () => { const back = keepUi($("sheetBody")); $("sheetTitle").textContent = typeof title === "function" ? title() : title; $("sheetBody").innerHTML = renderFn(); hydratePv($("sheetBody")); back(); }; S.sheetRender(); $("sheet").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("has-sheet"); $("sheet").querySelector("section").scrollTop = 0; }
+function closeSheet() { $("sheet").hidden = true; S.sheetRender = null; S.mail = null; document.body.style.overflow = ""; document.body.classList.remove("has-sheet"); }
 
 function sheetDemande(id) {
   openSheet("Demande du site", () => {
@@ -796,30 +810,40 @@ function sheetProspect(id) {
     const base = id ? byId("prospects", id) : blank; if (!base) return "<p>Introuvable.</p>";
     const dr = pDraft(id), p = dr ? Object.assign({}, base, dr) : base;
     const m = id && p.email ? mailProspect(p, S.pModele || "auto") : null; S.mail = m; const s = prState(p);
-    return `${id ? `<div class="row"><span class="chip ${s[1]}">${s[0]}</span><span class="note">${p.nb_contacts || 0} mail(s) envoyé(s)${p.dernier_contact ? " · dernier le " + sDate(p.dernier_contact) : ""}${p.prochaine_action ? " · relance prévue le " + sDate(p.prochaine_action) : ""}</span></div>
-    <div class="actions">${p.email && !["client", "pas_interesse"].includes(p.statut) ? `<button class="btn primary" type="button" data-prsent="${p.id}">J'ai envoyé le mail</button>` : ""}${p.statut !== "client" ? `<button class="btn" type="button" data-prstat="interesse" data-id="${p.id}">Intéressé</button><button class="btn" type="button" data-pr2devis="${p.id}">Devenu client → devis</button><button class="btn ghost" type="button" data-prstat="pas_interesse" data-id="${p.id}">Pas intéressé</button>` : p.client_id ? `<a class="btn" href="#client/${p.client_id}">Voir la fiche client</a>` : ""}${p.tel ? `<a class="btn ghost" href="tel:${esc(p.tel.replace(/\s/g, ""))}">Appeler</a>` : ""}</div>` : ""}
+    const tel = (p.tel || "").replace(/[^\d+]/g, ""), maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([p.entreprise, p.adresse].filter(Boolean).join(" "));
+    const hasConv = !!p.email && D.messages.some((x) => convKey(x) === p.email.toLowerCase()), wide = !phone();
+    const ico = (attr, icon, label, tag) => `<${tag || "button"} class="ico" ${tag ? "" : 'type="button" '}${attr}>${ic(icon)}<span>${label}</span></${tag || "button"}>`;
+    const main = tel ? `<a class="btn primary big" href="tel:${tel}">${ic("phone")}Appeler ${esc(p.tel)}</a>` : m ? `<button class="btn primary big" type="button" data-compose>${ic("mail")}Écrire à ${esc(p.entreprise)}</button>` : `<a class="btn primary big" href="${esc(maps)}" target="_blank" rel="noopener">${ic("pin")}Y aller (itinéraire)</a>`;
+    const stat = p.statut !== "client"
+      ? `${p.email && p.statut !== "pas_interesse" ? `<button class="btn" type="button" data-prsent="${p.id}">J'ai envoyé le mail</button>` : ""}<button class="btn" type="button" data-prstat="interesse" data-id="${p.id}">Intéressé</button><button class="btn" type="button" data-pr2devis="${p.id}">Devenu client → devis</button><button class="btn" type="button" data-prstat="pas_interesse" data-id="${p.id}">Pas intéressé</button>`
+      : p.client_id ? `<a class="btn" href="#client/${p.client_id}" data-close>Voir la fiche client</a>` : "";
+    const sec = (k, title, html, open) => `<details class="sec" data-fold="${k}"${foldOpen(k, open)}><summary>${title}</summary><div class="sec-in">${html}</div></details>`;
+    return `${id ? `<div class="pr-top"><div><b class="pr-name">${esc(p.entreprise)}</b><small>${esc([p.activite, p.adresse].filter(Boolean).join(" · "))}</small></div><span class="chip ${s[1]}">${s[0]}</span></div>
+    <p class="note">${p.nb_contacts || 0} mail${(p.nb_contacts || 0) > 1 ? "s" : ""} envoyé${(p.nb_contacts || 0) > 1 ? "s" : ""}${p.dernier_contact ? " · dernier le " + sDate(p.dernier_contact) : ""}${p.prochaine_action ? " · relance prévue le " + sDate(p.prochaine_action) : ""}</p>
+    ${main}
+    <div class="icos">${tel && m ? ico("data-compose", "mail", "Écrire") : ""}${hasConv ? ico(`data-conv="${esc(p.email.toLowerCase())}"`, "inbox", "Ses mails") : ""}${tel && /^(\+33|0)[67]/.test(tel) ? ico(`href="sms:${tel}"`, "send", "SMS", "a") : ""}${tel || m ? ico(`href="${esc(maps)}" target="_blank" rel="noopener"`, "pin", "Itinéraire", "a") : ""}${ico(`data-rdvnew data-pid="${p.id}"`, "cal", "Rendez-vous")}</div>
+    ${stat ? `<details class="menu"><summary class="btn">${ic("check")}Changer le statut<span class="menu-cur">${s[0]}</span></summary><div class="menu-list">${stat}</div></details>` : ""}` : ""}
     ${p.statut !== "client" && id && !p.email ? `<p class="alert warn">Pas d'adresse mail : passe en boutique ou appelle, puis note le résultat ici.</p>` : ""}
-    ${id ? prospectQuick(p) : ""}
-    ${m ? `<label class="f">Modèle de mail<select id="pModele">${PMODELES.map(([k, l]) => `<option value="${k}"${(S.pModele || "auto") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>` + mailBlock(m, { kind: "prospect", id: p.id }) : ""}
-    ${id ? pvBlock(p) + prospectShort(p) : ""}
+    ${m ? sec("pr-mail", "Mail prêt à envoyer", `<label class="f">Modèle de mail<select id="pModele">${PMODELES.map(([k, l]) => `<option value="${k}"${(S.pModele || "auto") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>` + mailBlock(m, { kind: "prospect", id: p.id }), wide) : ""}
+    ${id ? sec("pr-site", "Aperçu de son futur site", pvBlock(p), wide) + prospectShort(p) : ""}
     ${dr ? `<p class="alert warn">Ce que tu avais écrit a été récupéré (pas encore enregistré). <button class="btn sm ghost" type="button" data-pdraftclear="${id || ""}">Effacer</button></p>` : ""}
-    <div class="card"><div class="fgrid">
-      <label class="f full">Commerce<input id="pEnt" value="${esc(p.entreprise)}"></label>
+    ${((form) => (id ? sec("pr-form", "Coordonnées et notes", form, wide || !!dr) : form))(`<div class="card"><div class="fgrid">
+      <label class="f full">Commerce<input id="pEnt" value="${esc(p.entreprise)}" autocapitalize="words"></label>
       <label class="f">Activité<input id="pAct" value="${esc(p.activite)}"></label>
-      <label class="f">Téléphone<input id="pTel" value="${esc(p.tel)}"></label>
-      <label class="f">Email<input id="pMail" type="email" value="${esc(p.email)}"></label>
+      <label class="f">Téléphone<input id="pTel" type="tel" inputmode="tel" autocomplete="off" value="${esc(p.tel)}"></label>
+      <label class="f">Email<input id="pMail" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(p.email)}"></label>
       <label class="f">Adresse<input id="pAdr" value="${esc(p.adresse)}"></label>
       <label class="f full">Argument pour le mail <span class="h">ce qui manque à ce commerce</span><textarea id="pAng">${esc(p.angle)}</textarea></label>
       <label class="f full">Notes<textarea id="pNotes">${esc(p.notes)}</textarea></label></div>
-      <div class="actions" style="margin-top:12px"><button class="btn ${id ? "" : "primary"}" type="button" data-prsave="${id || ""}">Enregistrer</button>${id ? `<button class="btn ghost danger" type="button" data-prdel="${id}">Supprimer</button>` : ""}</div></div>
+      <div class="actions${id ? "" : " stick"}" style="margin-top:12px"><button class="btn ${id ? "" : "primary"}" type="button" data-prsave="${id || ""}">Enregistrer</button>${id ? `<button class="btn ghost danger" type="button" data-prdel="${id}">Supprimer</button>` : ""}</div></div>`)}
     ${id ? prospectHistory(p) : ""}`;
   });
 }
 function sheetClient(id, after) {
   openSheet(id ? "Modifier le client" : "Nouveau client", () => {
     const c = id ? client(id) : {};
-    return `<div class="fgrid"><label class="f full">Entreprise<input id="cEnt" value="${esc(c.entreprise)}"></label><label class="f">Nom du contact<input id="cNom" value="${esc(c.nom)}"></label><label class="f">Email<input id="cMail" type="email" value="${esc(c.email)}"></label><label class="f">Téléphone<input id="cTel" value="${esc(c.tel)}"></label><label class="f">SIREN <span class="h">pour les clients pros</span><input id="cSiren" value="${esc(c.siren)}"></label><label class="f full">Adresse<textarea id="cAdr">${esc(c.adresse)}</textarea></label><label class="f full">Notes<textarea id="cNotes">${esc(c.notes)}</textarea></label></div>
-    <div class="actions"><button class="btn primary" type="button" id="cSave">Enregistrer</button>${id ? `<button class="btn ghost danger" type="button" id="cDel">Supprimer</button>` : ""}</div><p class="alert bad" id="cDelAsk" hidden>Supprimer ce client ? Ses documents restent. <button class="btn sm danger" type="button" id="cDelYes">Oui, supprimer</button></p>`;
+    return `<div class="fgrid"><label class="f full">Entreprise<input id="cEnt" value="${esc(c.entreprise)}"></label><label class="f">Nom du contact<input id="cNom" value="${esc(c.nom)}"></label><label class="f">Email<input id="cMail" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(c.email)}"></label><label class="f">Téléphone<input id="cTel" type="tel" inputmode="tel" value="${esc(c.tel)}"></label><label class="f">SIREN <span class="h">pour les clients pros</span><input id="cSiren" value="${esc(c.siren)}"></label><label class="f full">Adresse<textarea id="cAdr">${esc(c.adresse)}</textarea></label><label class="f full">Notes<textarea id="cNotes">${esc(c.notes)}</textarea></label></div>
+    <div class="actions stick"><button class="btn primary" type="button" id="cSave">Enregistrer</button>${id ? `<button class="btn ghost danger" type="button" id="cDel">Supprimer</button>` : ""}</div><p class="alert bad" id="cDelAsk" hidden>Supprimer ce client ? Ses documents restent. <button class="btn sm danger" type="button" id="cDelYes">Oui, supprimer</button></p>`;
   });
   $("cSave").onclick = async () => {
     const d = { entreprise: $("cEnt").value.trim(), nom: $("cNom").value.trim(), email: $("cMail").value.trim(), tel: $("cTel").value.trim(), siren: $("cSiren").value.trim(), adresse: $("cAdr").value.trim(), notes: $("cNotes").value.trim() };
@@ -832,9 +856,9 @@ function sheetClient(id, after) {
 function sheetAbo(id, cid) {
   openSheet(id ? "Abonnement de maintenance" : "Nouvel abonnement", () => {
     const a = id ? byId("abonnements", id) : { client_id: cid || "", emetteur: S.me ? S.me.emetteur : "hugo", libelle: "Maintenance mensuelle", montant: 30, debut: today(), actif: true };
-    return `<div class="fgrid"><label class="f full">Client<select id="aCli">${clientOptions(a.client_id)}</select></label><label class="f">Facturé par<select id="aEm"><option value="hugo"${a.emetteur === "hugo" ? " selected" : ""}>Hugo</option><option value="lucas"${a.emetteur === "lucas" ? " selected" : ""}>Lucas</option></select></label><label class="f">Montant mensuel (€)<input id="aMt" type="number" step="0.01" value="${a.montant}"></label><label class="f full">Libellé sur la facture<input id="aLib" value="${esc(a.libelle)}"></label><label class="f">Début<input id="aDeb" type="date" value="${a.debut}"></label><label class="f">État<select id="aAct"><option value="1"${a.actif ? " selected" : ""}>Active</option><option value="0"${!a.actif ? " selected" : ""}>Arrêtée</option></select></label></div>
+    return `<div class="fgrid"><label class="f full">Client<select id="aCli">${clientOptions(a.client_id)}</select></label><label class="f">Facturé par<select id="aEm"><option value="hugo"${a.emetteur === "hugo" ? " selected" : ""}>Hugo</option><option value="lucas"${a.emetteur === "lucas" ? " selected" : ""}>Lucas</option></select></label><label class="f">Montant mensuel (€)<input id="aMt" type="number" step="0.01" inputmode="decimal" value="${a.montant}"></label><label class="f full">Libellé sur la facture<input id="aLib" value="${esc(a.libelle)}"></label><label class="f">Début<input id="aDeb" type="date" value="${a.debut}"></label><label class="f">État<select id="aAct"><option value="1"${a.actif ? " selected" : ""}>Active</option><option value="0"${!a.actif ? " selected" : ""}>Arrêtée</option></select></label></div>
     <p class="note">La facture du mois est préparée automatiquement à l'ouverture de l'appli, à partir du mois de début.</p>
-    <div class="actions"><button class="btn primary" type="button" id="aSave">Enregistrer</button>${id ? `<button class="btn ghost danger" type="button" id="aDel">Supprimer</button>` : ""}</div>`;
+    <div class="actions stick"><button class="btn primary" type="button" id="aSave">Enregistrer</button>${id ? `<button class="btn ghost danger" type="button" id="aDel">Supprimer</button>` : ""}</div>`;
   });
   $("aSave").onclick = async () => {
     const d = { client_id: $("aCli").value || null, emetteur: $("aEm").value, montant: +$("aMt").value || 0, libelle: $("aLib").value.trim() || "Maintenance mensuelle", debut: $("aDeb").value || today(), actif: $("aAct").value === "1" };
@@ -857,7 +881,7 @@ function sheetProjet(id) {
 function clientOptions(sel) {
   return `<option value="">Choisir un client…</option>` + D.clients.slice().sort((a, b) => (a.entreprise || a.nom || "").localeCompare(b.entreprise || b.nom || "")).map((c) => `<option value="${c.id}"${c.id === sel ? " selected" : ""}>${esc((c.entreprise || c.nom) + (c.entreprise && c.nom ? " · " + c.nom : ""))}</option>`).join("") + `<option value="__new">+ Nouveau client…</option>`;
 }
-function lineHTML(l) { return `<div class="line"><textarea class="ld" rows="2" aria-label="Désignation" placeholder="Désignation">${esc(l.desc || "")}</textarea><input class="lq num" type="number" step="1" inputmode="decimal" aria-label="Quantité" value="${l.qte == null ? 1 : l.qte}"><input class="lp num" type="number" step="0.01" inputmode="decimal" aria-label="Prix unitaire" value="${l.pu == null ? "" : l.pu}" placeholder="Prix €"><button type="button" class="btn sm ghost" data-rmline aria-label="Supprimer la ligne">✕</button></div>`; }
+function lineHTML(l) { return `<div class="line"><textarea class="ld" rows="2" aria-label="Désignation" placeholder="Désignation">${esc(l.desc || "")}</textarea><input class="lq num" type="number" step="1" inputmode="numeric" aria-label="Quantité" value="${l.qte == null ? 1 : l.qte}"><input class="lp num" type="number" step="0.01" inputmode="decimal" aria-label="Prix unitaire" value="${l.pu == null ? "" : l.pu}" placeholder="Prix €"><button type="button" class="btn sm ghost" data-rmline aria-label="Supprimer la ligne">✕</button></div>`; }
 function edLines() { return Array.from(document.querySelectorAll("#eLines .line")).map((r) => ({ desc: r.querySelector(".ld").value.trim(), qte: parseFloat(r.querySelector(".lq").value) || 0, pu: parseFloat(r.querySelector(".lp").value) || 0 })).filter((l) => l.desc || l.pu); }
 function edTotal() { $("eTotal").textContent = eur(edLines().reduce((a, l) => a + l.qte * l.pu, 0)); }
 function sheetEditor(id, cid) {
@@ -867,7 +891,7 @@ function sheetEditor(id, cid) {
     <div><span class="eyebrow">Prestations</span><div class="quick" style="margin-top:8px">${QUICK.map((q, i) => `<button type="button" class="btn sm" data-q="${i}">+ ${esc(q.l)}</button>`).join("")}</div><div class="lines" id="eLines" style="margin-top:10px">${(p ? p.lignes : []).map(lineHTML).join("")}</div><button class="btn sm" type="button" id="addLine" style="margin-top:8px">+ Ligne libre</button></div>
     <div class="totalbar"><span>Total</span><span class="num" id="eTotal">0,00 €</span></div>
     <label class="f">Note sur le document <span class="h">facultatif</span><textarea id="eNote">${esc(p ? p.note : "")}</textarea></label>
-    <div class="actions"><button class="btn primary" type="button" id="eSave">Enregistrer</button></div>`);
+    <div class="actions stick"><button class="btn primary" type="button" id="eSave">Enregistrer le devis</button></div>`);
   $("eEm").value = p ? p.emetteur : (S.me ? S.me.emetteur : "hugo"); edTotal();
   $("eLines").addEventListener("input", edTotal);
   $("addLine").onclick = () => { $("eLines").insertAdjacentHTML("beforeend", lineHTML({ qte: 1 })); };
@@ -1163,7 +1187,7 @@ function openConv(email) {
   email = String(email || "").toLowerCase(); if (!email) return;
   if (!$("sheet").hidden) closeSheet(); closeSearch();
   const h = "#messages/" + encodeURIComponent(email);
-  S._convShown = null;
+  S._convShown = null; S.replying = false;
   if (location.hash === h) render(); else location.hash = h;
 }
 async function callFn(action, body) {
@@ -1286,7 +1310,7 @@ function mailFlow(t) {
   const L = t.split("\n"), out = [];
   for (let i = 0; i < L.length; i++) {
     let l = L[i], seg = l.length;
-    while (i + 1 < L.length && seg >= 58 && seg <= 100 && !/[.!?:;…»)]\s*$/.test(l) && /^[a-zà-ÿ0-9(«"'’]/.test(L[i + 1]) && !/^\s*([-*•]|\d+[.)])\s/.test(L[i + 1])) { seg = L[i + 1].length; l = l.replace(/\s+$/, "") + " " + L[++i].trim(); }
+    while (i + 1 < L.length && seg >= 58 && seg <= 100 && !/[.!?:;…»)]\s*$/.test(l) && /^[a-zà-ÿ0-9(«»"'’]/.test(L[i + 1]) && !/^\s*([-*•]|\d+[.)])\s/.test(L[i + 1])) { seg = L[i + 1].length; l = l.replace(/\s+$/, "") + " " + L[++i].trim(); }
     out.push(l);
   }
   return out.join("\n");
@@ -1295,26 +1319,32 @@ function shortUrl(u) {
   try { const x = new URL(u), h = x.hostname.replace(/^www\./, ""), p = x.pathname.replace(/\/+$/, ""); if (!p && !x.search) return h; return h + (p.length <= 20 && !x.search ? p : "/…"); }
   catch (e) { return u.length > 40 ? u.slice(0, 38) + "…" : u; }
 }
+/* *texte* (gras de Gmail) → gras, seulement pour une paire nette sur la même ligne ; tout reste échappé */
+function mtxt(s) {
+  const re = /(^|[\s(«"'’:;,.!?–—-])\*([^\s*](?:[^*]{0,120}?[^\s*])?)\*(?=$|[\s)»"'’:;,.!?–—-])/g; let out = "", last = 0, m;
+  while ((m = re.exec(s))) { out += esc(s.slice(last, m.index) + m[1]) + "<b>" + esc(m[2]) + "</b>"; last = re.lastIndex; }
+  return out + esc(s.slice(last));
+}
 function mailInline(s) {
   const re = /([\[<])?(https?:\/\/[^\s<>\[\]"]+)([\]>])?|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g; let out = "", last = 0, m;
   while ((m = re.exec(s))) {
-    out += esc(s.slice(last, m.index)); last = re.lastIndex;
+    out += mtxt(s.slice(last, m.index)); last = re.lastIndex;
     if (m[2]) {
       let u = m[2], tail = ""; const tm = !m[3] && /[.,;:!?)»'’]+$/.exec(u); if (tm) { tail = tm[0]; u = u.slice(0, -tail.length); }
       if (m[1] && out && !/[\s(«]$/.test(out)) out += " ";
       out += `<a class="mlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">${esc(shortUrl(u))}</a>${esc(tail)}`;
     } else out += `<a class="mlink" href="mailto:${esc(m[4])}">${esc(m[4])}</a>`;
   }
-  return out + esc(s.slice(last));
+  return out + mtxt(s.slice(last));
 }
-function mailTextHTML(t) { return mailFlow(t).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${p.split("\n").map(mailInline).join("<br>")}</p>`).join(""); }
+function mailTextHTML(t) { return mailFlow(t).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${mailInline(p).replace(/\n/g, "<br>")}</p>`).join(""); }
 function mailBodyHTML(m) {
   const P = mailParts(m);
   return `<div class="mbody">${mailTextHTML(P.main) || `<p class="note">(message sans texte)</p>`}</div>`
     + (P.sig ? `<div class="msig" aria-label="Signature">${mailTextHTML(P.sig)}</div>` : "")
     + (P.quoted ? `<details class="mquote" data-fold="q:${esc(m.id)}"${foldOpen("q:" + m.id, false)}><summary>Voir le message d'origine</summary><div class="mbody">${mailTextHTML(P.quoted)}</div></details>` : "");
 }
-function mailSnippet(m, n) { const s = mailParts(m).main.replace(/[\[<]?https?:\/\/\S+[\]>]?/g, " ").replace(/\s+/g, " ").trim(); return s.length > (n || 120) ? s.slice(0, n || 120) + "…" : s; }
+function mailSnippet(m, n) { const s = mailParts(m).main.replace(/[\[<]?https?:\/\/\S+[\]>]?/g, " ").replace(/\*([^*\n]{1,120})\*/g, "$1").replace(/\s+/g, " ").trim(); return s.length > (n || 120) ? s.slice(0, n || 120) + "…" : s; }
 function attHTML(m) {
   const names = (Array.isArray(m.pieces_jointes) ? m.pieces_jointes : []).map((x) => (typeof x === "string" ? x : (x && (x.name || x.filename || x.nom)) || "")).filter(Boolean);
   if (!names.length && !m.has_attachments) return "";
@@ -1345,21 +1375,21 @@ VIEWS.messages = function () {
   const tab = (k, l, n, tone) => `<button type="button" class="tab${f === k ? " on" : ""}${tone && n ? " " + tone : ""}" data-msgcat="${k}" aria-pressed="${f === k}">${l}${n ? ` <b>${n}</b>` : ""}</button>`;
   const item = (c) => {
     const m = c.last, att = c.msgs.some((x) => x.has_attachments || (x.pieces_jointes || []).length);
-    return `<li><a class="ml-it${c.unread ? " un" : ""}${c.email === key ? " sel" : ""}" href="#messages/${encodeURIComponent(c.email)}"${c.email === key ? ' aria-current="true"' : ""}>
+    const tags = `${catChip(c.cat).trim()}${c.unread > 1 ? `<span class="chip info ml-x">${c.unread} non lus</span>` : ""}${m.boite === "equipe" ? `<span class="chip ml-x">equipe@</span>` : ""}${c.msgs.length > 1 ? `<span class="ml-n ml-x">${c.msgs.length} messages</span>` : ""}${att ? `<span class="ml-n">${ic("clip")}</span>` : ""}`;
+    return `<li class="ml-li"><span class="ml-swipe" aria-hidden="true">${ic("archive")}${arch ? "Désarchiver" : "Archiver"}</span><a class="ml-it${c.unread ? " un" : ""}${c.email === key ? " sel" : ""}" data-key="${esc(c.email)}" href="#messages/${encodeURIComponent(c.email)}"${c.email === key ? ' aria-current="true"' : ""}>
       ${avatar(c.name, c.email)}
-      <span class="ml-main"><span class="ml-top"><b>${esc(c.name)}</b><time>${whenShort(m.date)}</time></span>
+      <span class="ml-main"><span class="ml-top">${c.unread ? `<i class="dot" role="img" aria-label="Non lu"></i>` : ""}<b>${esc(c.name)}</b><time>${whenShort(m.date)}</time></span>
         <span class="ml-subj">${m.direction === "out" ? `<i>Vous : </i>` : ""}${esc(m.subject || "(sans objet)")}</span>
-        <span class="ml-snip">${esc(mailSnippet(m, 110))}</span>
-        <span class="ml-tags">${c.unread ? `<span class="chip info">${c.unread} non lu${c.unread > 1 ? "s" : ""}</span>` : ""}${catChip(c.cat)}${m.boite === "equipe" ? ` <span class="chip">equipe@</span>` : ""}${c.msgs.length > 1 ? ` <span class="ml-n">${c.msgs.length} messages</span>` : ""}${att ? ` <span class="ml-n">${ic("clip")}</span>` : ""}</span></span></a></li>`;
+        <span class="ml-snip">${esc(mailSnippet(m, 110))}</span>${tags ? `<span class="ml-tags">${tags}</span>` : ""}</span></a></li>`;
   };
   const empty = q ? ["Aucun mail ne correspond", "Essaie un autre mot."] : f === "nonlus" ? ["Tout est lu", "Aucun mail en attente de lecture."] : f ? ["Aucun mail dans cette catégorie", "Choisis « Tous » pour revoir toute la boîte."] : arch ? ["Aucune archive", "Les conversations archivées se rangent ici."] : ["Aucun mail pour l'instant", "Les mails reçus sur contact@ et equipe@ arrivent ici toutes les 2 minutes."];
   return `<div class="mail${key ? " reading" : ""}">
   <section class="mail-list" aria-label="Conversations">
     <div class="ml-head">
-      <div class="ml-title"><h1>${arch ? "Archives" : "Mails"}</h1><div class="actions"><button class="iconbtn" type="button" data-syncmail title="Relever les mails maintenant" aria-label="Relever les mails maintenant">${ic("refresh")}</button><button class="btn primary sm" type="button" data-compose-new>${ic("pen")}Écrire</button></div></div>
-      <input id="qMsg" type="search" placeholder="Chercher un nom, une adresse, un objet" value="${esc(S.qMsg || "")}" aria-label="Chercher dans les mails">
-      <div class="tabs scroll" role="group" aria-label="Filtrer les mails">${tab("", "Tous")}${tab("nonlus", "Non lus", nUn, "info")}${["accepte", "question", "refus", "absence", "non_distribue", "pub", "spam"].filter((k) => cnt[k]).map((k) => tab(k, CAT[k][0], cnt[k])).join("")}</div>
-      <div class="ml-sub"><select id="fMsgScope" aria-label="Afficher les mails de"><option value=""${!sc ? " selected" : ""}>Tout le monde (${base.length})</option><option value="sites"${sc === "sites" ? " selected" : ""}>Commerçants et clients (${base.length - nEco})</option><option value="ecoles"${sc === "ecoles" ? " selected" : ""}>Écoles TissAlternance (${nEco})</option></select><button class="linkbtn" type="button" data-msgarch>${arch ? "Retour à la boîte de réception" : "Voir les archives"}</button></div>
+      <div class="ml-title"><h1>${arch ? "Archives" : "Mails"}</h1></div>
+      <div class="ml-search"><input id="qMsg" type="search" placeholder="Chercher un nom, un objet" value="${esc(S.qMsg || "")}" aria-label="Chercher dans les mails" enterkeyhint="search"><button class="iconbtn" type="button" data-syncmail title="Relever les mails maintenant" aria-label="Relever les mails maintenant">${ic("refresh")}</button><button class="btn primary" type="button" data-compose-new aria-label="Écrire un mail">${ic("pen")}<span>Écrire</span></button></div>
+      <div class="ml-filters"><select id="fMsgScope" aria-label="Afficher les mails de"><option value=""${!sc ? " selected" : ""}>Tout le monde</option><option value="sites"${sc === "sites" ? " selected" : ""}>Commerçants (${base.length - nEco})</option><option value="ecoles"${sc === "ecoles" ? " selected" : ""}>Écoles (${nEco})</option></select>
+        <div class="tabs scroll" role="group" aria-label="Filtrer les mails">${tab("", "Tous")}${tab("nonlus", "Non lus", nUn, "info")}${["accepte", "question", "refus", "absence", "non_distribue", "pub", "spam"].filter((k) => cnt[k]).map((k) => tab(k, CAT[k][0], cnt[k])).join("")}<button type="button" class="tab${arch ? " on" : ""}" data-msgarch aria-pressed="${arch}">${ic("archive")}Archives</button></div></div>
       ${S.mailError ? `<p class="alert warn">Impossible de relever les mails : ${esc(S.mailError)}. Vérifie les secrets dans Supabase.</p>` : ""}
     </div>
     ${list.length ? `<ul class="ml-items" data-sc="ml">${list.slice(0, max).map(item).join("")}${list.length > max ? `<li class="ml-more"><button class="btn" type="button" data-msgplus>Voir plus (${list.length - max} autres)</button></li>` : ""}</ul>` : `<div class="empty"><h3>${empty[0]}</h3>${empty[1]}</div>`}
@@ -1399,13 +1429,14 @@ function convReader(key) {
   return `<header class="mr-head">
       <a class="iconbtn mr-back" href="#messages" aria-label="Retour à la liste des mails">${ic("back")}</a>
       ${avatar(c.name, key, "lg")}
-      <div class="mr-id"><h2>${esc(c.name)}</h2><p>${esc(key)}${pro ? ` · <span class="chip ${prState(pro)[1]}">Prospect : ${prState(pro)[0].toLowerCase()}</span>` : ""}${cli ? ` · <span class="chip ok">Client</span>` : ""}</p></div>
+      <div class="mr-id"><h2>${esc(c.name)}</h2><p>${c.name.toLowerCase() === key ? `${msgs.length} message${msgs.length > 1 ? "s" : ""}` : esc(key)}${pro ? ` · <span class="chip ${prState(pro)[1]}">Prospect : ${prState(pro)[0].toLowerCase()}</span>` : ""}${cli ? ` · <span class="chip ok">Client</span>` : ""}</p></div>
       <div class="actions"><button class="btn sm primary" type="button" data-goreply>${ic("reply")}Répondre</button>${pro ? `<button class="btn sm" type="button" data-prospect="${pro.id}">Fiche prospect</button>` : ""}${cli ? `<a class="btn sm" href="#client/${cli.id}">Fiche client</a>` : `<button class="btn sm" type="button" data-conv2client="${esc(key)}">Créer le client</button>`}<button class="btn sm ghost" type="button" data-convarch="${esc(key)}">${ic("archive")}${c.archived ? "Désarchiver" : "Archiver"}</button><button class="btn sm ghost danger" type="button" data-danger data-convdel="${esc(key)}">Supprimer</button></div>
     </header>
     <div class="mr-thread">${msgs.map(one).join("")}</div>
-    <section class="reply" id="reply"><h3>${ic("reply")}Répondre à ${esc(c.name)}</h3>
+    <section class="reply" id="reply"><h3>${ic("reply")}<span>Répondre à ${esc(c.name)}</span><button class="iconbtn reply-x" type="button" data-replyclose aria-label="Fermer la réponse">${ic("x")}</button></h3>
       ${composerHTML({ key: "conv:" + key, to: (lastIn && lastIn.from_email) || (last.direction === "out" ? last.to_email : "") || key, from: (lastIn || last).boite || "contact", subject: reSubj, body: "", client_id: cli ? cli.id : null, prospect_id: pro ? pro.id : null, in_reply_to: lastIn ? lastIn.message_id : null }, true)}
-    </section>`;
+    </section>
+    <nav class="mr-bar" aria-label="Actions sur la conversation"><button class="btn primary" type="button" data-goreply>${ic("reply")}Répondre</button><button class="btn" type="button" data-convarch="${esc(key)}">${ic("archive")}${c.archived ? "Désarchiver" : "Archiver"}</button><button class="btn" type="button" data-convmenu="${esc(key)}" aria-label="Autres actions">${ic("dots")}</button></nav>`;
 }
 /* amène un message en haut de la zone de lecture (sous l'en-tête), sans faire bouger le reste de l'appli */
 function showMsg(t) {
@@ -1425,7 +1456,7 @@ function composerHTML(o, compact) {
   const d = Object.assign({ from: o.from || (o.ctx && o.ctx.kind === "prospect" ? "equipe" : "contact"), to: o.to || "", subject: o.subject || "", body: o.body || "", att: o.pieceId || "" }, S.drafts[key] || {});
   const ps = o.client_id ? D.pieces.filter((p) => p.client_id === o.client_id) : [], me = S.me ? S.me.nom.split(" ")[0] : "";
   const fFrom = `<label class="f full">Envoyer depuis<select data-m="from"><option value="contact"${d.from === "contact" ? " selected" : ""}>TissaWeb &lt;contact@tissaweb.fr&gt;</option><option value="equipe"${d.from === "equipe" ? " selected" : ""}>TissaWeb – Hugo &amp; Lucas &lt;equipe@tissaweb.fr&gt;</option></select></label>`;
-  const fTo = `<label class="f full">À<input data-m="to" type="email" value="${esc(d.to)}" placeholder="adresse@client.fr" autocomplete="off"></label>`;
+  const fTo = `<label class="f full">À<input data-m="to" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.to)}" placeholder="adresse@client.fr" autocomplete="off"></label>`;
   const fSub = `<label class="f full">Objet<input data-m="subject" value="${esc(d.subject)}"></label>`;
   const fAtt = ps.length ? `<label class="f full">Joindre un document<select data-m="att"><option value="">Aucun</option>${ps.map((p) => `<option value="${p.id}"${p.id === d.att ? " selected" : ""}>${kindLabel(p)} ${esc(p.numero)} · ${eur(total(p))}</option>`).join("")}</select></label>` : "";
   const fBody = `<label class="f full">${compact ? `<span class="sr">Ta réponse</span>` : "Message"}<textarea data-m="body" data-fk="body:${esc(key)}" placeholder="${compact ? "Écris ta réponse ici…" : ""}" style="min-height:${compact ? 130 : d.body ? 260 : 160}px">${esc(d.body)}</textarea></label>`;
@@ -1434,7 +1465,49 @@ function composerHTML(o, compact) {
     : `<div class="fgrid">${fFrom}${fTo}${fSub}${fBody}${fAtt}</div>`}
   <div class="composer-foot"><button class="btn primary" type="button" data-sendmail>${ic("send")}${compact ? "Envoyer la réponse" : "Envoyer"}</button><p class="note">Signé ${esc(me || "TissaWeb")} : ta signature (logo, nom, coordonnées) est ajoutée toute seule à l'envoi.</p></div></div>`;
 }
-document.addEventListener("click", (e) => { if (!e.target.closest("[data-goreply]")) return; const t = document.querySelector("#reply textarea"), r = t && t.closest(".mail-read"); if (!t) return; if (getComputedStyle(r).overflowY !== "visible") r.scrollTop = r.scrollHeight; else window.scrollTo(0, document.documentElement.scrollHeight); t.focus({ preventScroll: true }); });
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-replyclose]")) { S.replying = false; document.body.dataset.reply = "0"; if (document.activeElement) document.activeElement.blur(); return; }
+  const m = e.target.closest("[data-convmenu]"); if (m) return sheetConvMenu(m.dataset.convmenu);
+  if (!e.target.closest("[data-goreply]")) return;
+  const t = document.querySelector("#reply textarea"), r = t && t.closest(".mail-read"); if (!t) return;
+  if (phone()) { S.replying = true; document.body.dataset.reply = "1"; t.focus(); return; } // même geste que le toucher : le clavier iOS s'ouvre
+  if (getComputedStyle(r).overflowY !== "visible") r.scrollTop = r.scrollHeight; else window.scrollTo(0, document.documentElement.scrollHeight); t.focus({ preventScroll: true });
+});
+/* menu « … » de la conversation (téléphone) : tout ce qui n'est pas Répondre ou Archiver */
+function sheetConvMenu(key) {
+  openSheet(() => (convAll().get(key) || {}).name || "Conversation", () => {
+    const c = convAll().get(key); if (!c) return "<p>Conversation introuvable.</p>";
+    const I = idx(), pro = I.proMail.get(key), cm = c.msgs.find((m) => m.client_id), cli = I.cliMail.get(key) || (cm ? client(cm.client_id) : null);
+    return `<p class="note">${esc(key)} · ${c.msgs.length} message${c.msgs.length > 1 ? "s" : ""}</p><div class="picks">
+      ${pro ? `<button class="pick" type="button" data-prospect="${pro.id}">${ic("prospect")}<span><b>Fiche prospect</b><small>${esc(prState(pro)[0])}</small></span></button>` : ""}
+      ${cli ? `<a class="pick" href="#client/${cli.id}" data-close>${ic("users")}<span><b>Fiche client</b><small>Devis, factures, projet</small></span></a>` : `<button class="pick" type="button" data-conv2client="${esc(key)}">${ic("users")}<span><b>Créer le client</b><small>Pour lui faire un devis</small></span></button>`}
+      <button class="pick" type="button" data-convarch="${esc(key)}">${ic("archive")}<span><b>${c.archived ? "Désarchiver" : "Archiver"}</b><small>${c.archived ? "Remettre dans la boîte de réception" : "Sortir de la boîte de réception, sans supprimer"}</small></span></button>
+      <button class="pick danger" type="button" data-danger data-convdel="${esc(key)}">Supprimer la conversation</button></div>`;
+  });
+}
+async function archiveConv(key) {
+  const ids = convMsgs(key).map((m) => m.id); if (!ids.length) return;
+  const v = !D.messages.filter((m) => ids.includes(m.id)).every((m) => m.archive);
+  const { error } = await sb.from("messages").update({ archive: v, lu: true }).in("id", ids); if (error) return toast(error.message);
+  D.messages.forEach((m) => { if (ids.includes(m.id)) { m.archive = v; m.lu = true; } });
+  if (!$("sheet").hidden) closeSheet();
+  toast(v ? "Conversation archivée" : "Conversation remise dans la boîte");
+  if (v && S.view === "messages" && S.param) { location.hash = "#messages"; return; }
+  render();
+}
+/* balayer une ligne vers la gauche pour archiver (téléphone) */
+(function () {
+  let st = null; const reset = (a) => { a.classList.remove("swiping"); a.style.transform = ""; a.parentNode.classList.remove("go"); };
+  document.addEventListener("touchstart", (e) => { const a = e.target.closest && e.target.closest(".ml-it"); st = a && e.touches.length === 1 ? { a, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false } : null; }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!st) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if (!st.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { st = null; return; } if (dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.5) { st.on = true; st.a.classList.add("swiping"); } else return; }
+    st.dx = Math.max(-220, Math.min(0, dx)); st.a.style.transform = `translateX(${st.dx}px)`; st.a.parentNode.classList.toggle("go", st.dx < -96);
+  }, { passive: true });
+  document.addEventListener("touchend", () => { if (!st) return; const s = st; st = null; if (!s.on) return; S._swiped = Date.now(); const go = s.dx < -96; if (s.a.isConnected) reset(s.a); if (go) archiveConv(s.a.dataset.key); });
+  document.addEventListener("touchcancel", () => { if (st && st.on && st.a.isConnected) reset(st.a); st = null; });
+  document.addEventListener("click", (e) => { if (S._swiped && Date.now() - S._swiped < 450 && e.target.closest(".ml-it")) e.preventDefault(); }, true);
+})();
 const draftKeep = (e) => { const r = e.target.closest && e.target.closest("[data-composer]"); if (!r || !e.target.dataset.m) return; const k = r.dataset.composer; (S.drafts[k] = S.drafts[k] || {})[e.target.dataset.m] = e.target.value; };
 document.addEventListener("input", draftKeep); document.addEventListener("change", draftKeep);
 function sheetCompose(o, fresh) { o = Object.assign({ key: "new" }, o); if (fresh) delete S.drafts[o.key]; openSheet("Nouveau mail", () => composerHTML(o)); }
@@ -1458,7 +1531,7 @@ async function sendFromComposer(btn) {
     if (ctx.kind === "prospect") { const pr = byId("prospects", ctx.id); if (pr) { await upd("prospects", pr.id, { statut: pr.statut === "a_contacter" || pr.statut === "contacte" ? "contacte" : pr.statut, dernier_contact: today(), prochaine_action: (pr.nb_contacts || 0) >= 2 ? null : addDays(today(), cfg().relance_prospect), nb_contacts: (pr.nb_contacts || 0) + 1 }); await log("prospect", `Mail envoyé à ${pr.entreprise}`, { prospect_id: pr.id }); } }
     if (ctx.kind === "demande") { const d = byId("demandes", ctx.id); if (d && d.statut === "nouvelle") await upd("demandes", d.id, { statut: "repondu", traite_par: S.me ? S.me.nom : "" }); }
     if (!piece && !ctx.kind) await log("mail", `Mail envoyé à ${to} : ${subject}`, { client_id: o.client_id || null });
-    toast("Mail envoyé"); if (key.indexOf("conv:") === 0) S._convShown = null; else closeSheet(); render();
+    toast("Mail envoyé"); if (key.indexOf("conv:") === 0) { S._convShown = null; S.replying = false; if (document.activeElement) document.activeElement.blur(); } else closeSheet(); render();
   } catch (e) { toast("Envoi impossible : " + e.message, 5000); btn.disabled = false; btn.innerHTML = label; }
 }
 
@@ -1551,9 +1624,9 @@ document.addEventListener("click", async (ev) => {
     if (t.hasAttribute("data-msgarch")) { S.msgArch = !S.msgArch; S.msgCat = ""; S.msgMax = 80; return render(); }
     if (t.hasAttribute("data-sendmail")) return sendFromComposer(t);
     if (ds.delmsg) { await del("messages", ds.delmsg); toast("Message supprimé de l'appli"); if (S.view === "messages" && S.param && !convMsgs(S.param.toLowerCase()).length) { location.hash = "#messages"; return; } return rerender(); }
-    if (ds.convdel) { const ids = convMsgs(ds.convdel).map((m) => m.id); const { error } = await sb.from("messages").delete().in("id", ids); if (error) return toast(error.message); D.messages = D.messages.filter((m) => !ids.includes(m.id)); toast("Conversation supprimée de l'appli"); if (S.view === "messages" && S.param) { location.hash = "#messages"; return; } return render(); }
-    if (ds.convarch) { const ids = convMsgs(ds.convarch).map((m) => m.id), v = !D.messages.filter((m) => ids.includes(m.id)).every((m) => m.archive); const { error } = await sb.from("messages").update({ archive: v, lu: true }).in("id", ids); if (error) return toast(error.message); D.messages.forEach((m) => { if (ids.includes(m.id)) { m.archive = v; m.lu = true; } }); toast(v ? "Conversation archivée" : "Conversation désarchivée"); if (v && S.view === "messages" && S.param) { location.hash = "#messages"; return; } return render(); }
-    if (ds.conv2client) { const m = convMsgs(ds.conv2client).find((x) => x.direction === "in") || {}; const c = await ins("clients", { nom: m.from_name || "", email: ds.conv2client, source: "Mail reçu" }); await sb.from("messages").update({ client_id: c.id }).ilike(m.direction === "in" ? "from_email" : "to_email", ds.conv2client); toast("Client créé"); return render(); }
+    if (ds.convdel) { const ids = convMsgs(ds.convdel).map((m) => m.id); const { error } = await sb.from("messages").delete().in("id", ids); if (error) return toast(error.message); D.messages = D.messages.filter((m) => !ids.includes(m.id)); if (!$("sheet").hidden) closeSheet(); toast("Conversation supprimée de l'appli"); if (S.view === "messages" && S.param) { location.hash = "#messages"; return; } return render(); }
+    if (ds.convarch) return archiveConv(ds.convarch);
+    if (ds.conv2client) { const m = convMsgs(ds.conv2client).find((x) => x.direction === "in") || {}; const c = await ins("clients", { nom: m.from_name || "", email: ds.conv2client, source: "Mail reçu" }); await sb.from("messages").update({ client_id: c.id }).ilike(m.direction === "in" ? "from_email" : "to_email", ds.conv2client); if (!$("sheet").hidden) closeSheet(); toast("Client créé"); return render(); }
     if (ds.deldem) { await del("demandes", ds.deldem); closeSheet(); toast("Demande supprimée"); return render(); }
     if (t.hasAttribute("data-purgedem")) { const ids = D.demandes.filter((d) => ["archivee", "spam", "convertie"].includes(d.statut)).map((d) => d.id); const { error } = await sb.from("demandes").delete().in("id", ids); if (error) return toast(error.message); D.demandes = D.demandes.filter((d) => !ids.includes(d.id)); toast(ids.length + " demande(s) supprimée(s)"); return render(); }
     if (ds.delclient) {
@@ -1694,7 +1767,7 @@ function sheetRdv(id, preset) {
       <label class="f full">Lieu<input id="rLieu" value="${esc(r.lieu || "")}" placeholder="Adresse, téléphone ou visio"></label>
       <label class="f full">Avec<select id="rLink"><option value="">Personne en particulier</option><optgroup label="Prospects">${pros.map((p) => `<option value="p:${p.id}"${link === "p:" + p.id ? " selected" : ""}>${esc(p.entreprise)}</option>`).join("")}</optgroup><optgroup label="Clients">${cls.map((c) => `<option value="c:${c.id}"${link === "c:" + c.id ? " selected" : ""}>${esc(cname(c.id))}</option>`).join("")}</optgroup></select></label>
       <label class="f full">Notes<textarea id="rNotes">${esc(r.notes || "")}</textarea></label></div>
-      <div class="actions" style="margin-top:14px"><button class="btn primary" type="button" data-rdvsave="${id || ""}">Enregistrer</button>${id ? `<button class="btn" type="button" data-rdvics="${id}">Ajouter à mon calendrier</button><button class="btn ghost danger" type="button" data-danger data-rdvdel="${id}">Supprimer</button>` : ""}</div>`;
+      <div class="actions stick"><button class="btn primary" type="button" data-rdvsave="${id || ""}">Enregistrer</button>${id ? `<button class="btn" type="button" data-rdvics="${id}">Ajouter à mon calendrier</button><button class="btn ghost danger" type="button" data-danger data-rdvdel="${id}">Supprimer</button>` : ""}</div>`;
   });
 }
 function icsFor(r) {
@@ -1729,14 +1802,10 @@ function sheetObjectifs() {
     <label class="f">Mails de prospection<input id="oMails" type="number" min="1" value="${o.mails}"></label>
     <label class="f">Devis envoyés<input id="oDevis" type="number" min="1" value="${o.devis}"></label>
     <label class="f full">Chiffre encaissé (€)<input id="oCa" type="number" min="0" step="50" value="${o.ca}"></label></div>
-    <div class="actions" style="margin-top:14px"><button class="btn primary" type="button" data-objsave>Enregistrer</button></div>`; });
+    <div class="actions stick"><button class="btn primary" type="button" data-objsave>Enregistrer</button></div>`; });
 }
 
 /* ----- fiche prospect : actions rapides + historique ----- */
-function prospectQuick(p) {
-  const tel = (p.tel || "").replace(/[^\d+]/g, ""), q = encodeURIComponent([p.entreprise, p.adresse].filter(Boolean).join(" "));
-  return `<div class="quick-row">${tel ? `<a class="btn" href="tel:${tel}">${ic("phone")}Appeler</a>` : ""}${p.email ? `<button class="btn" type="button" data-conv="${esc(p.email.toLowerCase())}"${D.messages.some((x) => convKey(x) === p.email.toLowerCase()) ? "" : " hidden"}>${ic("mail")}Voir ses mails</button>` : ""}<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Itinéraire</a><button class="btn" type="button" data-rdvnew data-pid="${p.id}">${ic("cal")}Planifier un rendez-vous</button></div>`;
-}
 function msgCourt(p) {
   const me = S.me ? S.me.nom.split(" ")[0] : "Hugo", m = (p.activite || "").toLowerCase();
   const ex = /coiff|barb/.test(m) ? "avec vos prestations, vos prix et la réservation en ligne" : /beaut|institut|esth/.test(m) ? "avec votre carte des soins, vos prix et vos horaires" : /boulang|pâtiss|patiss/.test(m) ? "avec vos produits, vos horaires et les commandes" : "avec vos services, vos horaires et vos avis Google";
@@ -1746,7 +1815,7 @@ function msgCourt(p) {
 }
 function prospectShort(p) {
   const m = msgCourt(p), tel = (p.tel || "").replace(/[^\d+]/g, ""), mob = /^(\+33|0)[67]/.test(tel);
-  return `<details class="card short-msg"><summary>Message court (SMS, Instagram, Facebook)</summary>
+  return `<details class="card short-msg"><summary>Message court (SMS, réseaux)</summary>
     <label class="f full">SMS<textarea id="msgSms" rows="4">${esc(m.sms)}</textarea></label>
     <div class="actions"><button class="btn sm" type="button" data-copymsg="msgSms">Copier</button>${mob ? `<a class="btn sm primary" href="sms:${tel}?&body=${encodeURIComponent(m.sms)}">Envoyer le SMS</a>` : `<span class="note">Numéro fixe : copie le message pour Instagram ou Facebook.</span>`}</div>
     <label class="f full" style="margin-top:12px">Instagram / Facebook<textarea id="msgInsta" rows="4">${esc(m.insta)}</textarea></label>
@@ -1962,7 +2031,7 @@ function applyTheme(t) {
   const dark = t === "dark" || (t !== "light" && sys);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   const b = $("themeBtn"); if (b) b.textContent = dark ? "Passer en mode clair" : "Passer en mode sombre";
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#0B110E" : "#0C1310";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#070B09" : "#0C1310";
 }
 function themePref() { try { return localStorage.getItem("tw-theme") || "auto"; } catch (e) { return "auto"; } }
 applyTheme(themePref());
