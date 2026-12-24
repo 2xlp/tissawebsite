@@ -13,23 +13,16 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>TissaWeb Admin</title>
 <link rel="stylesheet" href="../fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=perfs2">
-<style>
-/* Tissa : animation du logo */
-.tissa-logo{transform-origin:50% 15%;animation:tissaBob 3.2s ease-in-out infinite}
-.logo:hover .tissa-logo{animation:tissaWiggle .7s ease-in-out}
-@keyframes tissaBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
-@keyframes tissaWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) scale(1.08)}40%{transform:rotate(12deg) scale(1.08)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
-@media (prefers-reduced-motion:reduce){.tissa-logo{animation:none!important}}
-</style>
+<link rel="stylesheet" href="app.css?v=refonte1">
 </head>
 <body>
-<div id="boot" class="boot"><div class="brand big"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></div><p>Chargement…</p></div>
+<svg class="sprite" aria-hidden="true" focusable="false"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3z M3 7l9 6 9-6"/></symbol><symbol id="i-prospect" viewBox="0 0 24 24"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1 M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19 8v6 M22 11h-6"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1 M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M21 19v-1a4 4 0 0 0-3-3.9 M16 3.2a3.5 3.5 0 0 1 0 6.7"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 5h6v6H4z M14 5h6v6h-6z M4 15h6v4H4z M14 15h6v4h-6z"/></symbol><symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3 M4 5v3h3 M4 13a8 8 0 0 0 14.9 3 M20 19v-3h-3"/></symbol><symbol id="i-pct" viewBox="0 0 24 24"><path d="M19 5L5 19 M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M16.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z M13 7l4 4"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10 M10 20V4 M16 20v-7 M21 20H3"/></symbol><symbol id="i-horn" viewBox="0 0 24 24"><path d="M4 10v4h3l8 4V6L7 10z M18 9a4 4 0 0 1 0 6"/></symbol><symbol id="i-school" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z M6 11.5V16c2 2 10 2 12 0v-4.5"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14 M5 12h14"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16 M4 12h16 M4 17h16"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.4 3.4 0 0 1 4.8 4.8L9.6 17a1.8 1.8 0 0 1-2.5-2.5L15 6.6"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol><symbol id="i-reply" viewBox="0 0 24 24"><path d="M10 8L5 13l5 5 M5 13h9a5 5 0 0 1 5 5v1"/></symbol><symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 5h18v4H3z M5 9v10h14V9 M10 13h4"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2"/></symbol><symbol id="i-euro" viewBox="0 0 24 24"><path d="M18 6.5A7 7 0 1 0 18 17.5 M4 10h10 M4 14h9"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3 M4 5v3h3 M4 13a8 8 0 0 0 14.9 3 M20 19v-3h-3"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol></defs></svg>
+<div id="boot" class="boot"><div class="brand big"><span class="mark" aria-hidden="true"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40"></span><span>Tissa<em>Web</em></span></div><p>Chargement…</p></div>
 
 <!-- Connexion -->
 <div id="login" class="login" hidden>
   <form id="loginForm" class="login-card" novalidate>
-    <div class="brand big"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></div>
+    <div class="brand big"><span class="mark" aria-hidden="true"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40"></span><span>Tissa<em>Web</em></span></div>
     <h1 id="loginTitle">Espace équipe</h1>
     <p class="note" id="loginNote">Connecte-toi avec ton adresse mail et ton mot de passe.</p>
     <label class="f" id="lfMail">Adresse mail<input id="lMail" type="email" autocomplete="username" required></label>
@@ -45,7 +38,7 @@
 <!-- Configuration manquante -->
 <div id="setup" class="login" hidden>
   <div class="login-card">
-    <div class="brand big"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></div>
+    <div class="brand big"><span class="mark" aria-hidden="true"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40"></span><span>Tissa<em>Web</em></span></div>
     <h1>Appli pas encore reliée</h1>
     <p class="note">Le fichier <b>admin/config.js</b> ne contient pas encore l'adresse et la clé de la base Supabase.</p>
   </div>
@@ -53,49 +46,64 @@
 
 <!-- Appli -->
 <div id="app" class="app" hidden>
-  <aside class="side" id="side">
-    <div class="brand"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></div>
-    <button type="button" class="searchbtn" data-search><span>🔍 Rechercher…</span><kbd>Ctrl K</kbd></button>
-    <nav id="nav">
-      <a href="#accueil" data-v="accueil">Tableau de bord</a>
-      <a href="#agenda" data-v="agenda">Agenda <b class="badge" id="bAgd" hidden></b></a>
-      <a href="#demandes" data-v="demandes">Demandes du site <b class="badge" id="bDem" hidden></b></a>
-      <a href="#avis" data-v="avis">Avis ⭐ <b class="badge" id="bAvis" hidden></b></a>
-      <a href="#messages" data-v="messages">Messages <b class="badge" id="bMsg" hidden></b></a>
-      <a href="#prospects" data-v="prospects">Prospection <b class="badge soft" id="bPro" hidden></b></a>
-      <a href="#ecoles" data-v="ecoles">TissAlternance 🎓 <b class="badge soft" id="bEco" hidden></b></a>
-      <a href="#clients" data-v="clients">Clients</a>
-      <a href="#projets" data-v="projets">Projets</a>
-      <a href="#notes" data-v="notes">Notes</a>
-      <a href="#pieces" data-v="pieces">Devis &amp; factures <b class="badge" id="bFac" hidden></b></a>
-      <a href="#abonnements" data-v="abonnements">Maintenance</a>
-      <a href="#urssaf" data-v="urssaf">URSSAF</a>
-      <a href="#perfs" data-v="perfs">Pubs &amp; perfs</a>
-      <a href="#stats" data-v="stats">Statistiques</a>
-      <a href="#reglages" data-v="reglages">Réglages</a>
+  <aside class="side" id="side" aria-label="Menu">
+    <div class="brand"><span class="mark" aria-hidden="true"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40"></span><span>Tissa<em>Web</em></span></div>
+    <div class="side-tools">
+      <button type="button" class="btn primary" data-create><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Nouveau</span></button>
+      <button type="button" class="searchbtn" data-search><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>Ctrl K</kbd></button>
+    </div>
+    <nav id="nav" aria-label="Pages">
+      <a href="#accueil" data-v="accueil"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Aujourd'hui</span></a>
+      <a href="#messages" data-v="messages"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><span>Mails</span> <b class="badge" id="bMsg" hidden></b></a>
+      <p class="nav-t">Trouver des clients</p>
+      <a href="#prospects" data-v="prospects"><svg class="ic" aria-hidden="true"><use href="#i-prospect"/></svg><span>Prospects</span> <b class="badge soft" id="bPro" hidden></b></a>
+      <a href="#demandes" data-v="demandes"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg><span>Demandes du site</span> <b class="badge" id="bDem" hidden></b></a>
+      <a href="#agenda" data-v="agenda"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Agenda</span> <b class="badge" id="bAgd" hidden></b></a>
+      <p class="nav-t">Clients et argent</p>
+      <a href="#clients" data-v="clients"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Clients</span></a>
+      <a href="#pieces" data-v="pieces"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Devis et factures</span> <b class="badge" id="bFac" hidden></b></a>
+      <a href="#projets" data-v="projets"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span>Sites en cours</span></a>
+      <a href="#abonnements" data-v="abonnements"><svg class="ic" aria-hidden="true"><use href="#i-loop"/></svg><span>Maintenance</span></a>
+      <a href="#urssaf" data-v="urssaf"><svg class="ic" aria-hidden="true"><use href="#i-pct"/></svg><span>URSSAF</span></a>
+      <p class="nav-t">Suivi</p>
+      <a href="#notes" data-v="notes"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>Notes</span></a>
+      <a href="#avis" data-v="avis"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span>Avis reçus</span> <b class="badge" id="bAvis" hidden></b></a>
+      <a href="#stats" data-v="stats"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span>Visites du site</span></a>
+      <a href="#perfs" data-v="perfs"><svg class="ic" aria-hidden="true"><use href="#i-horn"/></svg><span>Pubs et réseaux</span></a>
+      <a href="#ecoles" data-v="ecoles"><svg class="ic" aria-hidden="true"><use href="#i-school"/></svg><span>TissAlternance</span> <b class="badge soft" id="bEco" hidden></b></a>
+      <p class="nav-t">Appli</p>
+      <a href="#reglages" data-v="reglages"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Réglages</span></a>
     </nav>
     <div class="side-foot">
-      <div class="seg" role="group" aria-label="Afficher">
+      <p class="nav-t">Voir les chiffres de</p>
+      <div class="seg" role="group" aria-label="Voir les chiffres de">
         <button type="button" data-who="tous" aria-pressed="true">Tous</button>
         <button type="button" data-who="hugo" aria-pressed="false">Hugo</button>
         <button type="button" data-who="lucas" aria-pressed="false">Lucas</button>
       </div>
-      <button class="linkbtn" type="button" id="themeBtn">🌙 Mode sombre</button>
+      <button class="linkbtn" type="button" id="themeBtn">Mode sombre</button>
       <p class="note" id="meLine"></p>
       <button class="linkbtn" type="button" id="logout">Se déconnecter</button>
     </div>
   </aside>
+  <div class="scrim" id="scrim" hidden></div>
   <div class="topbar">
-    <button class="btn ghost sm" type="button" id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
-    <div class="brand"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></div>
-    <button class="btn ghost sm" type="button" data-search aria-label="Rechercher">🔍</button>
-    <button class="btn primary sm" type="button" data-new="devis">+ Devis</button>
+    <div class="brand"><span class="mark" aria-hidden="true"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40"></span><span>Tissa<em>Web</em></span></div>
+    <button class="iconbtn" type="button" data-search aria-label="Rechercher"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+    <button class="iconbtn accent" type="button" data-create aria-label="Nouveau : mail, devis, prospect…"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
   </div>
   <main class="main" id="view"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Pages principales">
+    <a href="#accueil" data-v="accueil"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Aujourd'hui</span></a>
+    <a href="#messages" data-v="messages"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><span>Mails</span><b class="badge" data-badge="bMsg" hidden></b></a>
+    <a href="#prospects" data-v="prospects"><svg class="ic" aria-hidden="true"><use href="#i-prospect"/></svg><span>Prospects</span><b class="badge" data-badge="bPro" hidden></b></a>
+    <a href="#pieces" data-v="pieces"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Devis</span><b class="badge" data-badge="bFac" hidden></b></a>
+    <button type="button" id="menuBtn" aria-label="Plus : tout le menu" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><span>Plus</span></button>
+  </nav>
 </div>
 
 <div class="palette" id="palette" hidden><div class="pal-box" role="dialog" aria-modal="true" aria-label="Recherche">
-  <div class="pal-in"><span aria-hidden="true">🔍</span><input id="palQ" type="search" placeholder="Rechercher un client, un prospect, une facture, un mail…" autocomplete="off"><kbd>Échap</kbd></div>
+  <div class="pal-in"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="palQ" type="search" placeholder="Rechercher un client, un prospect, une facture, un mail…" autocomplete="off"><kbd>Échap</kbd></div>
   <div class="pal-list" id="palList"></div>
   <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span></div>
 </div></div>
@@ -103,78 +111,13 @@
   <header><h2 id="sheetTitle"></h2><button class="btn ghost sm" type="button" data-close>Fermer</button></header>
   <div class="body" id="sheetBody"></div>
 </section></div>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="../essai.js"></script>
 <script src="../essai-3d.js"></script>
-<script src="app.js?v=ecoles6"></script>
-<!--HW-START--><!-- Halloween : actif jusqu'au 1er novembre 2026 inclus, disparaît tout seul ensuite -->
-<style>
-.hw-web{position:fixed;z-index:45;width:150px;height:150px;pointer-events:none;color:rgba(140,152,147,.5);animation:hwsway 6s ease-in-out infinite alternate;transform-origin:100% 0}
-.hw-web svg{width:100%;height:100%;display:block}
-.hw-web.tr{right:0;top:var(--hw-top,0px)}
-.hw-web.bl{left:0;bottom:0;transform-origin:0 100%;transform:scale(-1,-1);animation-name:hwsway2}
-:root[data-theme=dark] .hw-web,.hw-app .hw-web.bl{color:rgba(225,235,230,.25)}
-@keyframes hwsway{from{transform:rotate(0)}to{transform:rotate(-1.6deg)}}
-@keyframes hwsway2{from{transform:scale(-1,-1) rotate(0)}to{transform:scale(-1,-1) rotate(1.6deg)}}
-.hw-spider{position:fixed;z-index:46;right:62px;top:var(--hw-top,0px);width:32px;cursor:pointer;animation:hwdrop 5.5s ease-in-out infinite alternate;-webkit-tap-highlight-color:transparent}
-.hw-spider::before{content:"";position:absolute;left:50%;bottom:100%;width:1px;height:400px;background:rgba(140,152,147,.7)}
-.hw-spider svg{display:block;width:32px;height:32px;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.75));animation:hwwiggle 1.2s ease-in-out infinite alternate}
-.hw-spider.up{animation:hwup 1s ease-in forwards}
-@keyframes hwdrop{0%{transform:translateY(40px)}60%{transform:translateY(150px)}100%{transform:translateY(120px)}}
-@keyframes hwwiggle{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
-@keyframes hwup{to{transform:translateY(-80px);opacity:0}}
-.hw-bat{position:fixed;top:-40px;left:-40px;z-index:70;width:34px;pointer-events:none;color:#1A1714;animation:hwfly 8s linear forwards}
-:root[data-theme=dark] .hw-bat,.hw-app .hw-bat{color:#FF8A1F}
-.hw-bat svg,.hw-mini svg{display:block;width:100%;animation:hwflap .22s ease-in-out infinite alternate;transform-origin:50% 40%}
-@keyframes hwflap{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
-@keyframes hwfly{0%{transform:translate(0,12vh)}25%{transform:translate(28vw,26vh)}50%{transform:translate(55vw,10vh)}75%{transform:translate(80vw,30vh)}100%{transform:translate(112vw,6vh)}}
-.hw-pump{display:inline-block;margin-left:6px;animation:hwglow 2.4s ease-in-out infinite alternate}
-@keyframes hwglow{from{filter:drop-shadow(0 0 0 rgba(255,138,31,0))}to{filter:drop-shadow(0 0 6px rgba(255,138,31,.9))}}
-
-/* 1. intro « lampe torche » */
-.hw-torch{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle 150px at var(--x,50%) var(--y,45%),rgba(0,0,0,0) 0,rgba(0,0,0,.25) 55%,rgba(5,4,3,.97) 100%);transition:opacity .9s ease;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh}
-.hw-torch p{font:600 1.05rem/1.4 system-ui,sans-serif;color:#F3EDE4;background:rgba(0,0,0,.55);padding:10px 18px;border-radius:999px;letter-spacing:.01em;margin:0 16px;text-align:center}
-.hw-torch p b{color:#FF8A1F}
-.hw-torch.off{opacity:0;pointer-events:none}
-/* 2. brouillard qui rampe en bas de l'écran */
-.hw-fog{position:fixed;left:0;right:0;bottom:0;height:190px;z-index:44;pointer-events:none;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%);--fog:rgba(190,200,195,.55)}
-.hw-fog i{position:absolute;bottom:-60px;width:200%;height:220px;left:0;background:radial-gradient(ellipse 22% 50% at 10% 70%,var(--fog) 0,transparent 70%),radial-gradient(ellipse 18% 45% at 32% 80%,var(--fog) 0,transparent 70%),radial-gradient(ellipse 25% 55% at 58% 72%,var(--fog) 0,transparent 70%),radial-gradient(ellipse 20% 50% at 82% 78%,var(--fog) 0,transparent 70%);filter:blur(10px);animation:hwfog 38s linear infinite}
-.hw-fog i+i{animation-duration:55s;animation-direction:reverse;opacity:.7;bottom:-80px}
-:root[data-theme=dark] .hw-fog,.hw-app .hw-fog{--fog:rgba(150,170,160,.22)}
-@keyframes hwfog{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-/* 3. yeux dans le noir qui suivent la souris */
-.hw-eyes{position:absolute;z-index:3;display:flex;gap:9px;pointer-events:none;opacity:0;animation:hweyes 9s ease-in-out infinite}
-.hw-eyes span{width:15px;height:9px;background:#FFB347;border-radius:50%/60% 60% 40% 40%;box-shadow:0 0 10px 2px rgba(255,138,31,.75);position:relative;overflow:hidden;animation:hwblink 4.5s infinite}
-.hw-eyes span::after{content:"";position:absolute;width:4px;height:7px;border-radius:50%;background:#1A0E05;left:calc(50% - 2px + var(--px,0px));top:1px;transition:left .15s}
-.hw-eyes.s2 span{width:11px;height:7px}
-@keyframes hwblink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
-@keyframes hweyes{0%,12%{opacity:0}20%,80%{opacity:.95}90%,100%{opacity:0}}
-/* 4. éclair */
-.hw-flash{position:fixed;inset:0;z-index:9998;pointer-events:none;background:#fff;opacity:0}
-.hw-flash.go{animation:hwflash .9s ease-out}
-@keyframes hwflash{0%{opacity:0}5%{opacity:.55}10%{opacity:.05}16%{opacity:.4}30%,100%{opacity:0}}
-/* 5. fantôme qui jette un œil sur le côté */
-.hw-ghost{position:fixed;z-index:47;left:0;top:55%;width:70px;cursor:pointer;transform:translateX(-110%) rotate(12deg);transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
-.hw-ghost.peek{transform:translateX(-38%) rotate(12deg)}
-.hw-ghost.bye{transform:translateX(-120%) rotate(-10deg);transition-duration:.35s}
-.hw-ghost svg{display:block;width:100%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25));animation:hwfloat 2.2s ease-in-out infinite alternate}
-@keyframes hwfloat{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
-/* 6. mini chauves-souris au clic */
-.hw-mini{position:fixed;z-index:9997;width:20px;pointer-events:none;color:#1A1714;animation:hwburst 1.1s ease-out forwards}
-:root[data-theme=dark] .hw-mini,.hw-app .hw-mini{color:#FF8A1F}
-@keyframes hwburst{from{transform:translate(-50%,-50%) scale(.4);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1);opacity:0}}
-/* 7. titre qui « grésille » de temps en temps */
-.hw-glitch{animation:hwglitch .5s steps(2) 1}
-@keyframes hwglitch{0%{text-shadow:2px 0 #FF8A1F,-2px 0 #6BFFB0;transform:translate(1px,0)}25%{text-shadow:-3px 0 #FF8A1F,3px 0 #6BFFB0;transform:translate(-2px,1px)}50%{text-shadow:1px 0 #FF8A1F,-1px 0 #6BFFB0;transform:none;opacity:.85}100%{text-shadow:none;transform:none;opacity:1}}
-
-@media (max-width:860px){.hw-web{width:96px;height:96px}.hw-spider{right:38px}.hw-fog{height:120px}.hw-ghost{width:54px}}
-@media (prefers-reduced-motion:reduce){.hw-web,.hw-spider,.hw-spider svg,.hw-pump,.hw-fog i,.hw-eyes,.hw-ghost svg{animation:none}.hw-bat,.hw-flash,.hw-mini,.hw-torch{display:none}}
-@media print{.hw-web,.hw-spider,.hw-bat,.hw-fog,.hw-ghost,.hw-eyes,.hw-torch{display:none}}
-</style>
-<!--HW-END-->
+<script src="app.js?v=refonte1"></script>
 </body>
 </html>

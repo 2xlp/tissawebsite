@@ -81,14 +81,15 @@ async function loadAll() {
   const eq = await sb.from("equipe").select("*");
   D.equipe = eq.data || [];
   try { await loadExtras(); } catch (e) { console.warn(e); S.needSql4 = true; }
+  S._idx = S._convs = null;
 }
-async function ins(t, row) { const { data, error } = await sb.from(t).insert(row).select().single(); if (error) dbErr(error); D[t].unshift(data); return data; }
+async function ins(t, row) { const { data, error } = await sb.from(t).insert(row).select().single(); if (error) dbErr(error); D[t].unshift(data); S._idx = S._convs = null; return data; }
 async function upd(t, id, patch) {
   if (t === "pieces") patch.updated_at = new Date().toISOString();
   const { data, error } = await sb.from(t).update(patch).eq("id", id).select().single(); if (error) dbErr(error);
-  const i = D[t].findIndex((x) => x.id === id); if (i >= 0) D[t][i] = data; return data;
+  const i = D[t].findIndex((x) => x.id === id); if (i >= 0) D[t][i] = data; S._idx = S._convs = null; return data;
 }
-async function del(t, id) { const { error } = await sb.from(t).delete().eq("id", id); if (error) dbErr(error); D[t] = D[t].filter((x) => x.id !== id); }
+async function del(t, id) { const { error } = await sb.from(t).delete().eq("id", id); if (error) dbErr(error); D[t] = D[t].filter((x) => x.id !== id); S._idx = S._convs = null; }
 async function saveCfg(data) { const { data: r, error } = await sb.from("config").upsert({ id: "main", data }).select().single(); if (error) dbErr(error); D.config = r; }
 async function log(type, texte, ids) { try { await ins("journal", Object.assign({ type, texte, auteur: S.me ? S.me.nom.split(" ")[0] : "" }, ids || {})); } catch (e) {} }
 
@@ -266,104 +267,81 @@ function mailBlock(m, ctx) {
 }
 
 /* ================= rendu commun ================= */
+const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+S.fold = {}; S.drafts = {}; S.composers = {};
 function setBadges() {
+  S._idx = null; S._convs = null;
   const n = dems().filter((d) => d.statut === "nouvelle").length; $("bDem").textContent = n; $("bDem").hidden = !n;
   const na = D.demandes.filter((d) => isAvis(d) && d.statut === "nouvelle").length; if ($("bAvis")) { $("bAvis").textContent = na; $("bAvis").hidden = !na; }
-  const r = D.prospects.filter((p) => prState(p)[0] === "À relancer").length; $("bPro").textContent = r; $("bPro").hidden = !r; const ie = D.prospects.filter((p) => isEcole(p) && p.statut === "interesse").length; if ($("bEco")) { $("bEco").textContent = ie; $("bEco").hidden = !ie; }
+  const r = D.prospects.filter((p) => !isEcole(p) && prState(p)[0] === "À relancer").length; $("bPro").textContent = r; $("bPro").hidden = !r; const ie = D.prospects.filter((p) => isEcole(p) && p.statut === "interesse").length; if ($("bEco")) { $("bEco").textContent = ie; $("bEco").hidden = !ie; }
   const f = D.pieces.filter((p) => mine(p) && (pState(p).k === "retard" || (p.type === "facture" && p.statut === "brouillon"))).length; $("bFac").textContent = f; $("bFac").hidden = !f;
   const u = unread(); $("bMsg").textContent = u; $("bMsg").hidden = !u;
   document.title = (n + u ? `(${n + u}) ` : "") + "TissaWeb Admin";
   extraBadges();
+  document.querySelectorAll("[data-badge]").forEach((b) => { const s = $(b.dataset.badge); if (s) { b.textContent = s.textContent; b.hidden = s.hidden; } });
 }
+function closeMenu() { $("side").classList.remove("open"); $("scrim").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false"); }
 function route() {
   const h = (location.hash || "#accueil").slice(1).split("/");
-  S.view = h[0] || "accueil"; S.param = h[1] || null;
-  document.querySelectorAll("#nav a").forEach((a) => { if (a.dataset.v === S.view || (S.view === "client" && a.dataset.v === "clients")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  $("side").classList.remove("open"); $("menuBtn").setAttribute("aria-expanded", "false");
+  const was = S.view + "/" + (S.param || "");
+  if (S.view === "messages" && !S.param) S.mlY = window.scrollY;
+  S.view = h[0] || "accueil"; S.param = null;
+  if (h[1]) { try { S.param = decodeURIComponent(h.slice(1).join("/")); } catch (e) { S.param = h[1]; } }
+  S._moved = was !== S.view + "/" + (S.param || "");
+  const cur = S.view === "client" ? "clients" : S.view;
+  document.querySelectorAll("#nav a, #tabbar a").forEach((a) => { if (a.dataset.v === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  closeMenu();
   render();
+}
+/* garde le curseur et la position de défilement quand l'écran se redessine */
+function keepUi(root) {
+  const a = document.activeElement, on = a && root.contains(a) && (a.id || a.dataset.fk);
+  let sel = null; if (on) { sel = { id: a.id, fk: a.dataset.fk }; try { sel.s = a.selectionStart; sel.e = a.selectionEnd; } catch (e) {} }
+  const sc = {}; root.querySelectorAll("[data-sc]").forEach((x) => (sc[x.dataset.sc] = x.scrollTop));
+  return () => {
+    root.querySelectorAll("[data-sc]").forEach((x) => { if (sc[x.dataset.sc]) x.scrollTop = sc[x.dataset.sc]; });
+    if (!sel) return;
+    const n = sel.id ? $(sel.id) : Array.from(root.querySelectorAll("[data-fk]")).find((x) => x.dataset.fk === sel.fk);
+    if (n && root.contains(n)) { try { n.focus({ preventScroll: true }); if (sel.s != null) n.setSelectionRange(sel.s, sel.e); } catch (e) {} }
+  };
 }
 function render() {
   setBadges();
-  const v = VIEWS[S.view] || VIEWS.accueil;
+  const name = VIEWS[S.view] ? S.view : "accueil", v = VIEWS[name];
   const el = $("view"), changed = S._lastView !== S.view; S._lastView = S.view;
-  el.innerHTML = v(); flipKpis(el);
-  if (changed) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); countUp(el); }
-  cockpitFx(); requestAnimationFrame(navPill);
+  const moved = S._moved; S._moved = false;
+  const back = keepUi(el);
+  el.dataset.view = document.body.dataset.view = name; el.dataset.sub = document.body.dataset.sub = S.param ? "1" : "0";
+  el.innerHTML = v();
+  back();
+  if (changed) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
+  if (moved) window.scrollTo(0, name === "messages" && !S.param ? S.mlY || 0 : 0);
   if (S.after) { const f = S.after; S.after = null; f(); }
 }
-
-
-/* ---------- Graphique en vraie 3D (barres qui sortent du sol) ---------- */
-function bars3d(steps, opt) {
-  opt = opt || {}; const top = Math.max(1, ...steps.map((x) => x[1])), H = opt.h || 130;
-  return `<div class="b3 ${opt.dark ? "dark" : ""}"><div class="b3-scene"><div class="b3-plate">${steps.map((x, i) => `<div class="b3-bar" style="--i:${i};--hh:${Math.max(8, Math.round(Math.sqrt(x[1] / top) * H))}px;--c:${x[2]}"><i class="t"></i><i class="f"></i><i class="r"></i></div>`).join("")}</div></div>
-    <div class="b3-leg">${steps.map((x) => `<span><i style="background:${x[2]}"></i>${x[0]} <b class="num" data-count="${x[1]}">${x[1]}</b></span>`).join("")}</div></div>`;
+/* blocs repliables : on retient ce qui est ouvert pour ne pas le refermer au prochain rafraîchissement */
+document.addEventListener("toggle", (e) => { const d = e.target; if (d && d.dataset && d.dataset.fold) S.fold[d.dataset.fold] = d.open; }, true);
+const foldOpen = (k, def) => (S.fold[k] == null ? !!def : S.fold[k]) ? " open" : "";
+/* raccourcis de l'accueil : ouvrir une page avec le bon filtre déjà choisi */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-preset]"); if (!b) return;
+  const [k, v] = b.dataset.preset.split(":");
+  if (k === "pro") { S.fPro = v; S.proMode = "liste"; S.qPro = ""; S.proMax = 100; }
+  if (k === "pie") { S.fType = v === "retard" ? "facture" : ""; S.fStat = v; S.qPie = ""; }
+  if (k === "msg") { S.msgCat = v; S.msgArch = false; S.msgScope = ""; S.qMsg = ""; }
+});
+/* bouton « Nouveau » : tout ce qu'on peut créer, au même endroit */
+function sheetCreate() {
+  const b = (attr, icon, t, s) => `<button class="pick" type="button" ${attr}>${ic(icon)}<span><b>${t}</b><small>${s}</small></span></button>`;
+  openSheet("Nouveau", () => `<div class="picks">
+    ${b("data-compose-new", "mail", "Écrire un mail", "À un client, un prospect ou n'importe qui")}
+    ${b('data-new="devis"', "file", "Créer un devis", "La facture d'acompte se prépare ensuite toute seule")}
+    ${b("data-newprospect", "prospect", "Ajouter un prospect", "Un commerce à démarcher")}
+    ${b("data-newclient", "users", "Ajouter un client", "Quelqu'un qui a déjà dit oui")}
+    ${b("data-rdvnew", "cal", "Planifier un rendez-vous", "Appel, visite en boutique, rendez-vous")}
+    <a class="pick" href="#notes" data-close>${ic("pen")}<span><b>Écrire une note</b><small>Bloc-notes partagé avec l'équipe</small></span></a>
+  </div>`);
 }
-/* ---------- Cockpit du tableau de bord (bandeau vivant) ---------- */
-function cockpitHTML(nTodo) {
-  const h = new Date().getHours(), me = S.me ? S.me.nom.split(" ")[0] : "";
-  const hello = h < 5 ? "Bonne nuit" : h < 18 ? "Bonjour" : "Bonsoir";
-  const c = cfg(), on = c.auto_prospect === true, max = c.auto_par_jour || 5;
-  const auto = D.messages.filter((m) => m.direction === "out" && m.auteur === "Auto");
-  const today0 = auto.filter((m) => new Date(m.date) > new Date(Date.now() - 20 * 3600000)).length;
-  const dem = dems().filter((d) => d.statut === "nouvelle").length, un = unread(), rel = D.prospects.filter((p) => prState(p)[0] === "À relancer").length;
-  const chips = [[dem, "nouvelle(s) demande(s)", "#demandes"], [un, "mail(s) non lu(s)", "#messages"], [rel, "prospect(s) à relancer", "#prospects"]].filter((x) => x[0]);
-  const np = (k) => D.prospects.filter((p) => p.statut === k).length;
-  const b3 = bars3d([["À contacter", np("a_contacter"), "#5E6B65"], ["Contactés", np("contacte"), "#4C8DDB"], ["Intéressés", np("interesse"), "#3DDC97"], ["Clients", np("client"), "#F2C14E"]], { dark: true, h: 120 });
-  return `<section class="cockpit" id="cockpit"><div class="ck-fx" id="ckFx" aria-hidden="true"></div><div class="ck-3d" aria-hidden="true">${b3}</div>
-    <div class="ck-in"><div class="ck-top"><span class="eyebrow">${frDate(today())}</span><span class="ck-clock num" id="ckClock"></span></div>
-      <h1>${hello} ${esc(me)}</h1>
-      <p>${nTodo ? `${nTodo} chose${nTodo > 1 ? "s" : ""} à faire aujourd'hui, listée${nTodo > 1 ? "s" : ""} plus bas dans l'ordre.` : "Rien d'urgent : tout est à jour."}</p>
-      <div class="ck-chips">${chips.map((x) => `<a class="ck-chip" href="${x[2]}"><b class="num" data-count="${x[0]}">${x[0]}</b> ${x[1]}</a>`).join("")}
-        ${window.TW3D && TW3D.need() ? `<button type="button" class="ck-chip gyro" data-gyro>📱 Activer la 3D (penche ton téléphone)</button>` : ""}
-        <a class="ck-chip ${on ? "live" : ""}" href="#prospects"><span class="pulse" aria-hidden="true"></span>Pilote auto ${on ? `· ${today0}/${max} aujourd'hui` : "coupé"}</a></div></div>
-    ${D.journal.length ? `<div class="ck-feed" aria-label="Activité en direct"><span class="ck-live">EN DIRECT</span><div class="ck-track"><div class="ck-run">${(() => { const it = D.journal.slice(0, 10).map((j) => `<span><i></i>${esc(j.texte)} <small>${ago(j.created_at)}</small></span>`).join(""); return it + it; })()}</div></div></div>` : ""}</section>`;
-}
-const CK = { cv: null, gl: null, raf: 0, t0: performance.now(), mx: .7, my: .6, tx: .7, ty: .6 };
-function cockpitFx() {
-  const host = $("ckFx"); if (!host) { if (CK.raf) cancelAnimationFrame(CK.raf); CK.raf = 0; return; }
-  /* fond animé retiré (demande de Hugo) : on garde seulement l'horloge en direct */
-  const tick = () => { const c = $("ckClock"); if (c) c.textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
-  tick(); if (!CK.iv) CK.iv = setInterval(tick, 1000); $("cockpit").classList.add("on"); return;
-  if (!CK.cv) {
-    CK.cv = document.createElement("canvas");
-    const gl = CK.cv.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
-    if (!gl) return;
-    const VS = "attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
-    const FS = "precision mediump float;varying vec2 v;uniform float t,a;uniform vec2 m,r;" +
-      "float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
-      "float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),u.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),u.x),u.y);}" +
-      "float fb(vec2 p){float x=0.,k=.5;mat2 M=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<4;i++){x+=k*n(p);p=M*p;k*=.5;}return x;}" +
-      "float H(vec2 u){vec2 p=(u-.5)*vec2(a,1.)*1.3;vec2 q=vec2(fb(p+vec2(0.,t*.10)),fb(p+vec2(5.2,1.3)-t*.08));float h=fb(p+2.4*q+vec2(t*.04,0.));vec2 mm=(m-.5)*vec2(a,1.)*1.3;float d=length(p-mm);return h+exp(-d*d*4.)*.12;}" +
-      "void main(){float e=1.5/r.y;float h=H(v),hx=H(v+vec2(e,0.)),hy=H(v+vec2(0.,e));vec3 N=normalize(vec3((h-hx)*4.2,(h-hy)*4.2,e*60.));" +
-      "vec2 u=v+N.xy*.16;vec3 c=mix(vec3(.02,.20,.12),vec3(.04,.54,.31),smoothstep(-.2,1.2,u.y+.15*sin(u.x*3.+t*.2)));c=mix(c,vec3(.35,.86,.58),smoothstep(.55,1.,1.-length(u-vec2(.85,.85))*1.3)*.8);c*=.55+.45*h;" +
-      "c+=vec3(.78,1.,.88)*pow(1.-abs(sin(h*9.-t*.35+N.x*2.)),18.)*.14;c+=vec3(.98,1.,.96)*pow(max(dot(reflect(-normalize(vec3(-.45,.6,.65)),N),vec3(0,0,1)),0.),70.)*.7;gl_FragColor=vec4(max(c*.8,vec3(.03,.12,.08)),1.);}";
-    const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
-    const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS); if (!vs || !fs) return;
-    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
-    gl.useProgram(pr); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    CK.gl = gl; CK.U = { t: gl.getUniformLocation(pr, "t"), a: gl.getUniformLocation(pr, "a"), m: gl.getUniformLocation(pr, "m"), r: gl.getUniformLocation(pr, "r") };
-    document.addEventListener("pointermove", (e) => { const h = $("cockpit"); if (!h) return; const r = h.getBoundingClientRect(); CK.tx = (e.clientX - r.left) / r.width; CK.ty = 1 - (e.clientY - r.top) / r.height; }, { passive: true });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) cockpitFx(); });
-  }
-  if (!CK.gl) return;
-  host.appendChild(CK.cv);
-  const gl = CK.gl, w = host.clientWidth, h = host.clientHeight, sc = innerWidth < 820 ? .4 : .5;
-  CK.cv.width = Math.max(2, Math.round(w * sc)); CK.cv.height = Math.max(2, Math.round(h * sc)); gl.viewport(0, 0, CK.cv.width, CK.cv.height);
-  gl.uniform1f(CK.U.a, w / Math.max(1, h)); gl.uniform2f(CK.U.r, CK.cv.width, CK.cv.height);
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const clock = () => { const c = $("ckClock"); if (c) c.textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
-  const frame = (now) => {
-    if (!$("ckFx") || !CK.cv.isConnected) { CK.raf = 0; return; }
-    CK.mx += (CK.tx - CK.mx) * .05; CK.my += (CK.ty - CK.my) * .05;
-    gl.uniform1f(CK.U.t, (now - CK.t0) / 1000); gl.uniform2f(CK.U.m, CK.mx, CK.my); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    CK.raf = reduce || document.hidden ? 0 : requestAnimationFrame(frame);
-  };
-  clock(); if (!CK.iv) CK.iv = setInterval(clock, 1000); if (CK.raf) cancelAnimationFrame(CK.raf); CK.raf = 0;
-  $("cockpit").classList.add("on");
-  if (reduce) frame(performance.now() + 6000); else CK.raf = requestAnimationFrame(frame);
-}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-create]")) sheetCreate(); if (e.target.id === "scrim") closeMenu(); });
 
 /* ---------- Aperçu du futur site du prospect (même générateur que tissaweb.fr) ---------- */
 S.pvm = S.pvm || {};
@@ -379,7 +357,7 @@ function pvBlock(p) {
     <div class="pv-side"><span class="eyebrow">Son futur site</span><h3>Montre-lui, il signe.</h3>
       <p class="note">Le prospect ouvre ce lien et voit son site à son nom sur tissaweb.fr, avec le bouton pour te demander un devis.</p>
       <div class="pv-ms">${Object.keys(TWEssai.T).map((k) => `<button type="button" class="${k === m ? "on" : ""}" data-pvset="${k}" data-id="${p.id}">${TWEssai.T[k].label}</button>`).join("")}</div>
-      <div class="pv-act"><button class="btn pv-3d" type="button" data-pv3d="${p.id}">▶ Construction 3D</button><button class="btn primary" type="button" data-pvcopy="${esc(lien)}">Copier son lien perso</button>${tel ? `<a class="btn" href="sms:${tel}?&body=${encodeURIComponent(sms)}">Envoyer par SMS</a>` : ""}<a class="btn ghost" href="${esc(lien)}" target="_blank" rel="noopener">Voir</a></div></div>
+      <div class="pv-act"><button class="btn pv-3d" type="button" data-pv3d="${p.id}">Voir la construction du site</button><button class="btn primary" type="button" data-pvcopy="${esc(lien)}">Copier son lien perso</button>${tel ? `<a class="btn" href="sms:${tel}?&body=${encodeURIComponent(sms)}">Envoyer par SMS</a>` : ""}<a class="btn ghost" href="${esc(lien)}" target="_blank" rel="noopener">Voir</a></div></div>
   </section>`;
 }
 function hydratePv(root) {
@@ -396,16 +374,18 @@ document.addEventListener("click", (ev) => {
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("Lien copié : colle-le dans un mail, un SMS ou un DM Insta"), () => prompt("Copie ce lien :", url));
 });
 
-/* ---------- Pipeline glisser-déposer ---------- */
+/* ---------- Tableau des prospects (glisser-déposer) ---------- */
 const COLS = [["a_contacter", "À contacter"], ["contacte", "Contactés"], ["interesse", "Intéressés"], ["client", "Clients"], ["pas_interesse", "Pas intéressés"]];
 const isEcole = (p) => /tissalternance/i.test((p.activite || "") + " " + (p.notes || ""));
 const proBase = () => D.prospects.filter((p) => (S.proScope === "ecoles" ? isEcole(p) : !isEcole(p)));
-function proBoard(cnt, q) {
-  const list = proBase().filter((p) => !q || (p.entreprise + " " + (p.activite || "") + " " + (p.adresse || "")).toLowerCase().includes(q));
-  const card = (p, i) => { const s = prState(p); return `<article class="pc" draggable="true" data-prospect="${p.id}" data-drag="${p.id}" style="--i:${Math.min(i, 12)}"><b>${esc(p.entreprise)}</b><small>${esc(p.activite || "")}</small><div class="pc-f">${p.email ? `<span class="pc-t on">mail</span>` : `<span class="pc-t">pas de mail</span>`}${p.tel ? `<span class="pc-t on">tél</span>` : ""}${s[0] === "À relancer" ? `<span class="pc-t warn">à relancer</span>` : ""}${p.nb_contacts ? `<span class="pc-t">${p.nb_contacts} mail${p.nb_contacts > 1 ? "s" : ""}</span>` : ""}</div></article>`; };
-  return `<div class="head"><div><h1>${S.proScope === "ecoles" ? "TissAlternance · écoles" : "Prospection"}</h1><p>Glisse une carte d'une colonne à l'autre pour changer son statut. Clique dessus pour ouvrir la fiche et son futur site.</p></div><div class="actions"><div class="seg mode"><button type="button" data-promode="liste" aria-pressed="false">Liste</button><button type="button" data-promode="tableau" aria-pressed="true">Tableau</button></div><button class="btn primary" type="button" data-bulk>Envoi groupé</button><button class="btn" type="button" data-newprospect>+ Prospect</button></div></div>
-  <div class="filters"><input id="qPro" type="search" placeholder="Rechercher" value="${esc(S.qPro || "")}"></div>
-  <div class="board">${COLS.map(([k, label]) => { const items = list.filter((p) => p.statut === k).sort((a, b) => (a.priorite || 50) - (b.priorite || 50)); return `<section class="col" data-col="${k}"><header><span>${label}</span><b class="num">${items.length}</b></header><div class="col-body">${items.map(card).join("") || `<p class="col-empty">Dépose une carte ici</p>`}</div></section>`; }).join("")}</div>`;
+const proTitle = () => (S.proScope === "ecoles" ? "TissAlternance · écoles" : "Prospects");
+const proActions = () => `<div class="actions"><div class="seg-light" role="group" aria-label="Affichage"><button type="button" data-promode="liste" aria-pressed="${S.proMode !== "tableau"}">Liste</button><button type="button" data-promode="tableau" aria-pressed="${S.proMode === "tableau"}">Tableau</button></div><button class="btn" type="button" data-bulk>${ic("send")}Envoi groupé</button><button class="btn primary" type="button" data-newprospect>${ic("plus")}Prospect</button></div>`;
+function proBoard(q) {
+  const MAX = 40, list = proBase().filter((p) => !q || (p.entreprise + " " + (p.activite || "") + " " + (p.adresse || "")).toLowerCase().includes(q));
+  const card = (p) => { const s = prState(p); return `<article class="pc" draggable="true" data-prospect="${p.id}" data-drag="${p.id}"><b>${esc(p.entreprise)}</b><small>${esc(p.activite || "")}</small><div class="pc-f">${p.email ? `<span class="pc-t on">mail</span>` : `<span class="pc-t">pas de mail</span>`}${p.tel ? `<span class="pc-t on">tél</span>` : ""}${s[0] === "À relancer" ? `<span class="pc-t warn">à relancer</span>` : ""}${p.nb_contacts ? `<span class="pc-t">${p.nb_contacts} mail${p.nb_contacts > 1 ? "s" : ""}</span>` : ""}</div></article>`; };
+  return `<div class="head"><div><h1>${proTitle()}</h1><p>Glisse une carte d'une colonne à l'autre pour changer son statut. Clique dessus pour ouvrir la fiche.</p></div>${proActions()}</div>
+  <div class="filters"><input id="qPro" type="search" placeholder="Chercher un commerce, une activité, une ville" value="${esc(S.qPro || "")}"></div>
+  <div class="board">${COLS.map(([k, label]) => { const items = list.filter((p) => p.statut === k).sort((a, b) => (a.priorite || 50) - (b.priorite || 50)); return `<section class="col" data-col="${k}"><header><span>${label}</span><b class="num">${items.length}</b></header><div class="col-body">${items.slice(0, MAX).map(card).join("") || `<p class="col-empty">Dépose une carte ici</p>`}${items.length > MAX ? `<p class="col-empty">+ ${items.length - MAX} autres : utilise la recherche ou l'affichage « Liste ».</p>` : ""}</div></section>`; }).join("")}</div>`;
 }
 document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-promode]"); if (!b) return; S.proMode = b.dataset.promode; S._lastView = null; render(); });
 document.addEventListener("dragstart", (e) => { const c = e.target.closest && e.target.closest("[data-drag]"); if (!c) return; e.dataTransfer.setData("text/plain", c.dataset.drag); e.dataTransfer.effectAllowed = "move"; c.classList.add("dragging"); document.body.classList.add("is-dragging"); });
@@ -418,148 +398,116 @@ document.addEventListener("drop", async (e) => {
   const patch = { statut: st }; if (st !== "contacte") patch.prochaine_action = null;
   const r = await upd("prospects", id, patch); await log("prospect", `${r.entreprise} : ${PSTAT[st][0].toLowerCase()}`, { prospect_id: id });
   S._lastView = null; render();
-  const el = document.querySelector(`[data-drag="${id}"]`); if (el) el.classList.add("landed");
   if (st === "client") celebrate("Nouveau client : " + r.entreprise + " !"); else if (st === "interesse") celebrate(r.entreprise + " est intéressé !", true); else toast(`${r.entreprise} → ${PSTAT[st][0]}`);
 });
 
-/* ---------- Célébration (victoires) ---------- */
-function celebrate(msg, small) {
-  toast(msg, 3200);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cv = document.createElement("canvas"); cv.className = "fx-canvas"; document.body.appendChild(cv);
-  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr);
-  const cols = ["#0B7A55", "#3DDC97", "#FFFFFF", "#C9F2DD", "#0C1310"], N = small ? 70 : 170, P = [];
-  for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.9, v = (small ? 7 : 10) + Math.random() * 9; P.push({ x: W / 2 + (Math.random() - .5) * 120, y: H * .62, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - .5) * .35, w: 6 + Math.random() * 7, h: 3 + Math.random() * 5, c: cols[i % cols.length] }); }
-  const t0 = performance.now();
-  (function f(now) { const t = (now - t0) / 1000; g.clearRect(0, 0, W, H);
-    P.forEach((p) => { p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.globalAlpha = Math.max(0, 1 - t / 2.4); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); });
-    if (t < 2.5) requestAnimationFrame(f); else cv.remove(); })(t0);
-}
+/* ---------- Bonnes nouvelles : un simple message, sans animation ---------- */
+function celebrate(msg) { toast(msg, 3200); }
 
-/* ---------- 3D partout : logo en cube, et toute l'appli bouge en relief avec le téléphone (ou la souris) ---------- */
-(function () {
-  document.querySelectorAll(".brand .mark").forEach((m) => {
-    if (m.classList.contains("cube3")) return; const svg = m.innerHTML;
-    m.classList.add("cube3"); m.innerHTML = `<span class="cb">${["f", "b", "l", "r", "t", "d"].map((k) => `<i class="${k}">${svg}</i>`).join("")}</span>`;
-  });
-  const R = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
-  const loop = () => { x += (tx - x) * .12; y += (ty - y) * .12; R.style.setProperty("--gx", x.toFixed(3)); R.style.setProperty("--gy", y.toFixed(3)); raf = Math.abs(tx - x) + Math.abs(ty - y) > .002 ? requestAnimationFrame(loop) : 0; };
-  const set = (a, b) => { tx = Math.max(-1, Math.min(1, a)); ty = Math.max(-1, Math.min(1, b)); if (!raf) raf = requestAnimationFrame(loop); };
-  /* Téléphone / tablette : pas de relief global ni de capteur (Safari iOS plante sur les longues listes en 3D) */
-  const touch = matchMedia("(hover: none), (pointer: coarse)").matches;
-  if (touch) { R.classList.add("lite3d"); window.TW3D = { need: () => false, ask: () => {} }; return; }
-  R.classList.add("g3d");
-  if (reduce) { R.style.setProperty("--gx", ".35"); R.style.setProperty("--gy", "-.25"); return; }
-  if (matchMedia("(pointer: fine)").matches) document.addEventListener("pointermove", (e) => set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), { passive: true });
-  const onOri = (e) => { if (e.gamma == null) return; set(e.gamma / 25, (e.beta - 40) / 25); };
-  window.TW3D = {
-    need: () => typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function" && localStorage.getItem("tw-gyro") !== "1",
-    ask: async () => { try { const r = await DeviceOrientationEvent.requestPermission(); if (r === "granted") { localStorage.setItem("tw-gyro", "1"); addEventListener("deviceorientation", onOri); toast("3D activée : penche ton téléphone"); render(); } else toast("Autorisation refusée"); } catch (e) { toast("Impossible d'activer le capteur"); } }
-  };
-  if (typeof DeviceOrientationEvent !== "undefined" && (typeof DeviceOrientationEvent.requestPermission !== "function" || localStorage.getItem("tw-gyro") === "1")) addEventListener("deviceorientation", onOri);
-})();
-document.addEventListener("click", (e) => { if (e.target.closest("[data-gyro]") && window.TW3D) TW3D.ask(); });
-
-/* ---------- Cartes de chiffres qui se retournent en 3D (touche ou clic) ---------- */
-function flipKpis(root) {
-  const box = root.querySelector("[data-flipkpis]"); if (!box) return;
-  const mk = monthKey(), list = D.pieces.filter(mine), prev = new Date(); prev.setMonth(prev.getMonth() - 1); const pk = prev.toISOString().slice(0, 7);
-  const encPrev = list.filter((p) => p.type === "facture" && p.statut === "payee" && (p.paye_le || "").slice(0, 7) === pk).reduce((s, p) => s + total(p), 0);
-  const nbClients = D.clients.length, nbDevis = list.filter((p) => p.type === "devis").length, acc = list.filter((p) => p.type === "devis" && ["accepte", "facture"].includes(p.statut)).length;
-  const backs = [`Mois dernier : <b>${eur0(encPrev)}</b>`, `${nbClients} client${nbClients > 1 ? "s" : ""} au total`, nbDevis ? `${Math.round(acc / nbDevis * 100)} % de devis acceptés` : "Aucun devis pour l'instant", `${D.abonnements.filter((a) => a.actif).length} abonnement(s) actif(s)`];
-  box.querySelectorAll(".kpi").forEach((k, i) => {
-    if (k.querySelector(".kf")) return;
-    k.innerHTML = `<div class="kf"><div class="kfront">${k.innerHTML}</div><div class="kback"><span>${k.querySelector("span").textContent}</span><p>${backs[i] || ""}</p><small>Touche pour revenir</small></div></div>`;
-    k.tabIndex = 0; k.setAttribute("role", "button");
-  });
-}
-document.addEventListener("click", (e) => { const k = e.target.closest("[data-flipkpis] .kpi"); if (k) k.classList.toggle("flipped"); });
-/* ---------- Pastille du menu qui glisse vers la page active ---------- */
-function navPill() {
-  const nav = $("nav"); if (!nav) return;
-  let pill = nav.querySelector(".nav-pill"); if (!pill) { pill = document.createElement("i"); pill.className = "nav-pill"; pill.setAttribute("aria-hidden", "true"); nav.prepend(pill); }
-  const a = nav.querySelector("a[aria-current=page]"); if (!a) { pill.style.opacity = 0; return; }
-  pill.style.opacity = 1; pill.style.transform = `translateY(${a.offsetTop}px)`; pill.style.height = a.offsetHeight + "px";
-}
-/* ---------- Relief 3D : les cartes s'inclinent sous la souris ---------- */
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  let cur = null;
-  document.addEventListener("pointermove", (e) => {
-    const el = e.target.closest && e.target.closest(".kpi,.pilot > *,.pc,.cockpit,.pv-stage,.grid2 > .card");
-    if (cur && cur !== el) { cur.style.transform = ""; cur.classList.remove("t3d"); }
-    cur = el; if (!el) return;
-    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-    const k = el.classList.contains("cockpit") || el.classList.contains("card") ? 3 : el.classList.contains("pv-stage") ? 10 : 7;
-    el.classList.add("t3d"); el.style.transform = `perspective(900px) rotateX(${(-y * k).toFixed(2)}deg) rotateY(${(x * k).toFixed(2)}deg) translateZ(6px)`;
-  }, { passive: true });
-  document.addEventListener("pointerleave", () => { if (cur) cur.style.transform = ""; }, true);
-}
-/* ---------- Lumière qui suit la souris sur les cartes ---------- */
-document.addEventListener("pointermove", (e) => {
-  const el = e.target.closest && e.target.closest(".card,.kpi,.pilot > *,.item,.ck-chip"); if (!el) return;
-  const r = el.getBoundingClientRect(); el.style.setProperty("--mx", (e.clientX - r.left) + "px"); el.style.setProperty("--my", (e.clientY - r.top) + "px");
-}, { passive: true });
-/* Animation des chiffres (seulement en changeant de page, et pas si l'utilisateur a réduit les animations) */
-function countUp(root) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  root.querySelectorAll("[data-eur]").forEach((n) => {
-    const to = +n.dataset.eur; if (!to) return; const t0 = performance.now(), d = 1000;
-    const step = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); n.textContent = eur0(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  });
-  root.querySelectorAll("[data-count]").forEach((n) => {
-    const to = +n.dataset.count; if (!to) return; const t0 = performance.now(), d = 900;
-    const step = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); n.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); };
-    n.textContent = "0"; requestAnimationFrame(step);
-  });
+/* mise à jour venue du serveur (nouveau mail, autre appareil…) : on ne redessine pas ce que tu es en train d'écrire */
+function dirty(root) { return Array.from(root.querySelectorAll("input,textarea")).some((x) => !x.closest("[data-composer]") && !["checkbox", "hidden", "search", "radio"].includes(x.type) && x.value !== x.defaultValue); }
+function bgRender() {
+  if (dirty($("view"))) setBadges(); else render();
+  if (!$("sheet").hidden && S.sheetRender && !dirty($("sheet"))) S.sheetRender();
 }
 function rerender() { render(); if (!$("sheet").hidden && S.sheetRender) S.sheetRender(); }
 
 /* ================= vues ================= */
 const VIEWS = {};
+/* ---------- Accueil « Aujourd'hui » : ce qu'il y a à faire, puis les chiffres ---------- */
+function autoState() {
+  const c = cfg(), on = c.auto_prospect === true, max = c.auto_par_jour || 5;
+  const auto = D.messages.filter((m) => m.direction === "out" && m.auteur === "Auto").sort((a, b) => new Date(b.date) - new Date(a.date));
+  const d0 = new Date(Date.now() - 20 * 3600000), sentToday = auto.filter((m) => new Date(m.date) > d0).length;
+  return { on, max, auto, sentToday, next: autoNext(on, sentToday, max) };
+}
 VIEWS.accueil = function () {
-  const mk = monthKey(), list = D.pieces.filter(mine);
+  const mk = monthKey(), list = D.pieces.filter(mine), me = S.me ? S.me.nom.split(" ")[0] : "";
   const encMois = list.filter((p) => p.type === "facture" && p.statut === "payee" && (p.paye_le || "").slice(0, 7) === mk).reduce((s, p) => s + total(p), 0);
+  const prev = new Date(); prev.setDate(1); prev.setMonth(prev.getMonth() - 1); const pk = monthKey(prev);
+  const encPrev = list.filter((p) => p.type === "facture" && p.statut === "payee" && (p.paye_le || "").slice(0, 7) === pk).reduce((s, p) => s + total(p), 0);
   const due = list.filter((p) => p.type === "facture" && p.statut === "envoye"), late = due.filter((p) => pState(p).k === "retard");
   const qs = list.filter((p) => p.type === "devis" && p.statut === "envoye" && pState(p).k !== "expire");
-  const mrr = D.abonnements.filter((a) => a.actif && mine(a)).reduce((s, a) => s + (+a.montant || 0), 0);
-  const todo = [];
-  dems().filter((d) => d.statut === "nouvelle").forEach((d) => todo.push({ c: "info", t: `Nouvelle demande : ${d.nom}`, s: `${d.activite || ""}${d.offre ? " · " + d.offre : ""} · ${ago(d.created_at)}`, a: `<button class="btn sm primary" data-dem="${d.id}">Traiter</button>` }));
-  const un = unread(); if (un) todo.push({ c: "info", t: `${un} mail${un > 1 ? "s" : ""} non lu${un > 1 ? "s" : ""}`, s: convs().filter((c) => c.unread).slice(0, 3).map((c) => c.name).join(", "), a: `<a class="btn sm primary" href="#messages">Lire</a>` });
-  ["hugo", "lucas"].forEach((k) => { if ((S.who === "tous" || S.who === k) && !em(k).siret) todo.push({ c: "warn", t: `SIRET de ${first(k)} à compléter`, s: "Obligatoire sur les factures.", a: `<a class="btn sm" href="#reglages">Réglages</a>` }); });
+  const nbDevis = list.filter((p) => p.type === "devis").length, acc = list.filter((p) => p.type === "devis" && ["accepte", "facture"].includes(p.statut)).length;
+  const abos = D.abonnements.filter((a) => a.actif && mine(a)), mrr = abos.reduce((s, a) => s + (+a.montant || 0), 0);
+  const newDem = dems().filter((d) => d.statut === "nouvelle"), un = unread(), unConv = convs().filter((c) => c.unread);
+  const relances = D.prospects.filter((p) => !isEcole(p) && prState(p)[0] === "À relancer").sort((a, b) => (a.prochaine_action || "").localeCompare(b.prochaine_action || ""));
+  const lateSum = late.reduce((s, p) => s + total(p), 0);
+  // ---- liste « à faire », du plus urgent au moins urgent ----
+  const todo = [], add = (w, x) => todo.push(Object.assign({ w }, x));
+  newDem.forEach((d) => add(1, { c: "info", t: `Répondre à la demande de ${d.nom}`, s: `${d.activite || "Demande du site"}${d.offre ? " · " + d.offre : ""} · reçue ${ago(d.created_at)}`, a: `<button class="btn sm primary" type="button" data-dem="${d.id}">Traiter</button>` }));
+  unConv.slice(0, 4).forEach((c) => add(2, { c: "info", t: `Lire le mail de ${c.name}`, s: `${c.last.subject || "(sans objet)"} · ${ago(c.last.date)}`, a: `<button class="btn sm primary" type="button" data-conv="${esc(c.email)}">Lire</button>` }));
+  if (unConv.length > 4) add(2, { c: "info", t: `${unConv.length - 4} autre${unConv.length > 5 ? "s" : ""} conversation${unConv.length > 5 ? "s" : ""} non lue${unConv.length > 5 ? "s" : ""}`, s: unConv.slice(4, 7).map((c) => c.name).join(", "), a: `<a class="btn sm" href="#messages" data-preset="msg:nonlus">Voir</a>` });
   list.forEach((p) => {
     const st = pState(p).k;
-    if (st === "brouillon") todo.push({ c: "", t: `Envoyer ${p.type === "devis" ? "le devis" : "la " + kindLabel(p).toLowerCase()} à ${cname(p.client_id)}`, s: `${p.numero} · ${eur(total(p))}`, a: `<button class="btn sm" data-piece="${p.id}">Ouvrir</button>` });
-    if (st === "retard") todo.push({ c: "bad", t: `Relancer ${cname(p.client_id)}`, s: `${p.numero} · ${eur(total(p))} · échue le ${sDate(p.echeance)}`, a: `<button class="btn sm" data-piece="${p.id}">Relancer</button>` });
-    if (st === "envoye" && p.type === "devis" && p.envoye_le && daysBetween(p.envoye_le, today()) >= 5) todo.push({ c: "warn", t: `Devis sans réponse : ${cname(p.client_id)}`, s: `${p.numero} envoyé le ${sDate(p.envoye_le)}`, a: `<button class="btn sm" data-piece="${p.id}">Ouvrir</button>` });
-    if (st === "expire") todo.push({ c: "warn", t: `Devis expiré : ${cname(p.client_id)}`, s: p.numero, a: `<button class="btn sm" data-piece="${p.id}">Ouvrir</button>` });
+    if (st === "retard") add(3, { c: "bad", t: `Relancer ${cname(p.client_id)} : facture en retard`, s: `${p.numero} · ${eur(total(p))} · à payer avant le ${sDate(p.echeance)}`, a: `<button class="btn sm" type="button" data-piece="${p.id}">Relancer</button>` });
+    if (st === "brouillon") add(5, { c: "", t: `Envoyer ${p.type === "devis" ? "le devis" : "la " + kindLabel(p).toLowerCase()} à ${cname(p.client_id)}`, s: `${p.numero} · ${eur(total(p))} · prêt, pas encore envoyé`, a: `<button class="btn sm" type="button" data-piece="${p.id}">Ouvrir</button>` });
+    if (st === "envoye" && p.type === "devis" && p.envoye_le && daysBetween(p.envoye_le, today()) >= 5) add(6, { c: "warn", t: `Devis sans réponse : ${cname(p.client_id)}`, s: `${p.numero} envoyé le ${sDate(p.envoye_le)}`, a: `<button class="btn sm" type="button" data-piece="${p.id}">Ouvrir</button>` });
+    if (st === "expire") add(6, { c: "warn", t: `Devis expiré : ${cname(p.client_id)}`, s: p.numero, a: `<button class="btn sm" type="button" data-piece="${p.id}">Ouvrir</button>` });
   });
+  relances.slice(0, 3).forEach((p) => add(4, { c: "warn", t: `Relancer ${p.entreprise}`, s: `${p.activite || "Prospect"}${p.dernier_contact ? " · dernier mail le " + sDate(p.dernier_contact) : ""}`, a: `<button class="btn sm" type="button" data-prospect="${p.id}">Ouvrir</button>` }));
+  if (relances.length > 3) add(4, { c: "warn", t: `${relances.length - 3} autre${relances.length > 4 ? "s" : ""} prospect${relances.length > 4 ? "s" : ""} à relancer`, s: relances.slice(3, 6).map((p) => p.entreprise).join(", "), a: `<a class="btn sm" href="#prospects" data-preset="pro:a_relancer">Voir</a>` });
   D.projets.filter((x) => x.statut === "en_cours" && mine(x)).forEach((pj) => {
-    const next = (pj.etapes || []).find((e) => !e.done); const late = pj.date_prevue && pj.date_prevue < today();
-    todo.push({ c: late ? "bad" : "ok", t: `${pj.titre} : ${next ? next.t.toLowerCase() : "à terminer"}`, s: late ? `En retard, prévu le ${sDate(pj.date_prevue)}` : `Livraison prévue le ${sDate(pj.date_prevue)}`, a: `<button class="btn sm" data-projet="${pj.id}">Ouvrir</button>` });
+    const next = (pj.etapes || []).find((e) => !e.done), lt = pj.date_prevue && pj.date_prevue < today();
+    add(lt ? 3 : 7, { c: lt ? "bad" : "ok", t: `${pj.titre} : ${next ? next.t.toLowerCase() : "à terminer"}`, s: lt ? `En retard, prévu le ${sDate(pj.date_prevue)}` : `Livraison prévue le ${sDate(pj.date_prevue)}`, a: `<button class="btn sm" type="button" data-projet="${pj.id}">Ouvrir</button>` });
   });
-  const relances = D.prospects.filter((p) => prState(p)[0] === "À relancer");
-  if (relances.length) todo.push({ c: "warn", t: `${relances.length} prospect${relances.length > 1 ? "s" : ""} à relancer`, s: relances.slice(0, 3).map((p) => p.entreprise).join(", "), a: `<a class="btn sm" href="#prospects">Voir</a>` });
-  const dl = nextDeadline(); if (dl && daysBetween(today(), dl.date) <= 15) todo.push({ c: "info", t: `Déclaration URSSAF avant le ${frDate(dl.date)}`, s: dl.label, a: `<a class="btn sm" href="#urssaf">Montants</a>` });
-  const recent = D.journal.slice(0, 8);
-  return `${cockpitHTML(todo.length)}
-  <div class="kpis" data-flipkpis>
-    <div class="kpi"><span>Encaissé ce mois</span><b class="num" data-eur="${encMois}">${eur0(encMois)}</b><span>${MOIS[new Date().getMonth()]}</span></div>
-    <div class="kpi"><span>À encaisser</span><b class="num" data-eur="${due.reduce((s, p) => s + total(p), 0)}">${eur0(due.reduce((s, p) => s + total(p), 0))}</b><span>${due.length ? due.length + " facture(s)" + (late.length ? " · " + late.length + " en retard" : "") : "Rien en attente"}</span></div>
-    <div class="kpi"><span>Devis en attente</span><b class="num" data-eur="${qs.reduce((s, p) => s + total(p), 0)}">${eur0(qs.reduce((s, p) => s + total(p), 0))}</b><span>${qs.length} devis envoyé(s)</span></div>
-    <div class="kpi"><span>Maintenance</span><b class="num" data-eur="${mrr}">${eur0(mrr)}</b><span>par mois, récurrent</span></div>
+  ["hugo", "lucas"].forEach((k) => { if ((S.who === "tous" || S.who === k) && !em(k).siret) add(8, { c: "warn", t: `SIRET de ${first(k)} à compléter`, s: "Obligatoire sur les factures.", a: `<a class="btn sm" href="#reglages">Réglages</a>` }); });
+  const dl = nextDeadline(); if (dl && daysBetween(today(), dl.date) <= 15) add(8, { c: "info", t: `Déclaration URSSAF avant le ${frDate(dl.date)}`, s: dl.label, a: `<a class="btn sm" href="#urssaf">Voir les montants</a>` });
+  todo.sort((a, b) => a.w - b.w);
+  const shown = S.todoAll ? todo : todo.slice(0, 8);
+  // ---- en-tête + 4 cases ----
+  const h = new Date().getHours(), hello = h < 5 ? "Bonne nuit" : h < 18 ? "Bonjour" : "Bonsoir";
+  const jour = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const nUrg = newDem.length + unConv.length + relances.length + late.length;
+  const tile = (n, icon, label, sub, href, preset, tone) => `<a class="tile ${n ? tone : "zero"}" href="${href}"${preset ? ` data-preset="${preset}"` : ""}><span class="tile-top">${ic(icon)}<b class="num">${n}</b></span><span class="tile-l">${label}</span><small>${esc(sub)}</small></a>`;
+  const A = autoState(), recent = D.journal.slice(0, 8);
+  const t0 = today(), rdvs = D.rdv.filter((r) => iso(new Date(r.debut)) === t0).sort((a, b) => new Date(a.debut) - new Date(b.debut));
+  return `<header class="today">
+    <p class="eyebrow">${esc(jour)}</p>
+    <h1>${hello}${me ? " " + esc(me) : ""}</h1>
+    <p class="lead">${nUrg ? `Voici ce qui t'attend aujourd'hui. Commence par la première case qui n'est pas à zéro.` : "Rien d'urgent : tout est à jour."}</p>
+  </header>
+  <div class="tiles">
+    ${tile(un, "mail", un > 1 ? "Mails non lus" : "Mail non lu", un ? unConv.slice(0, 2).map((c) => c.name).join(", ") + (unConv.length > 2 ? "…" : "") : "Tout est lu", "#messages", un ? "msg:nonlus" : "", "info")}
+    ${tile(relances.length, "prospect", relances.length > 1 ? "Prospects à relancer" : "Prospect à relancer", relances.length ? relances.slice(0, 2).map((p) => p.entreprise).join(", ") + (relances.length > 2 ? "…" : "") : "Personne à relancer", "#prospects", relances.length ? "pro:a_relancer" : "", "warn")}
+    ${tile(newDem.length, "inbox", newDem.length > 1 ? "Demandes du site" : "Demande du site", newDem.length ? newDem.slice(0, 2).map((d) => d.nom).join(", ") + (newDem.length > 2 ? "…" : "") : "Aucune nouvelle demande", "#demandes", "", "info")}
+    ${tile(late.length, "euro", late.length > 1 ? "Factures en retard" : "Facture en retard", late.length ? eur0(lateSum) + " à réclamer" : "Aucun retard de paiement", "#pieces", late.length ? "pie:retard" : "", "bad")}
   </div>
-  ${objHTML()}
+  <div class="quickbar" aria-label="Actions rapides">
+    <button class="btn" type="button" data-compose-new>${ic("mail")}Écrire un mail</button>
+    <button class="btn" type="button" data-new="devis">${ic("file")}Créer un devis</button>
+    <button class="btn" type="button" data-newprospect>${ic("prospect")}Ajouter un prospect</button>
+    <button class="btn" type="button" data-rdvnew>${ic("cal")}Planifier un rendez-vous</button>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-h"><h2>À faire, dans l'ordre</h2><span class="chip">${todo.length}</span></div>
+      <ul class="list">${todo.length ? shown.map((x) => `<li class="item ${x.c}"><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div>${x.a || ""}</li>`).join("") : `<li class="item ok"><div><b>Tout est à jour</b><small>Les prochaines choses à faire s'afficheront ici toutes seules.</small></div></li>`}</ul>
+      ${todo.length > 8 ? `<div class="actions more"><button class="btn sm ghost" type="button" data-todoall>${S.todoAll ? "Voir moins" : `Tout voir (${todo.length})`}</button></div>` : ""}</div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h2>Rendez-vous du jour</h2><a class="btn ghost sm" href="#agenda">Agenda</a></div>${rdvs.length ? `<ul class="list">${rdvs.map((r) => `<li class="item"><div><b>${hhmm(r.debut)} · ${esc(r.titre)}</b><small>${esc(RDV_TYPES[r.type] || "")}${rdvLink(r) ? " · " + esc(rdvLink(r)) : ""}${r.lieu ? " · " + esc(r.lieu) : ""}</small></div><button class="btn sm" type="button" data-rdv="${r.id}">Ouvrir</button></li>`).join("")}</ul>` : `<p class="note">Aucun rendez-vous aujourd'hui.</p>`}</div>
+      <div class="card"><div class="card-h"><h2>Envoi automatique</h2><span class="chip ${A.on ? "ok" : ""}">${A.on ? "Activé" : "Coupé"}</span></div>
+        <p class="note">${A.on ? `${A.sentToday} mail${A.sentToday > 1 ? "s" : ""} sur ${A.max} parti${A.sentToday > 1 ? "s" : ""} aujourd'hui. ${esc(A.next)}.` : "L'appli n'envoie aucun mail toute seule en ce moment."}</p>
+        <div class="actions"><a class="btn sm" href="#prospects">Voir le détail</a><a class="btn sm ghost" href="#reglages">${A.on ? "Régler ou couper" : "Activer"}</a></div></div>
+    </div>
+  </div>
+  <h2 class="sec-t">Les chiffres</h2>
+  <div class="kpis">
+    <div class="kpi"><span>Encaissé en ${MOIS[new Date().getMonth()]}</span><b class="num">${eur0(encMois)}</b><span>Mois dernier : ${eur0(encPrev)}</span></div>
+    <div class="kpi"><span>À encaisser</span><b class="num">${eur0(due.reduce((s, p) => s + total(p), 0))}</b><span>${due.length ? due.length + " facture(s) envoyée(s)" + (late.length ? " · " + late.length + " en retard" : "") : "Rien en attente"}</span></div>
+    <div class="kpi"><span>Devis en attente</span><b class="num">${eur0(qs.reduce((s, p) => s + total(p), 0))}</b><span>${qs.length} devis envoyé(s)${nbDevis ? ` · ${Math.round(acc / nbDevis * 100)} % acceptés` : ""}</span></div>
+    <div class="kpi"><span>Maintenance</span><b class="num">${eur0(mrr)}</b><span>par mois · ${abos.length} abonnement(s) · ${D.clients.length} client(s)</span></div>
+  </div>
   ${dashCharts()}
-  <div class="grid2"><div class="card"><h2>À faire (${todo.length})</h2><ul class="list">${todo.length ? todo.map((x) => `<li class="item ${x.c}"><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div>${x.a || ""}</li>`).join("") : `<li class="item ok"><div><b>Tout est à jour</b><small>Les prochaines actions apparaîtront ici automatiquement.</small></div></li>`}</ul></div>
-  <div class="card"><h2>Activité récente</h2>${recent.length ? `<ul class="timeline">${recent.map((j) => `<li><time>${ago(j.created_at)}</time><div>${esc(j.texte)}${j.auteur ? ` <small class="note">· ${esc(j.auteur)}</small>` : ""}</div></li>`).join("")}</ul>` : `<p class="note">L'historique des actions de Lucas et toi s'affichera ici.</p>`}</div></div>`;
+  <div class="grid2 even dash">${goalsCard()}
+    <div class="card"><h2>Activité récente</h2>${recent.length ? `<ul class="timeline">${recent.map((j) => `<li><time>${ago(j.created_at)}</time><div>${esc(j.texte)}${j.auteur ? ` <small class="note">· ${esc(j.auteur)}</small>` : ""}</div></li>`).join("")}</ul>` : `<p class="note">L'historique de ce que vous faites tous les deux s'affichera ici.</p>`}</div>
+  </div>`;
 };
+document.addEventListener("click", (e) => { if (e.target.closest("[data-todoall]")) { S.todoAll = !S.todoAll; render(); } });
 VIEWS.avis = function () {
   const rows = D.demandes.filter(isAvis);
   const note = (d) => { const m = /(\d)\/5/.exec(d.activite || ""); return m ? +m[1] : 0; };
   const moy = rows.length ? (rows.reduce((a, d) => a + note(d), 0) / rows.length).toFixed(1).replace(".", ",") : "–";
-  return `<div class="head"><div><h1>Avis</h1><p>Les avis laissés sur tissaweb.fr et dans l'appli TissAlternance. Moyenne : <b>${moy}/5</b> sur ${rows.length} avis.</p></div></div>
+  return `<div class="head"><div><h1>Avis reçus</h1><p>Les avis laissés sur tissaweb.fr et dans l'appli TissAlternance. Moyenne : <b>${moy}/5</b> sur ${rows.length} avis.</p></div></div>
   <ul class="list">${rows.length ? rows.map((d) => `<li class="item ${d.statut === "nouvelle" ? "info" : ""}"><div><b>${esc(d.nom)}</b> <span class="chip">${"★".repeat(note(d))}${"☆".repeat(5 - note(d))}</span> <small class="note">${esc((d.activite || "").replace(/ : \d\/5$/, ""))} · ${ago(d.created_at)}</small><p style="margin:6px 0 0;white-space:pre-line">${esc(d.message || "")}</p><small class="note">${esc(d.email || "")}</small></div>${d.statut === "nouvelle" ? `<button class="btn" type="button" data-avislu="${d.id}">Lu</button>` : ""}</li>`).join("") : `<li class="item"><div>Aucun avis pour l'instant.</div></li>`}</ul>`;
 };
 VIEWS.demandes = function () {
@@ -587,50 +535,60 @@ function autoNext(on, sentToday, max) {
   return "";
 }
 function autoPanel() {
-  const c = cfg(), on = c.auto_prospect === true, max = c.auto_par_jour || 5;
-  const auto = D.messages.filter((m) => m.direction === "out" && m.auteur === "Auto").sort((a, b) => new Date(b.date) - new Date(a.date));
-  const d0 = new Date(Date.now() - 20 * 3600000), sentToday = auto.filter((m) => new Date(m.date) > d0).length;
+  const A = autoState(), on = A.on, max = A.max, auto = A.auto, sentToday = A.sentToday;
   const withMail = D.prospects.filter((p) => p.email && p.statut !== "pas_interesse");
   const touched = withMail.filter((p) => (p.nb_contacts || 0) > 0 || ["interesse", "client"].includes(p.statut)).length;
   const pct = withMail.length ? Math.round(touched / withMail.length * 100) : 0;
   const n = (s) => D.prospects.filter((p) => p.statut === s).length;
-  const steps = [["À contacter", n("a_contacter"), ""], ["Contactés", n("contacte"), "info"], ["Intéressés", n("interesse"), "ok"], ["Clients", n("client"), "ok"]];
+  const steps = [["À contacter", n("a_contacter")], ["Contactés", n("contacte")], ["Intéressés", n("interesse")], ["Clients", n("client")]];
   const top = Math.max(1, ...steps.map((x) => x[1]));
-  const q = autoQueue();
-  const pr = (m) => D.prospects.find((p) => p.id === m.prospect_id) || D.prospects.find((p) => (p.email || "").toLowerCase() === (m.to_email || "").toLowerCase()) || {};
-  return `<section class="pilot" aria-label="Progression de la prospection">
-    <div class="pilot-ring" style="--p:${pct}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" pathLength="100"/></svg><div><b class="num" data-count="${pct}">${pct}</b><span>%</span><small>des prospects avec mail déjà contactés</small></div></div>
-    <div class="pilot-funnel">${bars3d(steps.map((x) => [x[0], x[1], x[2] === "info" ? "#4C8DDB" : x[2] === "ok" ? "#0B7A55" : "#8A9690"]), { h: 110 })}</div>
-    <div class="pilot-auto ${on ? "on" : "off"}"><div class="pa-head"><span class="pulse" aria-hidden="true"></span><b>Pilote auto ${on ? "activé" : "coupé"}</b></div>
-      <p>${esc(autoNext(on, sentToday, max))}</p>
-      <div class="pa-stats"><div><b class="num">${sentToday}/${max}</b><small>aujourd'hui</small></div><div><b class="num">${auto.length}</b><small>envoyés au total</small></div><div><b class="num">${q.length}</b><small>en file</small></div></div>
-      ${q.length ? `<small class="pa-next">Prochains : ${q.slice(0, 3).map((p) => esc(p.entreprise)).join(", ")}${q.length > 3 ? "…" : ""}</small>` : ""}
-      <a class="btn sm" href="#reglages">${on ? "Régler / couper" : "Activer"}</a></div>
-  </section>
-  <details class="card autolog" ${auto.length ? "open" : ""}><summary><h2>Envoyés automatiquement</h2><span class="chip">${auto.length}</span></summary>
-    ${auto.length ? `<ul class="list">${auto.slice(0, 30).map((m, i) => { const p = pr(m); const rel = /relance/i.test(m.subject || ""); const rep = p.statut === "interesse" || p.statut === "client"; return `<li class="item click" style="--i:${i}" data-conv="${esc(m.to_email)}"><div><b>${esc(p.entreprise || m.to_email)}</b> <span class="chip ${rel ? "warn" : "info"}">${rel ? "Relance" : "1er mail"}</span>${rep ? ` <span class="chip ok">A répondu</span>` : p.statut === "pas_interesse" ? ` <span class="chip bad">STOP</span>` : ""}<small>${esc(m.subject || "")} · ${ago(m.date)}</small></div></li>`; }).join("")}</ul>` : `<p class="note">Rien encore. Les premiers mails partiront ${esc(autoNext(on, sentToday, max).replace(/^Prochain envoi : /, "").toLowerCase())}.</p>`}
-  </details>
-  ${Object.keys(triCounts()).length ? `<div class="card tri-card"><h2>Réponses triées automatiquement</h2><p class="note">Chaque réponse est lue et rangée toute seule : le prospect passe en « Intéressé » ou « Pas intéressé », et tu reçois une notif.</p>${triBar()}</div>` : `<div class="card tri-card"><h2>Réponses triées automatiquement</h2><p class="note">Dès qu'un prospect répond, sa réponse est rangée toute seule : ✅ partant, ❌ refus, 💬 à lire, 🏖️ absent ou 📭 adresse invalide. Le prospect change de colonne et tu reçois une notif.</p></div>`}`;
+  const q = autoQueue(), I = idx();
+  const pr = (m) => I.proId.get(m.prospect_id) || I.proMail.get((m.to_email || "").toLowerCase()) || {};
+  return `<details class="card fold" data-fold="auto"${foldOpen("auto", false)}>
+    <summary><span class="fold-t"><b>Envoi automatique</b> <span class="chip ${on ? "ok" : ""}">${on ? "Activé" : "Coupé"}</span></span><span class="fold-s">${on ? `${sentToday}/${max} aujourd'hui · ` : ""}${q.length} en file · ${pct} % des prospects avec mail déjà contactés</span></summary>
+    <div class="pilot">
+      <div class="pilot-auto"><p><b>${esc(A.next)}</b></p>
+        <div class="pa-stats"><div><b class="num">${sentToday}/${max}</b><small>aujourd'hui</small></div><div><b class="num">${auto.length}</b><small>envoyés au total</small></div><div><b class="num">${q.length}</b><small>en file d'attente</small></div></div>
+        ${q.length ? `<p class="note">Prochains : ${q.slice(0, 3).map((p) => esc(p.entreprise)).join(", ")}${q.length > 3 ? "…" : ""}</p>` : ""}
+        <div class="actions"><a class="btn sm" href="#reglages">${on ? "Régler ou couper" : "Activer"}</a></div></div>
+      <div class="funnel">${steps.map((x) => `<div class="fn"><span>${x[0]}</span><div class="fbar"><i style="width:${Math.max(x[1] ? 3 : 0, Math.round((x[1] * 100) / top))}%"></i></div><b class="num">${x[1]}</b></div>`).join("")}</div>
+    </div>
+    <h3 class="fold-h">Derniers mails envoyés automatiquement <span class="chip">${auto.length}</span></h3>
+    ${auto.length ? `<ul class="list">${auto.slice(0, 30).map((m) => { const p = pr(m); const rel = /relance/i.test(m.subject || ""); const rep = p.statut === "interesse" || p.statut === "client"; return `<li class="item click" data-conv="${esc(convKey(m))}"><div><b>${esc(p.entreprise || m.to_email)}</b> <span class="chip ${rel ? "warn" : "info"}">${rel ? "Relance" : "1er mail"}</span>${rep ? ` <span class="chip ok">A répondu</span>` : p.statut === "pas_interesse" ? ` <span class="chip bad">Stop</span>` : ""}<small>${esc(m.subject || "")} · ${ago(m.date)}</small></div></li>`; }).join("")}</ul>` : `<p class="note">Rien encore. Les premiers mails partiront ${esc(A.next.replace(/^Prochain envoi : /, "").toLowerCase())}.</p>`}
+    <h3 class="fold-h">Réponses triées automatiquement</h3>
+    <p class="note">Chaque réponse est lue et rangée toute seule (accepte, question, refus, absence, adresse invalide). Le prospect change de statut et tu reçois une notification.</p>
+    ${Object.keys(triCounts()).length ? triBar() : ""}
+  </details>`;
 }
 VIEWS.prospects = function () {
   S.proScope = S.view === "ecoles" ? "ecoles" : "sites";
-  const f = S.fPro || "actifs", q = (S.qPro || "").toLowerCase();
+  const f = S.fPro || "actifs", q = (S.qPro || "").toLowerCase(), base = proBase();
+  if (S.proMode === "tableau") return proBoard(q);
+  const kOf = (p) => (prState(p)[0] === "À relancer" ? "a_relancer" : p.statut);
   const order = { a_relancer: 0, a_contacter: 1, interesse: 2, contacte: 3, client: 4, pas_interesse: 5 };
-  const rows = proBase().filter((p) => {
-    const k = prState(p)[0] === "À relancer" ? "a_relancer" : p.statut;
+  const cnt = {}; base.forEach((p) => { const k = kOf(p); cnt[k] = (cnt[k] || 0) + 1; });
+  const actifs = base.length - (cnt.client || 0) - (cnt.pas_interesse || 0);
+  const rows = base.filter((p) => {
+    const k = kOf(p);
     if (f === "actifs" && ["client", "pas_interesse"].includes(p.statut)) return false;
-    if (f !== "actifs" && f !== "tous" && k !== f) return false;
+    if (f === "contacte" ? p.statut !== "contacte" : f !== "actifs" && f !== "tous" && k !== f) return false;
     return !q || (p.entreprise + " " + (p.activite || "") + " " + (p.adresse || "")).toLowerCase().includes(q);
-  }).sort((a, b) => (order[prState(a)[0] === "À relancer" ? "a_relancer" : a.statut] - order[prState(b)[0] === "À relancer" ? "a_relancer" : b.statut]) || ((a.priorite || 50) - (b.priorite || 50)));
-  const cnt = (s) => proBase().filter((p) => p.statut === s).length;
-  if (S.proMode === "tableau") return proBoard(cnt, q);
-  return `<div class="head"><div><h1>${S.proScope === "ecoles" ? "TissAlternance · écoles" : "Prospection (sites)"}</h1><p>${cnt("a_contacter")} à contacter · ${cnt("contacte")} contactés · ${cnt("interesse")} intéressés · ${cnt("client")} devenus clients. Les relances se programment toutes seules ${cfg().relance_prospect} jours après chaque mail.</p></div><div class="actions"><div class="seg mode"><button type="button" data-promode="liste" aria-pressed="${S.proMode !== "tableau"}">Liste</button><button type="button" data-promode="tableau" aria-pressed="${S.proMode === "tableau"}">Tableau</button></div><button class="btn primary" type="button" data-bulk>Envoi groupé</button><button class="btn" type="button" data-newprospect>+ Prospect</button></div></div>
+  }).sort((a, b) => (order[kOf(a)] - order[kOf(b)]) || ((a.priorite || 50) - (b.priorite || 50)));
+  const max = S.proMax || 100;
+  const tab = (k, l, n, tone) => `<button type="button" class="tab${f === k ? " on" : ""}${tone && n ? " " + tone : ""}" data-fpro="${k}" aria-pressed="${f === k}">${l}${n != null ? ` <b>${n}</b>` : ""}</button>`;
+  return `<div class="head"><div><h1>${S.proScope === "ecoles" ? proTitle() : "Prospects"}</h1><p>Les commerces à démarcher. Une relance se programme toute seule ${cfg().relance_prospect} jours après chaque mail.</p></div>${proActions()}</div>
   ${autoPanel()}
-  <div class="filters"><select id="fPro"><option value="actifs"${f === "actifs" ? " selected" : ""}>En cours</option><option value="a_relancer"${f === "a_relancer" ? " selected" : ""}>À relancer</option><option value="a_contacter"${f === "a_contacter" ? " selected" : ""}>À contacter</option><option value="interesse"${f === "interesse" ? " selected" : ""}>Intéressés</option><option value="client"${f === "client" ? " selected" : ""}>Devenus clients</option><option value="pas_interesse"${f === "pas_interesse" ? " selected" : ""}>Pas intéressés</option><option value="tous"${f === "tous" ? " selected" : ""}>Tous</option></select><input id="qPro" type="search" placeholder="Rechercher" value="${esc(S.qPro || "")}"></div>
-  <div class="tablewrap"><table><thead><tr><th>Commerce</th><th>Activité</th><th>Contact</th><th>Statut</th><th>Prochaine action</th></tr></thead><tbody>
-  ${rows.length ? rows.map((p) => { const s = prState(p); return `<tr class="click" data-prospect="${p.id}"><td><b>${esc(p.entreprise)}</b><br><small>${esc(p.adresse || "")}</small></td><td>${esc(p.activite || "")}</td><td><small>${esc(p.email || "pas de mail")}<br>${esc(p.tel || "")}</small></td><td><span class="chip ${s[1]}">${s[0]}</span>${p.nb_contacts ? `<br><small>${p.nb_contacts} mail(s)</small>` : ""}</td><td class="num">${p.prochaine_action ? sDate(p.prochaine_action) : p.statut === "a_contacter" ? "Maintenant" : ""}</td></tr>`; }).join("") : `<tr><td colspan="5"><div class="empty"><h3>Aucun prospect</h3>Ajoute un commerce avec « + Prospect ».</div></td></tr>`}
-  </tbody></table></div>`;
+  <div class="tabs" role="group" aria-label="Filtrer les prospects">${tab("actifs", "En cours", actifs)}${tab("a_relancer", "À relancer", cnt.a_relancer || 0, "warn")}${tab("a_contacter", "À contacter", cnt.a_contacter || 0)}${tab("contacte", "Contactés", (cnt.contacte || 0) + (cnt.a_relancer || 0))}${tab("interesse", "Intéressés", cnt.interesse || 0, "ok")}${tab("client", "Devenus clients", cnt.client || 0)}${tab("pas_interesse", "Pas intéressés", cnt.pas_interesse || 0)}${tab("tous", "Tous", base.length)}</div>
+  <div class="filters"><input id="qPro" type="search" placeholder="Chercher un commerce, une activité, une ville" value="${esc(S.qPro || "")}"></div>
+  <div class="tablewrap stack"><table><thead><tr><th>Commerce</th><th>Activité</th><th>Contact</th><th>Statut</th><th>Prochaine action</th></tr></thead><tbody>
+  ${rows.length ? rows.slice(0, max).map((p) => { const s = prState(p); return `<tr class="click" data-prospect="${p.id}"><td><b>${esc(p.entreprise)}</b><br><small>${esc(p.adresse || "")}</small></td><td>${esc(p.activite || "")}</td><td><small>${esc(p.email || "pas de mail")}${p.tel ? "<br>" + esc(p.tel) : ""}</small></td><td><span class="chip ${s[1]}">${s[0]}</span>${p.nb_contacts ? ` <small>${p.nb_contacts} mail${p.nb_contacts > 1 ? "s" : ""} envoyé${p.nb_contacts > 1 ? "s" : ""}</small>` : ""}</td><td class="num">${p.prochaine_action ? (s[0] === "À relancer" ? "Relance prévue le " : "") + sDate(p.prochaine_action) : p.statut === "a_contacter" ? "À contacter maintenant" : ""}</td></tr>`; }).join("") : `<tr><td colspan="5"><div class="empty"><h3>${q ? "Aucun prospect ne correspond" : f === "a_relancer" ? "Personne à relancer aujourd'hui" : "Aucun prospect ici"}</h3>${q ? "Essaie un autre mot, ou change de filtre." : f === "a_relancer" ? "Les relances apparaissent ici quand leur date arrive." : "Ajoute un commerce avec le bouton « Prospect »."}</div></td></tr>`}
+  </tbody></table></div>
+  ${rows.length > max ? `<div class="actions more"><button class="btn" type="button" data-promore>Voir plus (${rows.length - max} autres)</button></div>` : ""}`;
 };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-fpro]"); if (b) { S.fPro = b.dataset.fpro; S.proMax = 100; return render(); }
+  if (e.target.closest("[data-promore]")) { S.proMax = (S.proMax || 100) + 200; render(); }
+});
 async function loadEcoles() {
   S.ecoLoading = true;
   try { const { data, error } = await sb.rpc("admin_ecoles_synthese"); if (error) throw error; S.eco = data; S.eco._t = Date.now(); S.ecoErr = null; }
@@ -640,7 +598,7 @@ async function loadEcoles() {
 document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-ecomode]"); if (!b) return; S.ecoMode = b.dataset.ecomode; S._lastView = null; render(); });
 VIEWS.ecoles = function () {
   S.proScope = "ecoles";
-  const seg = `<div class="seg mode"><button type="button" data-ecomode="synthese" aria-pressed="${S.ecoMode !== "detail"}">Synthèse</button><button type="button" data-ecomode="detail" aria-pressed="${S.ecoMode === "detail"}">Toutes les écoles</button></div>`;
+  const seg = `<div class="seg-light" role="group" aria-label="Affichage"><button type="button" data-ecomode="synthese" aria-pressed="${S.ecoMode !== "detail"}">Synthèse</button><button type="button" data-ecomode="detail" aria-pressed="${S.ecoMode === "detail"}">Toutes les écoles</button></div>`;
   if (S.ecoMode === "detail") return VIEWS.prospects().replace('<div class="actions">', '<div class="actions">' + seg);
   if ((!S.eco || Date.now() - S.eco._t > 60000) && !S.ecoLoading && !S.ecoErr) loadEcoles();
   const E = S.eco || { file: {}, espaces: [] }, P = D.prospects.filter(isEcole);
@@ -679,7 +637,7 @@ VIEWS.clients = function () {
   const rows = D.clients.filter((c) => !q || ((c.entreprise || "") + " " + (c.nom || "") + " " + (c.email || "")).toLowerCase().includes(q)).sort((a, b) => (a.entreprise || a.nom || "").localeCompare(b.entreprise || b.nom || ""));
   return `<div class="head"><div><h1>Clients</h1><p>Chaque fiche regroupe ses demandes, devis, factures, projet et maintenance.</p></div><button class="btn primary" type="button" data-newclient>+ Client</button></div>
   <div class="filters"><input id="qCli" type="search" placeholder="Rechercher un client" value="${esc(S.qCli || "")}"></div>
-  <div class="tablewrap"><table><thead><tr><th>Client</th><th>Contact</th><th>Origine</th><th class="r">Payé</th><th class="r">À encaisser</th><th></th></tr></thead><tbody>
+  <div class="tablewrap stack"><table><thead><tr><th>Client</th><th>Contact</th><th>Origine</th><th class="r">Payé</th><th class="r">À encaisser</th><th></th></tr></thead><tbody>
   ${rows.length ? rows.map((c) => { const ps = D.pieces.filter((p) => p.client_id === c.id && p.type === "facture"); return `<tr class="click" data-goclient="${c.id}"><td><b>${esc(c.entreprise || c.nom)}</b>${c.entreprise && c.nom ? `<br><small>${esc(c.nom)}</small>` : ""}</td><td><small>${esc(c.email || "")}<br>${esc(c.tel || "")}</small></td><td><small>${esc(c.source || "")}</small></td><td class="r num">${eur(ps.filter((p) => p.statut === "payee").reduce((s, p) => s + total(p), 0))}</td><td class="r num">${eur(ps.filter((p) => p.statut === "envoye").reduce((s, p) => s + total(p), 0))}</td><td class="r"><button class="btn sm ghost danger" type="button" data-danger data-delclient="${c.id}">Supprimer</button></td></tr>`; }).join("") : `<tr><td colspan="6"><div class="empty"><h3>Aucun client</h3>Les clients se créent tout seuls depuis une demande du site ou un prospect intéressé.</div></td></tr>`}
   </tbody></table></div>`;
 };
@@ -705,16 +663,16 @@ function projetMini(pj) {
 }
 VIEWS.projets = function () {
   const ps = D.projets.filter(mine), cols = [["À démarrer", (p) => p.statut === "en_cours" && !(p.etapes || []).some((e) => e.done)], ["En création", (p) => p.statut === "en_cours" && (p.etapes || []).some((e) => e.done) && !(p.etapes || []).some((e) => e.t === "Site mis en ligne" && e.done)], ["En ligne, à finaliser", (p) => p.statut === "en_cours" && (p.etapes || []).some((e) => e.t === "Site mis en ligne" && e.done)], ["Terminés", (p) => p.statut === "termine"]];
-  return `<div class="head"><div><h1>Projets</h1><p>Un projet se crée tout seul quand un devis est accepté. Coche les étapes au fur et à mesure : la facture de solde se prépare dès que le site est en ligne.</p></div></div>
+  return `<div class="head"><div><h1>Sites en cours</h1><p>Un projet se crée tout seul quand un devis est accepté. Coche les étapes au fur et à mesure : la facture de solde se prépare dès que le site est en ligne.</p></div></div>
   ${ps.length ? `<div class="board">${cols.map(([t, fn]) => { const it = ps.filter(fn); return `<div class="col"><h3>${t}<span class="chip">${it.length}</span></h3>${it.map(projetMini).join("") || `<p class="note">Aucun</p>`}</div>`; }).join("")}</div>` : `<div class="card empty"><h3>Aucun projet pour l'instant</h3>Quand un client accepte un devis, son projet apparaît ici avec les étapes à suivre.</div>`}`;
 };
 VIEWS.pieces = function () {
   const ft = S.fType || "", fs = S.fStat || "", q = (S.qPie || "").toLowerCase();
   const rows = D.pieces.filter(mine).filter((p) => { if (ft && p.type !== ft) return false; if (fs && pState(p).k !== fs) return false; return !q || (cname(p.client_id) + " " + p.numero).toLowerCase().includes(q); }).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.numero || "").localeCompare(a.numero || ""));
   const opt = (v, l, cur) => `<option value="${v}"${cur === v ? " selected" : ""}>${l}</option>`;
-  return `<div class="head"><div><h1>Devis &amp; factures</h1><p>Les factures d'acompte, de solde et de maintenance se préparent automatiquement. Il ne reste qu'à les envoyer.</p></div><button class="btn primary" type="button" data-new="devis">+ Devis</button></div>
+  return `<div class="head"><div><h1>Devis et factures</h1><p>Les factures d'acompte, de solde et de maintenance se préparent automatiquement. Il ne reste qu'à les envoyer.</p></div><button class="btn primary" type="button" data-new="devis">${ic("plus")}Nouveau devis</button></div>
   <div class="filters"><select id="fType">${opt("", "Tous les types", ft)}${opt("devis", "Devis", ft)}${opt("facture", "Factures", ft)}</select><select id="fStat">${opt("", "Tous les statuts", fs)}${opt("brouillon", "À envoyer", fs)}${opt("envoye", "Envoyé", fs)}${opt("accepte", "Accepté", fs)}${opt("retard", "En retard", fs)}${opt("payee", "Payée", fs)}${opt("refuse", "Refusé", fs)}</select><input id="qPie" type="search" placeholder="Client ou numéro" value="${esc(S.qPie || "")}"></div>
-  <div class="tablewrap"><table><thead><tr><th>Numéro</th><th>Client</th><th>Date</th><th>Par</th><th>Statut</th><th class="r">Montant</th></tr></thead><tbody>
+  <div class="tablewrap stack"><table><thead><tr><th>Numéro</th><th>Client</th><th>Date</th><th>Par</th><th>Statut</th><th class="r">Montant</th></tr></thead><tbody>
   ${rows.length ? rows.map((p) => `<tr class="click" data-piece="${p.id}"><td class="num"><b>${esc(p.numero)}</b><br><small>${kindLabel(p)}</small></td><td>${esc(cname(p.client_id))}</td><td class="num">${sDate(p.date)}</td><td>${first(p.emetteur)}</td><td>${chip(p)}</td><td class="r num"><b>${eur(total(p))}</b></td></tr>`).join("") : `<tr><td colspan="6"><div class="empty"><h3>Aucun document</h3>Crée un devis, ou traite une demande du site : le devis se remplit tout seul.</div></td></tr>`}
   </tbody></table></div>`;
 };
@@ -773,7 +731,7 @@ VIEWS.reglages = function () {
 };
 
 /* ================= panneaux ================= */
-function openSheet(title, renderFn) { S.sheetRender = () => { $("sheetTitle").textContent = typeof title === "function" ? title() : title; $("sheetBody").innerHTML = renderFn(); hydratePv($("sheetBody")); }; S.sheetRender(); $("sheet").hidden = false; document.body.style.overflow = "hidden"; $("sheet").querySelector("section").scrollTop = 0; }
+function openSheet(title, renderFn) { S.sheetRender = () => { const back = keepUi($("sheetBody")); $("sheetTitle").textContent = typeof title === "function" ? title() : title; $("sheetBody").innerHTML = renderFn(); hydratePv($("sheetBody")); back(); }; S.sheetRender(); $("sheet").hidden = false; document.body.style.overflow = "hidden"; $("sheet").querySelector("section").scrollTop = 0; }
 function closeSheet() { $("sheet").hidden = true; S.sheetRender = null; S.mail = null; document.body.style.overflow = ""; }
 
 function sheetDemande(id) {
@@ -841,7 +799,9 @@ function sheetProspect(id) {
     return `${id ? `<div class="row"><span class="chip ${s[1]}">${s[0]}</span><span class="note">${p.nb_contacts || 0} mail(s) envoyé(s)${p.dernier_contact ? " · dernier le " + sDate(p.dernier_contact) : ""}${p.prochaine_action ? " · relance prévue le " + sDate(p.prochaine_action) : ""}</span></div>
     <div class="actions">${p.email && !["client", "pas_interesse"].includes(p.statut) ? `<button class="btn primary" type="button" data-prsent="${p.id}">J'ai envoyé le mail</button>` : ""}${p.statut !== "client" ? `<button class="btn" type="button" data-prstat="interesse" data-id="${p.id}">Intéressé</button><button class="btn" type="button" data-pr2devis="${p.id}">Devenu client → devis</button><button class="btn ghost" type="button" data-prstat="pas_interesse" data-id="${p.id}">Pas intéressé</button>` : p.client_id ? `<a class="btn" href="#client/${p.client_id}">Voir la fiche client</a>` : ""}${p.tel ? `<a class="btn ghost" href="tel:${esc(p.tel.replace(/\s/g, ""))}">Appeler</a>` : ""}</div>` : ""}
     ${p.statut !== "client" && id && !p.email ? `<p class="alert warn">Pas d'adresse mail : passe en boutique ou appelle, puis note le résultat ici.</p>` : ""}
-    ${id ? pvBlock(p) + prospectQuick(p) + prospectShort(p) : ""}
+    ${id ? prospectQuick(p) : ""}
+    ${m ? `<label class="f">Modèle de mail<select id="pModele">${PMODELES.map(([k, l]) => `<option value="${k}"${(S.pModele || "auto") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>` + mailBlock(m, { kind: "prospect", id: p.id }) : ""}
+    ${id ? pvBlock(p) + prospectShort(p) : ""}
     ${dr ? `<p class="alert warn">Ce que tu avais écrit a été récupéré (pas encore enregistré). <button class="btn sm ghost" type="button" data-pdraftclear="${id || ""}">Effacer</button></p>` : ""}
     <div class="card"><div class="fgrid">
       <label class="f full">Commerce<input id="pEnt" value="${esc(p.entreprise)}"></label>
@@ -852,8 +812,7 @@ function sheetProspect(id) {
       <label class="f full">Argument pour le mail <span class="h">ce qui manque à ce commerce</span><textarea id="pAng">${esc(p.angle)}</textarea></label>
       <label class="f full">Notes<textarea id="pNotes">${esc(p.notes)}</textarea></label></div>
       <div class="actions" style="margin-top:12px"><button class="btn ${id ? "" : "primary"}" type="button" data-prsave="${id || ""}">Enregistrer</button>${id ? `<button class="btn ghost danger" type="button" data-prdel="${id}">Supprimer</button>` : ""}</div></div>
-    ${id ? prospectHistory(p) : ""}
-    ${m ? `<label class="f">Modèle de mail<select id="pModele">${PMODELES.map(([k, l]) => `<option value="${k}"${(S.pModele || "auto") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>` + mailBlock(m, { kind: "prospect", id: p.id }) : ""}`;
+    ${id ? prospectHistory(p) : ""}`;
   });
 }
 function sheetClient(id, after) {
@@ -1164,23 +1123,48 @@ function pdfFor(p) {
 
 /* ================= messagerie ================= */
 const unread = () => D.messages.filter((m) => m.direction === "in" && !m.lu && !m.archive).length;
-function peerOf(m) { return (m.direction === "in" ? m.from_email : m.to_email || "").toLowerCase(); }
-function nameFor(email, m) {
-  const c = D.clients.find((x) => (x.email || "").toLowerCase() === email);
-  if (c) return c.entreprise || c.nom;
-  const pr = D.prospects.find((x) => (x.email || "").toLowerCase() === email); if (pr) return pr.entreprise;
-  const d = D.demandes.find((x) => (x.email || "").toLowerCase() === email); if (d) return d.nom;
-  return (m && m.from_name && m.direction === "in" && m.from_name) || email;
+function peerOf(m) { return String((m.direction === "in" ? m.from_email : m.to_email) || "").toLowerCase(); }
+const mdate = (m) => String(m.date || m.created_at || "");
+/* index par adresse mail (refait à chaque affichage : 10 000 prospects, on évite de les parcourir à chaque ligne) */
+function idx() {
+  if (S._idx) return S._idx;
+  const I = { proId: new Map(), proMail: new Map(), cliMail: new Map(), demMail: new Map() };
+  D.prospects.forEach((p) => { I.proId.set(p.id, p); const e = (p.email || "").toLowerCase(); if (e && !I.proMail.has(e)) I.proMail.set(e, p); });
+  D.clients.forEach((c) => { const e = (c.email || "").toLowerCase(); if (e && !I.cliMail.has(e)) I.cliMail.set(e, c); });
+  D.demandes.forEach((d) => { const e = (d.email || "").toLowerCase(); if (e && !I.demMail.has(e)) I.demMail.set(e, d); });
+  return (S._idx = I);
 }
-function convs(withArchived) {
-  const map = {};
+function nameFor(email, m) {
+  const I = idx(), c = I.cliMail.get(email); if (c) return c.entreprise || c.nom || email;
+  const pr = I.proMail.get(email); if (pr) return pr.entreprise || email;
+  const d = I.demMail.get(email); if (d) return d.nom || email;
+  return (m && m.direction === "in" && m.from_name) || email;
+}
+/* une conversation = une personne. Un mail rattaché à un prospect rejoint sa conversation, même s'il répond depuis une autre adresse. */
+function convKey(m) {
+  if (m.prospect_id) { const p = idx().proId.get(m.prospect_id); if (p && p.email) return p.email.toLowerCase(); }
+  return peerOf(m);
+}
+function convAll() {
+  if (S._convs) return S._convs;
+  const map = new Map();
   D.messages.forEach((m) => {
-    const e = peerOf(m); if (!e) return;
-    const c = map[e] || (map[e] = { email: e, msgs: [], unread: 0, archived: true, last: null });
+    const e = convKey(m); if (!e) return;
+    let c = map.get(e); if (!c) map.set(e, (c = { email: e, msgs: [], unread: 0, archived: true, last: null }));
     c.msgs.push(m); if (m.direction === "in" && !m.lu && !m.archive) c.unread++; if (!m.archive) c.archived = false;
-    if (!c.last || m.date > c.last.date) c.last = m;
+    if (!c.last || mdate(m) > mdate(c.last)) c.last = m;
   });
-  return Object.values(map).filter((c) => withArchived ? c.archived : !c.archived).map((c) => Object.assign(c, { name: nameFor(c.email, c.last) })).sort((a, b) => (b.last.date || "").localeCompare(a.last.date || ""));
+  map.forEach((c) => { c.msgs.sort((a, b) => mdate(a).localeCompare(mdate(b))); c.name = nameFor(c.email, c.msgs.find((x) => x.direction === "in" && x.from_name)); c.cat = catOf(c); });
+  return (S._convs = map);
+}
+function convs(withArchived) { return Array.from(convAll().values()).filter((c) => (withArchived ? c.archived : !c.archived)).sort((a, b) => mdate(b.last).localeCompare(mdate(a.last))); }
+const convMsgs = (key) => { S._convs = null; return (convAll().get(key) || { msgs: [] }).msgs; };
+function openConv(email) {
+  email = String(email || "").toLowerCase(); if (!email) return;
+  if (!$("sheet").hidden) closeSheet(); closeSearch();
+  const h = "#messages/" + encodeURIComponent(email);
+  S._convShown = null;
+  if (location.hash === h) render(); else location.hash = h;
 }
 async function callFn(action, body) {
   const C = window.TW_CONFIG, { data } = await sb.auth.getSession();
@@ -1205,81 +1189,277 @@ async function syncMail(manual) {
     const r = await callFn("sync");
     const { data } = await sb.from("messages").select("*").order("date", { ascending: false }).limit(5000);
     if (data) D.messages = data;
-    S.mailError = null; rerender();
+    S.mailError = null; bgRender();
     if (manual) toast(r.added ? r.added + " nouveau(x) mail(s)" : "Aucun nouveau mail");
-  } catch (e) { S.mailError = e.message; if (manual) toast("Mails : " + e.message); if (S.view === "messages") render(); }
+  } catch (e) { S.mailError = e.message; if (manual) toast("Mails : " + e.message); if (S.view === "messages") bgRender(); }
 }
-const fmtWhen = (d) => { const t = new Date(d), n = new Date(); return t.toDateString() === n.toDateString() ? t.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : sDate(d); };
+/* ---------- Dates lisibles ---------- */
+function whenShort(d) {
+  const t = new Date(d); if (isNaN(t)) return ""; const k = iso(t), td = today();
+  if (k === td) return t.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  if (k === addDays(td, -1)) return "Hier";
+  return t.getFullYear() === new Date().getFullYear() ? t.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : sDate(k);
+}
+function whenLong(d) {
+  const t = new Date(d); if (isNaN(t)) return ""; const k = iso(t), td = today(), hm = t.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const day = k === td ? "Aujourd'hui" : k === addDays(td, -1) ? "Hier" : t.toLocaleDateString("fr-FR", Object.assign({ weekday: "long", day: "numeric", month: "long" }, t.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }));
+  return day.charAt(0).toUpperCase() + day.slice(1) + " à " + hm;
+}
 
 /* ---------- Tri automatique des réponses (fait par la base à chaque mail reçu) ---------- */
-const CAT = { accepte: ["✅ Partant", "ok"], question: ["💬 À lire", "info"], refus: ["❌ Refus", "bad"], absence: ["🏖️ Absent", "warn"], non_distribue: ["📭 Adresse invalide", "bad"], pub: ["📰 Pubs & notifs", ""], spam: ["🚫 Spam", "bad"] };
-const catOf = (c) => { const m = c.msgs.filter((x) => x.direction === "in" && x.categorie).sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0]; return m ? m.categorie : null; };
+const CAT = { accepte: ["Accepte", "ok"], question: ["Question", "info"], refus: ["Refus", "bad"], absence: ["Absence", "warn"], non_distribue: ["Adresse invalide", "bad"], pub: ["Publicité", ""], spam: ["Spam", "bad"] };
+const catOf = (c) => { const m = c.msgs.filter((x) => x.direction === "in" && x.categorie).sort((a, b) => mdate(b).localeCompare(mdate(a)))[0]; return m ? m.categorie : null; };
 const catChip = (k) => k && CAT[k] ? ` <span class="chip ${CAT[k][1]}">${CAT[k][0]}</span>` : "";
 function triCounts() { const n = {}; D.messages.forEach((m) => { if (m.direction === "in" && m.categorie) n[m.categorie] = (n[m.categorie] || 0) + 1; }); return n; }
 function triBar() {
-  const n = triCounts(), tot = Object.entries(n).filter(([k]) => !["pub", "spam"].includes(k)).reduce((a, [, b]) => a + b, 0), f = S.msgCat || "";
-  return `<div class="tri"><span class="tri-l">Tri auto des réponses</span>${[["", "Toutes"], ["accepte", CAT.accepte[0]], ["question", CAT.question[0]], ["refus", CAT.refus[0]], ["absence", CAT.absence[0]], ["non_distribue", CAT.non_distribue[0]], ["pub", CAT.pub[0]], ["spam", CAT.spam[0]]].filter((x) => !x[0] || n[x[0]]).map((x) => `<button type="button" class="tri-b ${f === x[0] ? "on" : ""}" data-msgcat="${x[0]}">${x[1]}${x[0] ? ` <b>${n[x[0]]}</b>` : tot ? ` <b>${tot}</b>` : ""}</button>`).join("")}</div>`;
+  const n = triCounts(), f = S.msgCat || "";
+  return `<div class="tabs">${Object.keys(CAT).filter((k) => n[k]).map((k) => `<button type="button" class="tab${f === k ? " on" : ""}" data-msgcat="${k}">${CAT[k][0]} <b>${n[k]}</b></button>`).join("")}</div>`;
 }
+
+/* ---------- Lecture d'un mail : on transforme le texte brut en quelque chose de lisible ----------
+   Tout passe par esc() : rien de ce que contient un mail n'est interprété comme du HTML. */
+const IMG_URL = /\.(png|jpe?g|gif|webp|bmp|svg|ico)(\?|#|$)/i, IMG_HOST = /googleusercontent\.com|gstatic\.com|\/signature[s]?\/|emailsignature|mail-signature/i;
+const isImgUrl = (u) => IMG_URL.test(u) || IMG_HOST.test(u);
+function mailClean(t) {
+  t = String(t == null ? "" : t).replace(/\r\n?/g, "\n").replace(/[\u200B-\u200D\uFEFF\u00AD\u2060]/g, "").replace(/[\u00A0\u202F]/g, " ");
+  // images de signature et logos : [cid:…], [image: …], [https://…png], <https://…googleusercontent…>
+  t = t.replace(/\[(?:cid:[^\]\n]*|image\s*:[^\]\n]*|inline image[^\]\n]*|logo[^\]\n]{0,40})\]/gi, "");
+  t = t.replace(/[\[<](https?:\/\/[^\]>\s]+)[\]>]/g, (all, u) => (isImgUrl(u) ? "" : all));
+  t = t.replace(/^[ \t]*(https?:\/\/\S+)[ \t]*$/gm, (all, u) => (isImgUrl(u) ? "" : all));
+  // « adresse<mailto:adresse> » et « site.fr<https://site.fr> » : on ne garde qu'une fois
+  t = t.replace(/([\w.+-]+@[\w.-]+\.\w+)\s*[<\[]mailto:[^>\]\n]+[>\]]/gi, "$1").replace(/[<\[]mailto:([^>\]\s?]+)[^>\]\n]*[>\]]/gi, "$1");
+  t = t.replace(/((?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)+[^\s<\[]*)\s?[<\[](https?:\/\/[^>\]\s]+)[>\]]/gi, (all, w, u) => (u.toLowerCase().includes(w.toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "")) ? "<" + u + ">" : all));
+  return t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+/* coupe le mail en 3 : ce que la personne a écrit, sa signature, et le rappel du message d'avant */
+const Q_INLINE = /\s(Le\s(?:lun|mar|mer|jeu|ven|sam|dim)[^\n]{4,160}?\ba\s+écrit\s*:|Le\s\d{1,2}[\/ ][^\n]{4,160}?\ba\s+écrit\s*:|On\s(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[^\n]{4,160}?\bwrote\s*:|-{2,}\s*(?:Message d['’]origine|Original Message|Message transféré|Forwarded message)\s*-{2,}|De\s*:\s[^\n]{3,140}?\sEnvoy[ée]\s*:|From\s*:\s[^\n]{3,140}?\sSent\s*:)/;
+function mailSplit(text) {
+  const L = text.split("\n"); let cut = -1;
+  for (let i = 0; i < L.length && cut < 0; i++) {
+    const l = L[i], nx = L[i + 1] || "", two = l + " " + nx;
+    if (/^\s*(le|on)\s.{4,220}\b(a\s+écrit|wrote)\s*:?\s*$/i.test(l) && /\d/.test(l)) cut = i;
+    else if (/^\s*(le|on)\s/i.test(l) && /\d/.test(l) && l.length < 200 && nx.trim().length < 90 && /\b(a\s+écrit|wrote)\s*:?\s*$/i.test(two)) cut = i;
+    else if (/^\s*-{2,}\s*(message d['’]origine|original message|message transféré|forwarded message|mail d['’]origine)\s*-{2,}\s*$/i.test(l)) cut = i;
+    else if (/^\s*\**(de|from)\s*:\**\s*\S/i.test(l) && L.slice(i + 1, i + 6).some((x) => /^\s*\**(envoy[ée]|sent|date)\s*:/i.test(x))) cut = i;
+    else if (/^\s*>/.test(l)) { const rest = L.slice(i).filter((x) => x.trim()); if (rest.filter((x) => /^\s*>/.test(x)).length >= rest.length * 0.6) cut = i; }
+  }
+  if (cut > 0 && /^\s*[_\-=]{5,}\s*$/.test(L[cut - 1])) cut--;
+  let main = text, quoted = "";
+  if (cut >= 0) { main = L.slice(0, cut).join("\n"); quoted = L.slice(cut).join("\n"); }
+  else { const m = Q_INLINE.exec(text); if (m) { main = text.slice(0, m.index); quoted = text.slice(m.index + 1); } }
+  quoted = quoted.replace(/^[ \t]*(?:>[ \t]?)+/gm, "").replace(/\n{3,}/g, "\n\n").trim(); main = main.trim();
+  if (!main && quoted) { main = quoted; quoted = ""; }
+  return { main, quoted };
+}
+const SIG_CUT = /^(envoy[ée] (de|depuis|à partir de) (mon|ma|l['’ ])|sent from my|(obtenir|télécharge[rz]) outlook|provenance : courrier|get outlook for)/i;
+const BYE = /^(bien )?(cordialement|sincèrement|amicalement|respectueusement)\b|^bien à vous\b|^(sincères |meilleures |cordiales )?salutations\b|^bonne (journée|soirée|réception|fin de journée|continuation|semaine)\b|^à (bientôt|très vite)\b|^(best|kind) regards\b|^cdlt\b|^cdt\b/i;
+function mailSig(main) {
+  const L = main.split("\n"); let cut = L.findIndex((l) => /^--\s?$/.test(l) || SIG_CUT.test(l.trim()));
+  if (cut >= 0) return { main: L.slice(0, cut).join("\n").trim(), sig: L.slice(/^--\s?$/.test(L[cut]) ? cut + 1 : cut).join("\n").trim() };
+  let bye = -1; for (let i = L.length - 1; i >= 1; i--) { const l = L[i].trim(); if (l.length < 60 && BYE.test(l)) { bye = i; break; } }
+  if (bye < 0) return { main, sig: "" };
+  const after = []; for (let i = bye + 1; i < L.length; i++) if (L[i].trim()) after.push(i);
+  if (after.length <= 2 || after.length > 14) return { main, sig: "" };
+  const keep = L[after[0]].trim().length <= 40 ? after[0] : bye; // on garde le nom juste après la formule de politesse
+  return { main: L.slice(0, keep + 1).join("\n").trim(), sig: L.slice(keep + 1).join("\n").trim() };
+}
+const M_PARTS = new Map();
+function mailParts(m) {
+  const k = m.id || m.message_id, body = m.body || "", hit = k && M_PARTS.get(k);
+  if (hit && hit.len === body.length) return hit;
+  const a = mailSplit(mailClean(body)), b = mailSig(mailUnflat(a.main)), r = { len: body.length, main: b.main, sig: b.sig, quoted: a.quoted };
+  if (!r.main && r.sig) { r.main = r.sig; r.sig = ""; }
+  if (k) { if (M_PARTS.size > 4000) M_PARTS.clear(); M_PARTS.set(k, r); }
+  return r;
+}
+/* recolle les lignes coupées à 70-80 caractères, et redonne des paragraphes à un mail arrivé sur une seule ligne */
+function mailUnflat(t) {
+  if (/\n/.test(t) || t.length <= 300) return t;
+  t = t.replace(/^((?:bonjour|bonsoir|madame|monsieur|hello|salut|cher|chère)[^,.!?]{0,40}[,!])\s+/i, "$1\n\n").replace(/\s+((?:bien )?cordialement|bien à vous|bonne (?:journée|soirée|réception|fin de journée)|(?:sincères |meilleures )?salutations)\b/gi, "\n\n$1").replace(/\s+(envoy[ée] (?:de|depuis|à partir de) (?:mon|ma)\b|sent from my\b)/i, "\n$1");
+  return t.split("\n\n").map((p) => {
+    if (p.length < 420) return p; let out = "", n = 0;
+    p.replace(/([.!?…])\s+(?=[A-ZÀ-Ý«"])/g, "$1\u0001").split("\u0001").forEach((s) => { if (n > 260) { out += "\n\n"; n = 0; } else if (out) out += " "; out += s; n += s.length; });
+    return out;
+  }).join("\n\n");
+}
+function mailFlow(t) {
+  const L = t.split("\n"), out = [];
+  for (let i = 0; i < L.length; i++) {
+    let l = L[i], seg = l.length;
+    while (i + 1 < L.length && seg >= 58 && seg <= 100 && !/[.!?:;…»)]\s*$/.test(l) && /^[a-zà-ÿ0-9(«"'’]/.test(L[i + 1]) && !/^\s*([-*•]|\d+[.)])\s/.test(L[i + 1])) { seg = L[i + 1].length; l = l.replace(/\s+$/, "") + " " + L[++i].trim(); }
+    out.push(l);
+  }
+  return out.join("\n");
+}
+function shortUrl(u) {
+  try { const x = new URL(u), h = x.hostname.replace(/^www\./, ""), p = x.pathname.replace(/\/+$/, ""); if (!p && !x.search) return h; return h + (p.length <= 20 && !x.search ? p : "/…"); }
+  catch (e) { return u.length > 40 ? u.slice(0, 38) + "…" : u; }
+}
+function mailInline(s) {
+  const re = /([\[<])?(https?:\/\/[^\s<>\[\]"]+)([\]>])?|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g; let out = "", last = 0, m;
+  while ((m = re.exec(s))) {
+    out += esc(s.slice(last, m.index)); last = re.lastIndex;
+    if (m[2]) {
+      let u = m[2], tail = ""; const tm = !m[3] && /[.,;:!?)»'’]+$/.exec(u); if (tm) { tail = tm[0]; u = u.slice(0, -tail.length); }
+      if (m[1] && out && !/[\s(«]$/.test(out)) out += " ";
+      out += `<a class="mlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">${esc(shortUrl(u))}</a>${esc(tail)}`;
+    } else out += `<a class="mlink" href="mailto:${esc(m[4])}">${esc(m[4])}</a>`;
+  }
+  return out + esc(s.slice(last));
+}
+function mailTextHTML(t) { return mailFlow(t).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${p.split("\n").map(mailInline).join("<br>")}</p>`).join(""); }
+function mailBodyHTML(m) {
+  const P = mailParts(m);
+  return `<div class="mbody">${mailTextHTML(P.main) || `<p class="note">(message sans texte)</p>`}</div>`
+    + (P.sig ? `<div class="msig" aria-label="Signature">${mailTextHTML(P.sig)}</div>` : "")
+    + (P.quoted ? `<details class="mquote" data-fold="q:${esc(m.id)}"${foldOpen("q:" + m.id, false)}><summary>Voir le message d'origine</summary><div class="mbody">${mailTextHTML(P.quoted)}</div></details>` : "");
+}
+function mailSnippet(m, n) { const s = mailParts(m).main.replace(/[\[<]?https?:\/\/\S+[\]>]?/g, " ").replace(/\s+/g, " ").trim(); return s.length > (n || 120) ? s.slice(0, n || 120) + "…" : s; }
+function attHTML(m) {
+  const names = (Array.isArray(m.pieces_jointes) ? m.pieces_jointes : []).map((x) => (typeof x === "string" ? x : (x && (x.name || x.filename || x.nom)) || "")).filter(Boolean);
+  if (!names.length && !m.has_attachments) return "";
+  return `<div class="atts">${(names.length ? names : ["Pièce jointe"]).map((n) => `<span class="att">${ic("clip")}${esc(n)}</span>`).join("")}${m.direction === "in" ? `<small class="note">Pour ouvrir une pièce jointe reçue, passe par ta boîte mail.</small>` : ""}</div>`;
+}
+const subjNorm = (s) => String(s || "").replace(/^\s*((re|tr|fw|fwd|rép|réf)\s*:\s*)+/i, "").trim().toLowerCase();
+function avatar(name, key, cls) {
+  const w = String(name || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/), ini = ((w[0] || "?").charAt(0) + (w[1] ? w[1].charAt(0) : "")).toUpperCase();
+  let h = 0; for (const ch of String(key || name || "")) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `<span class="av${cls ? " " + cls : ""}" style="--h:${h}" aria-hidden="true">${esc(ini)}</span>`;
+}
+
 /* conversation avec une école (prospection TissAlternance) ou avec un commerçant / client TissaWeb */
-function convEcole(c) { const p = D.prospects.find((x) => (x.email || "").toLowerCase() === c.email); return !!(p && isEcole(p)) || /^(re:\s*)?un outil gratuit pour aider vos élèves/i.test((c.last && c.last.subject) || ""); }
-document.addEventListener("click", (e) => { const b = e.target.closest("[data-msgscope]"); if (!b) return; S.msgScope = b.dataset.msgscope; S.msgMax = 80; render(); });
+function convEcole(c) { const p = idx().proMail.get(c.email); return !!(p && isEcole(p)) || /^(re:\s*)?un outil gratuit pour aider vos élèves/i.test((c.last && c.last.subject) || ""); }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-msgplus]")) { S.msgMax = (S.msgMax || 80) + 80; render(); } });
-document.addEventListener("click", (e) => { const b = e.target.closest("[data-msgcat]"); if (!b) return; S.msgCat = b.dataset.msgcat; if (S.view !== "messages") { location.hash = "#messages"; } else render(); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-msgcat]"); if (!b) return; S.msgCat = b.dataset.msgcat; S.msgMax = 80; if (S.view !== "messages") { location.hash = "#messages"; } else render(); });
+document.addEventListener("change", (e) => { if (e.target.id === "fMsgScope") { S.msgScope = e.target.value; S.msgMax = 80; render(); } });
+
 VIEWS.messages = function () {
-  const arch = !!S.msgArch, tous = convs(arch || ["pub", "spam"].includes(S.msgCat)).filter((c) => !S.msgCat || catOf(c) === S.msgCat);
-  const nEco = tous.filter(convEcole).length, sc = S.msgScope || "";
-  const list = tous.filter((c) => !sc || (sc === "ecoles" ? convEcole(c) : !convEcole(c)));
-  const scope = `<div class="tri"><span class="tri-l">Afficher</span>${[["", "Tout", tous.length], ["sites", "🏪 Commerçants et clients", tous.length - nEco], ["ecoles", "🎓 Écoles (TissAlternance)", nEco]].map((x) => `<button type="button" class="tri-b ${sc === x[0] ? "on" : ""}" data-msgscope="${x[0]}" aria-pressed="${sc === x[0]}">${x[1]} <b>${x[2]}</b></button>`).join("")}</div>`;
-  return `<div class="head"><div><h1>Messages</h1><p>Les mails reçus, rangés par personne. Les pubs, notifications et spams sont triés et archivés tout seuls.</p></div>
-  <div class="actions"><button class="btn primary" type="button" data-compose-new>+ Nouveau mail</button><button class="btn" type="button" data-syncmail>Actualiser</button><button class="btn ghost" type="button" data-msgarch>${arch ? "Voir la boîte de réception" : "Voir les archives"}</button></div></div>
-  ${S.mailError ? `<p class="alert warn" style="margin-bottom:12px">Lecture des mails impossible : ${esc(S.mailError)}. Vérifie les secrets dans Supabase (étape 5 du guide).</p>` : ""}
-  ${scope}${triBar()}
-  <ul class="list">${list.length ? list.slice(0, S.msgMax || 80).map((c) => `<li class="item click ${c.unread ? "info" : ""}" data-conv="${esc(c.email)}"><div><b>${esc(c.name)}</b>${catChip(catOf(c))}${c.last.boite === "equipe" ? ' <span class="chip">equipe@</span>' : ""}${c.unread ? ` <span class="chip info">${c.unread} non lu${c.unread > 1 ? "s" : ""}</span>` : ""}<small>${esc(c.last.subject || "")} · ${esc((c.last.body || "").replace(/\s+/g, " ").slice(0, 90))}</small></div><small class="num">${fmtWhen(c.last.date)}</small></li>`).join("") : `<li class="item"><div class="empty"><h3>${arch ? "Aucune archive" : "Aucun message"}</h3>${arch ? "" : "Les mails reçus sur contact@ apparaissent ici toutes les 2 minutes."}</div></li>`}</ul>
-  ${list.length > (S.msgMax || 80) ? `<div class="actions" style="justify-content:center;margin-top:12px"><button class="btn" type="button" data-msgplus>Voir plus (${list.length - (S.msgMax || 80)} autres conversations)</button></div>` : ""}`;
+  const key = S.param ? S.param.toLowerCase() : null, arch = !!S.msgArch, f = S.msgCat || "", q = norm(S.qMsg || "").trim();
+  const base = convs(arch || ["pub", "spam"].includes(f)), sc = S.msgScope || "";
+  const nEco = base.filter(convEcole).length;
+  const scoped = base.filter((c) => !sc || (sc === "ecoles" ? convEcole(c) : !convEcole(c)));
+  const all = Array.from(convAll().values()), cnt = {}; all.forEach((c) => { if (c.cat) cnt[c.cat] = (cnt[c.cat] || 0) + 1; });
+  const nUn = scoped.filter((c) => c.unread).length;
+  const list = scoped.filter((c) => (f === "nonlus" ? c.unread : !f || c.cat === f) && (!q || norm(c.name + " " + c.email + " " + c.msgs.map((m) => (m.subject || "") + " " + (m.from_name || "") + " " + (m.from_email || "")).join(" ")).includes(q)));
+  const max = S.msgMax || 80;
+  const tab = (k, l, n, tone) => `<button type="button" class="tab${f === k ? " on" : ""}${tone && n ? " " + tone : ""}" data-msgcat="${k}" aria-pressed="${f === k}">${l}${n ? ` <b>${n}</b>` : ""}</button>`;
+  const item = (c) => {
+    const m = c.last, att = c.msgs.some((x) => x.has_attachments || (x.pieces_jointes || []).length);
+    return `<li><a class="ml-it${c.unread ? " un" : ""}${c.email === key ? " sel" : ""}" href="#messages/${encodeURIComponent(c.email)}"${c.email === key ? ' aria-current="true"' : ""}>
+      ${avatar(c.name, c.email)}
+      <span class="ml-main"><span class="ml-top"><b>${esc(c.name)}</b><time>${whenShort(m.date)}</time></span>
+        <span class="ml-subj">${m.direction === "out" ? `<i>Vous : </i>` : ""}${esc(m.subject || "(sans objet)")}</span>
+        <span class="ml-snip">${esc(mailSnippet(m, 110))}</span>
+        <span class="ml-tags">${c.unread ? `<span class="chip info">${c.unread} non lu${c.unread > 1 ? "s" : ""}</span>` : ""}${catChip(c.cat)}${m.boite === "equipe" ? ` <span class="chip">equipe@</span>` : ""}${c.msgs.length > 1 ? ` <span class="ml-n">${c.msgs.length} messages</span>` : ""}${att ? ` <span class="ml-n">${ic("clip")}</span>` : ""}</span></span></a></li>`;
+  };
+  const empty = q ? ["Aucun mail ne correspond", "Essaie un autre mot."] : f === "nonlus" ? ["Tout est lu", "Aucun mail en attente de lecture."] : f ? ["Aucun mail dans cette catégorie", "Choisis « Tous » pour revoir toute la boîte."] : arch ? ["Aucune archive", "Les conversations archivées se rangent ici."] : ["Aucun mail pour l'instant", "Les mails reçus sur contact@ et equipe@ arrivent ici toutes les 2 minutes."];
+  return `<div class="mail${key ? " reading" : ""}">
+  <section class="mail-list" aria-label="Conversations">
+    <div class="ml-head">
+      <div class="ml-title"><h1>${arch ? "Archives" : "Mails"}</h1><div class="actions"><button class="iconbtn" type="button" data-syncmail title="Relever les mails maintenant" aria-label="Relever les mails maintenant">${ic("refresh")}</button><button class="btn primary sm" type="button" data-compose-new>${ic("pen")}Écrire</button></div></div>
+      <input id="qMsg" type="search" placeholder="Chercher un nom, une adresse, un objet" value="${esc(S.qMsg || "")}" aria-label="Chercher dans les mails">
+      <div class="tabs scroll" role="group" aria-label="Filtrer les mails">${tab("", "Tous")}${tab("nonlus", "Non lus", nUn, "info")}${["accepte", "question", "refus", "absence", "non_distribue", "pub", "spam"].filter((k) => cnt[k]).map((k) => tab(k, CAT[k][0], cnt[k])).join("")}</div>
+      <div class="ml-sub"><select id="fMsgScope" aria-label="Afficher les mails de"><option value=""${!sc ? " selected" : ""}>Tout le monde (${base.length})</option><option value="sites"${sc === "sites" ? " selected" : ""}>Commerçants et clients (${base.length - nEco})</option><option value="ecoles"${sc === "ecoles" ? " selected" : ""}>Écoles TissAlternance (${nEco})</option></select><button class="linkbtn" type="button" data-msgarch>${arch ? "Retour à la boîte de réception" : "Voir les archives"}</button></div>
+      ${S.mailError ? `<p class="alert warn">Impossible de relever les mails : ${esc(S.mailError)}. Vérifie les secrets dans Supabase.</p>` : ""}
+    </div>
+    ${list.length ? `<ul class="ml-items" data-sc="ml">${list.slice(0, max).map(item).join("")}${list.length > max ? `<li class="ml-more"><button class="btn" type="button" data-msgplus>Voir plus (${list.length - max} autres)</button></li>` : ""}</ul>` : `<div class="empty"><h3>${empty[0]}</h3>${empty[1]}</div>`}
+  </section>
+  <section class="mail-read" data-sc="mr" aria-label="Lecture">${key ? convReader(key) : `<div class="mr-empty">${ic("mail")}<h2>Choisis une conversation</h2><p>Clique sur une personne à gauche pour lire ses mails et lui répondre.${nUn ? ` Il y a ${nUn} conversation${nUn > 1 ? "s" : ""} non lue${nUn > 1 ? "s" : ""}.` : ""}</p></div>`}</section>
+  </div>`;
 };
-function sheetConversation(email) {
-  S.convEmail = email;
-  openSheet(() => nameFor(email, null), () => {
-    const msgs = D.messages.filter((m) => peerOf(m) === email).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-    const last = msgs[msgs.length - 1] || {}, lastIn = msgs.filter((m) => m.direction === "in").pop();
-    const c = D.clients.find((x) => (x.email || "").toLowerCase() === email);
-    return `<div class="row"><span class="note">${esc(email)}</span>${c ? `<a class="btn sm" href="#client/${c.id}">Fiche client</a>` : `<button class="btn sm" type="button" data-conv2client="${esc(email)}">Créer le client</button>`}</div>
-    <div class="thread">${msgs.map((m) => `<div class="bubble ${m.direction}"><div class="bh"><b>${esc(m.direction === "in" ? (m.from_name || m.from_email) : "TissaWeb" + (m.auteur ? " · " + m.auteur : ""))}</b>${m.direction === "in" ? catChip(m.categorie) : ""}<small>${new Date(m.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</small></div><div class="bs">${esc(m.subject || "")}</div><div class="bb">${esc(m.body || "")}</div>${(m.pieces_jointes || []).length ? `<small class="note">📎 ${esc(m.pieces_jointes.join(", "))}</small>` : m.has_attachments ? `<small class="note">📎 Pièce jointe : à voir dans ta boîte mail</small>` : ""}<div class="bact"><button class="linkbtn danger" type="button" data-danger data-delmsg="${m.id}">Supprimer</button></div></div>`).join("")}</div>
-    <div class="card"><h2>Répondre</h2>${composerHTML({ to: email, from: (lastIn || last).boite || "contact", subject: /^re\s*:/i.test(last.subject || "") ? last.subject : "Re: " + (last.subject || ""), body: "", client_id: c ? c.id : null, prospect_id: (D.prospects.find((x) => (x.email || "").toLowerCase() === email) || {}).id || null, in_reply_to: lastIn ? lastIn.message_id : null })}</div>
-    <div class="actions"><button class="btn ghost" type="button" data-convarch="${esc(email)}">${msgs.every((m) => m.archive) ? "Désarchiver" : "Archiver la conversation"}</button><button class="btn ghost danger" type="button" data-danger data-convdel="${esc(email)}">Supprimer la conversation</button></div>`;
-  });
-  const ids = D.messages.filter((m) => peerOf(m) === email && m.direction === "in" && !m.lu).map((m) => m.id);
-  if (ids.length) sb.from("messages").update({ lu: true }).in("id", ids).then(() => { D.messages.forEach((m) => { if (ids.includes(m.id)) m.lu = true; }); setBadges(); if (S.view === "messages" || S.view === "accueil") render(); });
-  setTimeout(() => { const th = document.querySelector(".thread"); if (th) th.scrollTop = th.scrollHeight; }, 30);
+function convReader(key) {
+  const c = convAll().get(key);
+  if (!c) return `<div class="mr-empty"><h2>Conversation introuvable</h2><p>Elle a peut-être été supprimée.</p><a class="btn" href="#messages">Retour aux mails</a></div>`;
+  const msgs = c.msgs, last = msgs[msgs.length - 1], lastIn = msgs.filter((m) => m.direction === "in").pop();
+  const I = idx(), cli = I.cliMail.get(key) || (msgs.find((m) => m.client_id) ? client(msgs.find((m) => m.client_id).client_id) : null), pro = I.proMail.get(key);
+  const firstNew = msgs.find((m) => m.direction === "in" && !m.lu);
+  if (S._convShown !== key) {
+    S._convShown = key;
+    S.after = () => showMsg(document.getElementById("msg-" + (firstNew || last).id));
+  }
+  if (!document.hidden) setTimeout(() => markRead(key), 0);
+  let prevSubj = null;
+  const one = (m, i) => {
+    const isIn = m.direction === "in", sn = subjNorm(m.subject), newSubj = sn !== prevSubj; prevSubj = sn;
+    const who = isIn ? (m.from_name || c.name || m.from_email) : m.auteur === "Auto" ? "Envoi automatique" : (m.auteur || "TissaWeb");
+    const def = i === msgs.length - 1 || (isIn && !m.lu) || msgs.length <= 2;
+    if (def && S.fold["m:" + m.id] == null) S.fold["m:" + m.id] = true;
+    const to = isIn ? `${esc(m.from_email || "")}${m.boite ? ` · reçu sur ${esc(m.boite)}@tissaweb.fr` : ""}` : `TissaWeb · envoyé à ${esc(m.to_email || "")}${m.boite ? ` depuis ${esc(m.boite)}@` : ""}`;
+    return `${newSubj ? `<h3 class="msubj">${esc(String(m.subject || "(sans objet)").replace(/^\s*((re|tr|fw|fwd)\s*:\s*)+/i, ""))}</h3>` : ""}
+    <details class="msg ${isIn ? "in" : "out"}" id="msg-${esc(m.id)}" data-fold="m:${esc(m.id)}"${foldOpen("m:" + m.id, def)}>
+      <summary>${isIn ? avatar(who, key) : `<span class="av tw" aria-hidden="true">TW</span>`}
+        <span class="msg-who"><b>${esc(who)}</b>${isIn ? catChip(m.categorie) : ""}<small>${to}</small></span>
+        <time datetime="${esc(m.date || "")}">${whenLong(m.date)}</time>
+        <span class="msg-snip">${esc(mailSnippet(m, 140))}</span></summary>
+      <div class="msg-in">${mailBodyHTML(m)}${attHTML(m)}
+        <div class="msg-act"><button class="linkbtn danger" type="button" data-danger data-delmsg="${esc(m.id)}">Supprimer ce message</button></div></div>
+    </details>`;
+  };
+  const reSubj = /^re\s*:/i.test(last.subject || "") ? last.subject : "Re: " + (last.subject || "");
+  return `<header class="mr-head">
+      <a class="iconbtn mr-back" href="#messages" aria-label="Retour à la liste des mails">${ic("back")}</a>
+      ${avatar(c.name, key, "lg")}
+      <div class="mr-id"><h2>${esc(c.name)}</h2><p>${esc(key)}${pro ? ` · <span class="chip ${prState(pro)[1]}">Prospect : ${prState(pro)[0].toLowerCase()}</span>` : ""}${cli ? ` · <span class="chip ok">Client</span>` : ""}</p></div>
+      <div class="actions"><button class="btn sm primary" type="button" data-goreply>${ic("reply")}Répondre</button>${pro ? `<button class="btn sm" type="button" data-prospect="${pro.id}">Fiche prospect</button>` : ""}${cli ? `<a class="btn sm" href="#client/${cli.id}">Fiche client</a>` : `<button class="btn sm" type="button" data-conv2client="${esc(key)}">Créer le client</button>`}<button class="btn sm ghost" type="button" data-convarch="${esc(key)}">${ic("archive")}${c.archived ? "Désarchiver" : "Archiver"}</button><button class="btn sm ghost danger" type="button" data-danger data-convdel="${esc(key)}">Supprimer</button></div>
+    </header>
+    <div class="mr-thread">${msgs.map(one).join("")}</div>
+    <section class="reply" id="reply"><h3>${ic("reply")}Répondre à ${esc(c.name)}</h3>
+      ${composerHTML({ key: "conv:" + key, to: (lastIn && lastIn.from_email) || (last.direction === "out" ? last.to_email : "") || key, from: (lastIn || last).boite || "contact", subject: reSubj, body: "", client_id: cli ? cli.id : null, prospect_id: pro ? pro.id : null, in_reply_to: lastIn ? lastIn.message_id : null }, true)}
+    </section>`;
 }
-function composerHTML(o) {
-  S.compose = o;
-  const ps = o.client_id ? D.pieces.filter((p) => p.client_id === o.client_id) : [];
-  const from = o.from || (o.ctx && o.ctx.kind === "prospect" ? "equipe" : "contact");
-  return `<div class="fgrid"><label class="f full">De<select id="mFrom"><option value="contact"${from === "contact" ? " selected" : ""}>TissaWeb &lt;contact@tissaweb.fr&gt;</option><option value="equipe"${from === "equipe" ? " selected" : ""}>TissaWeb – Hugo &amp; Lucas &lt;equipe@tissaweb.fr&gt;</option></select></label><label class="f full">À<input id="mTo" type="email" value="${esc(o.to || "")}" placeholder="adresse@client.fr"></label><label class="f full">Objet<input id="mSub" value="${esc(o.subject || "")}"></label><label class="f full">Message<textarea id="mBody" style="min-height:${o.body ? 260 : 140}px">${esc(o.body || "")}</textarea></label>
-  ${ps.length ? `<label class="f full">Joindre un document<select id="mAtt"><option value="">Aucun</option>${ps.map((p) => `<option value="${p.id}"${p.id === o.pieceId ? " selected" : ""}>${kindLabel(p)} ${esc(p.numero)} · ${eur(total(p))}</option>`).join("")}</select></label>` : ""}</div>
-  <p class="muted" style="font-size:12px;margin:8px 0 0">✍️ Ta signature pro (logo, nom complet, coordonnées) est ajoutée automatiquement à l'envoi.</p>
-  <div class="actions" style="margin-top:12px"><button class="btn primary" type="button" data-sendmail>Envoyer</button></div>`;
+/* amène un message en haut de la zone de lecture (sous l'en-tête), sans faire bouger le reste de l'appli */
+function showMsg(t) {
+  const r = t && t.closest(".mail-read"); if (!r) return;
+  const head = r.querySelector(".mr-head"), hh = head ? head.offsetHeight : 0, firstOne = t === r.querySelector(".msg");
+  const inner = getComputedStyle(r).overflowY !== "visible", dy = t.getBoundingClientRect().top - (inner ? r.getBoundingClientRect().top : 0) - hh - 12;
+  if (inner) r.scrollTop = firstOne ? 0 : r.scrollTop + dy; else window.scrollTo(0, firstOne ? 0 : window.scrollY + dy);
 }
-function sheetCompose(o) { openSheet("Nouveau mail", () => composerHTML(o)); }
+function markRead(key) {
+  const ids = convMsgs(key).filter((m) => m.direction === "in" && !m.lu).map((m) => m.id); if (!ids.length || S._marking) return;
+  S._marking = true;
+  sb.from("messages").update({ lu: true }).in("id", ids).then(() => { S._marking = false; D.messages.forEach((m) => { if (ids.includes(m.id)) m.lu = true; }); bgRender(); }, () => { S._marking = false; });
+}
+/* ---------- Écrire / répondre ---------- */
+function composerHTML(o, compact) {
+  const key = o.key || "new"; S.composers[key] = o;
+  const d = Object.assign({ from: o.from || (o.ctx && o.ctx.kind === "prospect" ? "equipe" : "contact"), to: o.to || "", subject: o.subject || "", body: o.body || "", att: o.pieceId || "" }, S.drafts[key] || {});
+  const ps = o.client_id ? D.pieces.filter((p) => p.client_id === o.client_id) : [], me = S.me ? S.me.nom.split(" ")[0] : "";
+  const fFrom = `<label class="f full">Envoyer depuis<select data-m="from"><option value="contact"${d.from === "contact" ? " selected" : ""}>TissaWeb &lt;contact@tissaweb.fr&gt;</option><option value="equipe"${d.from === "equipe" ? " selected" : ""}>TissaWeb – Hugo &amp; Lucas &lt;equipe@tissaweb.fr&gt;</option></select></label>`;
+  const fTo = `<label class="f full">À<input data-m="to" type="email" value="${esc(d.to)}" placeholder="adresse@client.fr" autocomplete="off"></label>`;
+  const fSub = `<label class="f full">Objet<input data-m="subject" value="${esc(d.subject)}"></label>`;
+  const fAtt = ps.length ? `<label class="f full">Joindre un document<select data-m="att"><option value="">Aucun</option>${ps.map((p) => `<option value="${p.id}"${p.id === d.att ? " selected" : ""}>${kindLabel(p)} ${esc(p.numero)} · ${eur(total(p))}</option>`).join("")}</select></label>` : "";
+  const fBody = `<label class="f full">${compact ? `<span class="sr">Ta réponse</span>` : "Message"}<textarea data-m="body" data-fk="body:${esc(key)}" placeholder="${compact ? "Écris ta réponse ici…" : ""}" style="min-height:${compact ? 130 : d.body ? 260 : 160}px">${esc(d.body)}</textarea></label>`;
+  return `<div class="composer" data-composer="${esc(key)}">${compact
+    ? `<div class="fgrid">${fBody}</div><details class="more" data-fold="cmp:${esc(key)}"${foldOpen("cmp:" + key, false)}><summary>Changer l'objet, le destinataire${ps.length ? ", joindre un devis ou une facture" : ""}</summary><div class="fgrid">${fTo}${fSub}${fFrom}${fAtt}</div></details>`
+    : `<div class="fgrid">${fFrom}${fTo}${fSub}${fBody}${fAtt}</div>`}
+  <div class="composer-foot"><button class="btn primary" type="button" data-sendmail>${ic("send")}${compact ? "Envoyer la réponse" : "Envoyer"}</button><p class="note">Signé ${esc(me || "TissaWeb")} : ta signature (logo, nom, coordonnées) est ajoutée toute seule à l'envoi.</p></div></div>`;
+}
+document.addEventListener("click", (e) => { if (!e.target.closest("[data-goreply]")) return; const t = document.querySelector("#reply textarea"), r = t && t.closest(".mail-read"); if (!t) return; if (getComputedStyle(r).overflowY !== "visible") r.scrollTop = r.scrollHeight; else window.scrollTo(0, document.documentElement.scrollHeight); t.focus({ preventScroll: true }); });
+const draftKeep = (e) => { const r = e.target.closest && e.target.closest("[data-composer]"); if (!r || !e.target.dataset.m) return; const k = r.dataset.composer; (S.drafts[k] = S.drafts[k] || {})[e.target.dataset.m] = e.target.value; };
+document.addEventListener("input", draftKeep); document.addEventListener("change", draftKeep);
+function sheetCompose(o, fresh) { o = Object.assign({ key: "new" }, o); if (fresh) delete S.drafts[o.key]; openSheet("Nouveau mail", () => composerHTML(o)); }
 function pdfBase64(p) { const d = pdfFor(p); if (!d) return null; return { name: `${p.numero}_${cname(p.client_id).replace(/[^\w\-]+/g, "-").slice(0, 40)}.pdf`, content: d.output("datauristring").split(",")[1] }; }
 async function sendFromComposer(btn) {
-  const o = S.compose || {}, to = $("mTo").value.trim(), subject = $("mSub").value.trim(), text = $("mBody").value.trim();
-  if (!to || !subject || !text) return toast("Remplis l'adresse, l'objet et le message");
-  const pid = $("mAtt") ? $("mAtt").value : o.pieceId || "", piece = pid ? byId("pieces", pid) : null;
+  const root = btn.closest("[data-composer]"); if (!root) return;
+  const key = root.dataset.composer, o = S.composers[key] || {}, g = (k) => { const n = root.querySelector(`[data-m="${k}"]`); return n ? n.value : null; };
+  const to = (g("to") || "").trim(), subject = (g("subject") || "").trim(), text = (g("body") || "").trim();
+  if (!text) return toast("Écris ton message avant d'envoyer");
+  if (!to || !subject) { const d = root.querySelector("details.more"); if (d) d.open = true; return toast("Indique l'adresse et l'objet"); }
+  const pid = g("att") != null ? g("att") : o.pieceId || "", piece = pid ? byId("pieces", pid) : null;
   const attachments = []; if (piece) { const a = pdfBase64(piece); if (a) attachments.push(a); }
-  btn.disabled = true; btn.textContent = "Envoi…";
+  const label = btn.innerHTML; btn.disabled = true; btn.textContent = "Envoi…";
   try {
-    const r = await callFn("send", { to, subject, text, attachments, from: $("mFrom") ? $("mFrom").value : "contact", client_id: o.client_id || (piece && piece.client_id) || null, in_reply_to: o.in_reply_to || null, prospect_id: o.prospect_id || null });
+    const r = await callFn("send", { to, subject, text, attachments, from: g("from") || "contact", client_id: o.client_id || (piece && piece.client_id) || null, in_reply_to: o.in_reply_to || null, prospect_id: o.prospect_id || null });
     if (r.message && !D.messages.some((m) => m.id === r.message.id)) D.messages.unshift(r.message);
+    delete S.drafts[key];
     // suites automatiques selon ce qu'on vient d'envoyer
     const ctx = o.ctx || {};
     if (piece && piece.statut === "brouillon") { await upd("pieces", piece.id, { statut: "envoye", envoye_le: today() }); await log(piece.type, `${kindLabel(piece)} ${piece.numero} envoyé${piece.type === "facture" ? "e" : ""} par mail`, { client_id: piece.client_id }); }
     if (ctx.kind === "prospect") { const pr = byId("prospects", ctx.id); if (pr) { await upd("prospects", pr.id, { statut: pr.statut === "a_contacter" || pr.statut === "contacte" ? "contacte" : pr.statut, dernier_contact: today(), prochaine_action: (pr.nb_contacts || 0) >= 2 ? null : addDays(today(), cfg().relance_prospect), nb_contacts: (pr.nb_contacts || 0) + 1 }); await log("prospect", `Mail envoyé à ${pr.entreprise}`, { prospect_id: pr.id }); } }
     if (ctx.kind === "demande") { const d = byId("demandes", ctx.id); if (d && d.statut === "nouvelle") await upd("demandes", d.id, { statut: "repondu", traite_par: S.me ? S.me.nom : "" }); }
     if (!piece && !ctx.kind) await log("mail", `Mail envoyé à ${to} : ${subject}`, { client_id: o.client_id || null });
-    toast("Mail envoyé ✅"); closeSheet(); render();
-  } catch (e) { toast("Envoi impossible : " + e.message); btn.disabled = false; btn.textContent = "Envoyer"; }
+    toast("Mail envoyé"); if (key.indexOf("conv:") === 0) S._convShown = null; else closeSheet(); render();
+  } catch (e) { toast("Envoi impossible : " + e.message, 5000); btn.disabled = false; btn.innerHTML = label; }
 }
 
 /* ================= envoi groupé ================= */
@@ -1364,16 +1544,16 @@ document.addEventListener("click", async (ev) => {
   try {
     if (t.hasAttribute("data-bulk")) return sheetBulk();
     if (t.hasAttribute("data-bulkgo")) return bulkSend(t);
-    if (ds.conv) return sheetConversation(ds.conv);
-    if (t.hasAttribute("data-compose-new")) return sheetCompose({ to: "", subject: "", body: "" });
-    if (t.hasAttribute("data-compose")) { const c = S.mailCtx || {}, m = c.m || {}; const piece = c.kind === "piece" ? byId("pieces", c.id) : null; const pr = c.kind === "prospect" ? byId("prospects", c.id) : null; return sheetCompose({ to: m.to, subject: m.sub, body: m.body, pieceId: piece ? piece.id : "", client_id: piece ? piece.client_id : (c.kind === "demande" ? (byId("demandes", c.id) || {}).client_id : null), prospect_id: pr ? pr.id : null, ctx: c }); }
-    if (t.hasAttribute("data-syncmail")) { t.disabled = true; await syncMail(true); return; }
-    if (t.hasAttribute("data-msgarch")) { S.msgArch = !S.msgArch; return render(); }
+    if (ds.conv) return openConv(ds.conv);
+    if (t.hasAttribute("data-compose-new")) return sheetCompose({ key: "new", to: "", subject: "", body: "" });
+    if (t.hasAttribute("data-compose")) { const c = S.mailCtx || {}, m = c.m || {}; const piece = c.kind === "piece" ? byId("pieces", c.id) : null; const pr = c.kind === "prospect" ? byId("prospects", c.id) : null; return sheetCompose({ key: "ctx:" + (c.kind || "") + ":" + (c.id || ""), to: m.to, subject: m.sub, body: m.body, pieceId: piece ? piece.id : "", client_id: piece ? piece.client_id : (c.kind === "demande" ? (byId("demandes", c.id) || {}).client_id : null), prospect_id: pr ? pr.id : null, ctx: c }, true); }
+    if (t.hasAttribute("data-syncmail")) { t.disabled = true; t.classList.add("busy"); await syncMail(true); if (t.isConnected) { t.disabled = false; t.classList.remove("busy"); } return; }
+    if (t.hasAttribute("data-msgarch")) { S.msgArch = !S.msgArch; S.msgCat = ""; S.msgMax = 80; return render(); }
     if (t.hasAttribute("data-sendmail")) return sendFromComposer(t);
-    if (ds.delmsg) { await del("messages", ds.delmsg); toast("Message supprimé de l'appli"); return rerender(); }
-    if (ds.convdel) { const ids = D.messages.filter((m) => peerOf(m) === ds.convdel).map((m) => m.id); const { error } = await sb.from("messages").delete().in("id", ids); if (error) return toast(error.message); D.messages = D.messages.filter((m) => !ids.includes(m.id)); closeSheet(); toast("Conversation supprimée de l'appli"); return render(); }
-    if (ds.convarch) { const ids = D.messages.filter((m) => peerOf(m) === ds.convarch).map((m) => m.id), v = !D.messages.filter((m) => ids.includes(m.id)).every((m) => m.archive); const { error } = await sb.from("messages").update({ archive: v, lu: true }).in("id", ids); if (error) return toast(error.message); D.messages.forEach((m) => { if (ids.includes(m.id)) { m.archive = v; m.lu = true; } }); closeSheet(); toast(v ? "Conversation archivée" : "Conversation désarchivée"); return render(); }
-    if (ds.conv2client) { const m = D.messages.find((x) => peerOf(x) === ds.conv2client && x.direction === "in") || {}; const c = await ins("clients", { nom: m.from_name || "", email: ds.conv2client, source: "Mail reçu" }); await sb.from("messages").update({ client_id: c.id }).ilike(m.direction === "in" ? "from_email" : "to_email", ds.conv2client); toast("Client créé"); return sheetConversation(ds.conv2client); }
+    if (ds.delmsg) { await del("messages", ds.delmsg); toast("Message supprimé de l'appli"); if (S.view === "messages" && S.param && !convMsgs(S.param.toLowerCase()).length) { location.hash = "#messages"; return; } return rerender(); }
+    if (ds.convdel) { const ids = convMsgs(ds.convdel).map((m) => m.id); const { error } = await sb.from("messages").delete().in("id", ids); if (error) return toast(error.message); D.messages = D.messages.filter((m) => !ids.includes(m.id)); toast("Conversation supprimée de l'appli"); if (S.view === "messages" && S.param) { location.hash = "#messages"; return; } return render(); }
+    if (ds.convarch) { const ids = convMsgs(ds.convarch).map((m) => m.id), v = !D.messages.filter((m) => ids.includes(m.id)).every((m) => m.archive); const { error } = await sb.from("messages").update({ archive: v, lu: true }).in("id", ids); if (error) return toast(error.message); D.messages.forEach((m) => { if (ids.includes(m.id)) { m.archive = v; m.lu = true; } }); toast(v ? "Conversation archivée" : "Conversation désarchivée"); if (v && S.view === "messages" && S.param) { location.hash = "#messages"; return; } return render(); }
+    if (ds.conv2client) { const m = convMsgs(ds.conv2client).find((x) => x.direction === "in") || {}; const c = await ins("clients", { nom: m.from_name || "", email: ds.conv2client, source: "Mail reçu" }); await sb.from("messages").update({ client_id: c.id }).ilike(m.direction === "in" ? "from_email" : "to_email", ds.conv2client); toast("Client créé"); return render(); }
     if (ds.deldem) { await del("demandes", ds.deldem); closeSheet(); toast("Demande supprimée"); return render(); }
     if (t.hasAttribute("data-purgedem")) { const ids = D.demandes.filter((d) => ["archivee", "spam", "convertie"].includes(d.statut)).map((d) => d.id); const { error } = await sb.from("demandes").delete().in("id", ids); if (error) return toast(error.message); D.demandes = D.demandes.filter((d) => !ids.includes(d.id)); toast(ids.length + " demande(s) supprimée(s)"); return render(); }
     if (ds.delclient) {
@@ -1438,7 +1618,7 @@ document.addEventListener("click", async (ev) => {
       await saveCfg(c); toast("Réglages enregistrés"); return render();
     }
     if (t.id === "notifBtn") { if (!("Notification" in window)) return toast("Notifications non disponibles sur cet appareil"); const r = await Notification.requestPermission(); return toast(r === "granted" ? "Notifications activées" : "Notifications refusées"); }
-    if (t.id === "menuBtn") { const o = $("side").classList.toggle("open"); t.setAttribute("aria-expanded", o ? "true" : "false"); return; }
+    if (t.id === "menuBtn") { const o = $("side").classList.toggle("open"); $("scrim").hidden = !o; t.setAttribute("aria-expanded", o ? "true" : "false"); return; }
     if (t.id === "logout") { await sb.auth.signOut(); location.reload(); }
   } catch (e) { console.error(e); }
 });
@@ -1454,7 +1634,7 @@ document.addEventListener("change", async (ev) => {
 });
 document.addEventListener("input", (ev) => {
   const t = ev.target, keep = (k) => { S[k] = t.value; const pos = t.selectionStart; render(); const n = $(t.id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
-  if (t.id === "qPro") keep("qPro"); if (t.id === "qCli") keep("qCli"); if (t.id === "qPie") keep("qPie");
+  if (t.id === "qPro") { S.proMax = 100; keep("qPro"); } if (t.id === "qCli") keep("qCli"); if (t.id === "qPie") keep("qPie"); if (t.id === "qMsg") { S.msgMax = 80; keep("qMsg"); }
 });
 document.addEventListener("click", async (ev) => { if (ev.target.id === "jSave") { const pj = byId("projets", S.curProjet); if (!pj) return; await upd("projets", pj.id, { date_prevue: $("jPrev").value || null, url_site: $("jUrl").value.trim(), notes: $("jNotes").value.trim() }); toast("Projet enregistré"); rerender(); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
@@ -1536,17 +1716,13 @@ VIEWS.notes = function () {
 
 /* ----- objectifs du mois ----- */
 function objectifs() { return Object.assign({ mails: 50, devis: 3, ca: 1500 }, cfg().objectifs || {}); }
-function objHTML() {
+function goalsCard() {
   const o = objectifs(), mk = monthKey();
   const mails = D.messages.filter((m) => m.direction === "out" && (m.date || "").slice(0, 7) === mk && (m.prospect_id || m.boite === "equipe")).length;
   const devis = D.pieces.filter((p) => mine(p) && p.type === "devis" && (p.date || p.created_at || "").slice(0, 7) === mk).length;
   const ca = D.pieces.filter((p) => mine(p) && p.type === "facture" && p.statut === "payee" && (p.paye_le || "").slice(0, 7) === mk).reduce((s, p) => s + total(p), 0);
   const ring = (v, max, label, fmt) => { const pc = Math.min(100, Math.round((v / Math.max(1, max)) * 100)); return `<div class="goal"><div class="ring" style="--p:${pc}"><span class="num">${pc}%</span></div><div><b class="num">${fmt(v)} <small>/ ${fmt(max)}</small></b><span>${label}</span></div></div>`; };
-  const t = today(), rdvs = D.rdv.filter((r) => iso(new Date(r.debut)) === t).sort((a, b) => new Date(a.debut) - new Date(b.debut));
-  return `<div class="grid2 even dash">
-    <div class="card"><div class="card-h"><h2>Objectifs de ${MOIS[new Date().getMonth()]}</h2><button class="btn ghost sm" type="button" data-objedit>Modifier</button></div><div class="goals">${ring(mails, o.mails, "mails de prospection", (x) => x)}${ring(devis, o.devis, "devis envoyés", (x) => x)}${ring(ca, o.ca, "encaissés", eur0)}</div></div>
-    <div class="card"><div class="card-h"><h2>Aujourd'hui</h2><a class="btn ghost sm" href="#agenda">Agenda</a></div>${rdvs.length ? `<ul class="list">${rdvs.map((r) => `<li class="item"><div><b>${hhmm(r.debut)} · ${esc(r.titre)}</b><small>${esc(RDV_TYPES[r.type] || "")}${rdvLink(r) ? " · " + esc(rdvLink(r)) : ""}${r.lieu ? " · " + esc(r.lieu) : ""}</small></div><button class="btn sm" type="button" data-rdv="${r.id}">Ouvrir</button></li>`).join("")}</ul>` : `<p class="note">Aucun rendez-vous aujourd'hui.</p><div class="actions" style="margin-top:10px"><button class="btn sm" type="button" data-rdvnew>+ Planifier</button></div>`}</div>
-  </div>`;
+  return `<div class="card"><div class="card-h"><h2>Objectifs de ${MOIS[new Date().getMonth()]}</h2><button class="btn ghost sm" type="button" data-objedit>Modifier</button></div><div class="goals">${ring(mails, o.mails, "mails de prospection", (x) => x)}${ring(devis, o.devis, "devis envoyés", (x) => x)}${ring(ca, o.ca, "encaissés", eur0)}</div></div>`;
 }
 function sheetObjectifs() {
   openSheet("Objectifs du mois", () => { const o = objectifs(); return `<div class="fgrid">
@@ -1559,7 +1735,7 @@ function sheetObjectifs() {
 /* ----- fiche prospect : actions rapides + historique ----- */
 function prospectQuick(p) {
   const tel = (p.tel || "").replace(/[^\d+]/g, ""), q = encodeURIComponent([p.entreprise, p.adresse].filter(Boolean).join(" "));
-  return `<div class="quick-row">${tel ? `<a class="btn" href="tel:${tel}">📞 Appeler</a>` : ""}${p.email ? `<a class="btn" href="mailto:${esc(p.email)}">✉️ Mail</a>` : ""}<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">📍 Itinéraire</a><button class="btn" type="button" data-rdvnew data-pid="${p.id}">📅 Planifier un RDV</button></div>`;
+  return `<div class="quick-row">${tel ? `<a class="btn" href="tel:${tel}">${ic("phone")}Appeler</a>` : ""}${p.email ? `<button class="btn" type="button" data-conv="${esc(p.email.toLowerCase())}"${D.messages.some((x) => convKey(x) === p.email.toLowerCase()) ? "" : " hidden"}>${ic("mail")}Voir ses mails</button>` : ""}<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Itinéraire</a><button class="btn" type="button" data-rdvnew data-pid="${p.id}">${ic("cal")}Planifier un rendez-vous</button></div>`;
 }
 function msgCourt(p) {
   const me = S.me ? S.me.nom.split(" ")[0] : "Hugo", m = (p.activite || "").toLowerCase();
@@ -1570,7 +1746,7 @@ function msgCourt(p) {
 }
 function prospectShort(p) {
   const m = msgCourt(p), tel = (p.tel || "").replace(/[^\d+]/g, ""), mob = /^(\+33|0)[67]/.test(tel);
-  return `<details class="card short-msg"><summary>💬 Message court (SMS / Instagram / Facebook)</summary>
+  return `<details class="card short-msg"><summary>Message court (SMS, Instagram, Facebook)</summary>
     <label class="f full">SMS<textarea id="msgSms" rows="4">${esc(m.sms)}</textarea></label>
     <div class="actions"><button class="btn sm" type="button" data-copymsg="msgSms">Copier</button>${mob ? `<a class="btn sm primary" href="sms:${tel}?&body=${encodeURIComponent(m.sms)}">Envoyer le SMS</a>` : `<span class="note">Numéro fixe : copie le message pour Instagram ou Facebook.</span>`}</div>
     <label class="f full" style="margin-top:12px">Instagram / Facebook<textarea id="msgInsta" rows="4">${esc(m.insta)}</textarea></label>
@@ -1597,7 +1773,7 @@ function reglagesExtra() {
       <div class="fgrid"><label class="f">Places restantes<input id="sPlaces" type="number" min="0" max="20" value="${isNaN(n) ? 5 : n}"></label></div>
       <div class="actions" style="margin-top:12px"><button class="btn" type="button" data-placessave>Mettre à jour le site</button></div></div>
     <div class="card"><h2>Sauvegarde</h2><p class="note" style="margin-bottom:12px">Télécharge toutes vos données (clients, prospects, devis, factures, agenda, notes, mails) dans un fichier Excel. Pratique pour garder une copie ou pour ton comptable.</p>
-      <div class="actions"><button class="btn" type="button" data-export>⬇️ Télécharger en Excel</button></div></div>
+      <div class="actions"><button class="btn" type="button" data-export>Télécharger en Excel</button></div></div>
   </div>`;
 }
 function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("Chargement impossible")); document.head.appendChild(s); }); }
@@ -1657,7 +1833,7 @@ function extraRealtime() {
     ["notes", "rdv"].forEach((tb) => sb.channel("tw-" + tb).on("postgres_changes", { event: "*", schema: "public", table: tb }, (p) => {
       const arr = D[tb]; if (p.eventType === "DELETE") D[tb] = arr.filter((x) => x.id !== p.old.id);
       else { const i = arr.findIndex((x) => x.id === p.new.id); if (i >= 0) arr[i] = p.new; else arr.unshift(p.new); }
-      if ($("sheet").hidden) render(); else setBadges();
+      if ($("sheet").hidden) bgRender(); else setBadges();
     }).subscribe());
   } catch (e) { console.warn(e); }
 }
@@ -1674,7 +1850,7 @@ async function loadStats(days) {
 VIEWS.stats = function () {
   const days = (S.stats && S.stats.days) || 30;
   if (!S.stats || S.stats.days !== days || Date.now() - S.stats.at > 120000) { if (!S.statsLoading) loadStats(days); }
-  const head = `<div class="head"><div><h1>Statistiques du site</h1><p>Visites de tissaweb.fr, sans cookie ni donnée personnelle. Tes propres visites ne sont pas comptées.</p></div>
+  const head = `<div class="head"><div><h1>Visites du site</h1><p>Visites de tissaweb.fr, sans cookie ni donnée personnelle. Tes propres visites ne sont pas comptées.</p></div>
     <div class="seg-light" role="group" aria-label="Période">${[7, 30, 90].map((d) => `<button type="button" data-statdays="${d}" aria-pressed="${d === days}">${d} jours</button>`).join("")}</div></div>`;
   if (!S.stats) return head + `<div class="card"><p class="note">Chargement…</p></div>`;
   if (S.stats.err) return head + `<p class="alert warn">Pour activer les statistiques, lance une fois <b>code-supabase-etape5.txt</b> dans Supabase (SQL Editor → Run).</p>`;
@@ -1744,10 +1920,11 @@ function searchAll(q) {
   D.pieces.forEach((p) => { if (hit(p.numero, cname(p.client_id), ...(p.lignes || []).map((l) => l.desc))) out.push({ k: p.type === "devis" ? "Devis" : "Facture", t: `${p.numero} · ${cname(p.client_id)}`, s: `${eur(total(p))} · ${pState(p).l || ""}`, go: () => sheetPiece(p.id) }); });
   D.projets.forEach((pj) => { if (hit(pj.titre, cname(pj.client_id))) out.push({ k: "Projet", t: pj.titre, s: cname(pj.client_id), go: () => sheetProjet(pj.id) }); });
   const seen = new Set();
-  D.messages.forEach((m) => { const e = peerOf(m); if (seen.has(e)) return; if (hit(m.subject, m.from_name, e, (m.body || "").slice(0, 400))) { seen.add(e); out.push({ k: "Mail", t: m.subject || "(sans objet)", s: nameFor(e, m) + " · " + ago(m.date), go: () => sheetConversation(e) }); } });
+  D.messages.forEach((m) => { const e = convKey(m); if (!e || seen.has(e)) return; if (hit(m.subject, m.from_name, e, (m.body || "").slice(0, 400))) { seen.add(e); out.push({ k: "Mail", t: m.subject || "(sans objet)", s: nameFor(e, m) + " · " + ago(m.date), go: () => openConv(e) }); } });
   D.rdv.forEach((r) => { if (hit(r.titre, r.lieu, r.notes, rdvLink(r))) out.push({ k: "Agenda", t: r.titre, s: `${rdvDay(r.debut)} à ${hhmm(r.debut)}`, go: () => sheetRdv(r.id) }); });
   D.notes.forEach((n) => { if (hit(n.texte)) out.push({ k: "Note", t: n.texte.slice(0, 70), s: (n.auteur || "") + " · " + ago(n.created_at), go: () => { location.hash = "#notes"; } }); });
-  return out.slice(0, 30);
+  // au plus 6 résultats par famille : 10 000 prospects ne doivent pas cacher les clients, les factures et les mails
+  const seenK = {}; return out.filter((x) => (seenK[x.k] = (seenK[x.k] || 0) + 1) <= 6).slice(0, 40);
 }
 function openSearch() {
   const el = $("palette"); el.hidden = false; const i = $("palQ"); i.value = ""; S.palSel = 0; drawSearch(); setTimeout(() => i.focus(), 10);
@@ -1784,8 +1961,8 @@ function applyTheme(t) {
   const sys = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
   const dark = t === "dark" || (t !== "light" && sys);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  const b = $("themeBtn"); if (b) b.textContent = dark ? "☀️ Mode clair" : "🌙 Mode sombre";
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = "#0C1310";
+  const b = $("themeBtn"); if (b) b.textContent = dark ? "Passer en mode clair" : "Passer en mode sombre";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#0B110E" : "#0C1310";
 }
 function themePref() { try { return localStorage.getItem("tw-theme") || "auto"; } catch (e) { return "auto"; } }
 applyTheme(themePref());
@@ -1838,22 +2015,22 @@ async function start() {
     if (p.eventType === "INSERT") { if (!D.demandes.some((d) => d.id === p.new.id)) D.demandes.unshift(p.new); toast("Nouvelle demande : " + p.new.nom); if (appAway()) localNotify("Nouvelle demande : " + p.new.nom, [p.new.activite, p.new.offre].filter(Boolean).join(" · ") || "Depuis tissaweb.fr", "demande", "#demandes"); }
     else if (p.eventType === "UPDATE") { const i = D.demandes.findIndex((d) => d.id === p.new.id); if (i >= 0) D.demandes[i] = p.new; }
     else if (p.eventType === "DELETE") D.demandes = D.demandes.filter((d) => d.id !== p.old.id);
-    rerender();
+    bgRender();
   }).on("postgres_changes", { event: "*", schema: "public", table: "pieces" }, (p) => {
     if (p.eventType === "DELETE") D.pieces = D.pieces.filter((d) => d.id !== p.old.id);
     else { const i = D.pieces.findIndex((d) => d.id === p.new.id); if (i >= 0) D.pieces[i] = p.new; else D.pieces.unshift(p.new); }
-    rerender();
+    bgRender();
   }).subscribe();
   extraRealtime();
   sb.channel("tw-msg").on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (p) => {
     if (p.eventType === "DELETE") D.messages = D.messages.filter((d) => d.id !== p.old.id);
     else { const i = D.messages.findIndex((d) => d.id === p.new.id); if (i >= 0) D.messages[i] = p.new; else { D.messages.unshift(p.new); if (p.new.direction === "in") { toast("Nouveau mail : " + (p.new.from_name || p.new.from_email)); if (appAway()) localNotify("Nouveau mail : " + (p.new.from_name || p.new.from_email), p.new.subject || "", "mail", "#messages"); } } }
-    rerender();
+    bgRender();
   }).subscribe();
   syncMail(); setInterval(() => { if (!document.hidden) syncMail(); }, 120000);
   registerSW();
   // rafraîchit tout au retour sur l'appli
-  document.addEventListener("visibilitychange", async () => { if (!document.hidden) { try { await loadAll(); if (S.cfgDirty || document.querySelector("[data-k]:focus")) return; rerender(); } catch (e) {} } });
+  document.addEventListener("visibilitychange", async () => { if (!document.hidden) { try { await loadAll(); if (S.cfgDirty || document.querySelector("[data-k]:focus")) return; bgRender(); } catch (e) {} } });
 }
 
 /* ================= Pubs & perfs (fonction tw-perfs) ================= */
@@ -1873,7 +2050,7 @@ async function loadPerfs() {
 }
 VIEWS.perfs = function () {
   if ((!S.perfs || Date.now() - S.perfs._t > 120000) && !S.perfsLoading && !S.perfsErr) loadPerfs();
-  const head = `<div class="head"><div><h1>Pubs &amp; perfs</h1><p>Tout ce qui a été lancé pour TissaWeb et TissAlternance, au même endroit.</p></div><button class="btn sm" type="button" data-perfs="reload">${S.perfsLoading ? "Mise à jour…" : "↻ Actualiser"}</button></div>`;
+  const head = `<div class="head"><div><h1>Pubs et réseaux</h1><p>Tout ce qui a été lancé pour TissaWeb et TissAlternance, au même endroit.</p></div><button class="btn sm" type="button" data-perfs="reload">${S.perfsLoading ? "Mise à jour…" : "↻ Actualiser"}</button></div>`;
   if (S.perfsErr) return head + `<p class="alert warn">Impossible de charger les perfs : ${esc(S.perfsErr)} <button class="btn sm" type="button" data-perfs="retry">Réessayer</button></p>`;
   const P = S.perfs; if (!P) return head + `<div class="card"><p class="note">Chargement des chiffres…</p></div>`;
   const R = P.reseaux || {}, C = P.campagnes || [], nb = (v) => (Math.round(+v || 0)).toLocaleString("fr-FR");
@@ -1941,5 +2118,5 @@ document.addEventListener("change", async (e) => {
   loginMode("login");
   setTimeout(start, 50);
 })();
-})();
 document.addEventListener("click", async (ev) => { const b = ev.target.closest("[data-avislu]"); if (!b) return; b.disabled = true; try { await upd("demandes", b.getAttribute("data-avislu"), { statut: "archivee" }); } catch (_) { /* rien */ } render(); });
+})();
