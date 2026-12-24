@@ -1,7 +1,7 @@
 /* TissaWeb Admin — notifications push.
    Ce fichier ne garde aucune page en mémoire : l'appli est toujours chargée depuis le site.
    Changer VERSION suffit pour que les téléphones installent ce nouveau fichier. */
-const VERSION = "refonte-2";
+const VERSION = "refonte-3";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {

@@ -291,6 +291,9 @@ function closeMenu() { $("side").classList.remove("open"); $("scrim").hidden = t
 function route() {
   const h = (location.hash || "#accueil").slice(1).split("/");
   const was = S.view + "/" + (S.param || "");
+  // on quitte les Réglages avec des changements : on les enregistre plutôt que de les perdre
+  if (S.view === "reglages" && S.setDirty && $("saveCfg") && (location.hash || "#accueil").slice(1).split("/")[0] !== "reglages") saveSettings(true).catch(() => {});
+  if (S.view === "reglages" && !S.setDirty) S.tplEdit = null;
   if (S.view === "messages" && !S.param) S.mlY = window.scrollY;
   S.view = h[0] || "accueil"; S.param = null;
   if (h[1]) { try { S.param = decodeURIComponent(h.slice(1).join("/")); } catch (e) { S.param = h[1]; } }
@@ -524,13 +527,41 @@ VIEWS.avis = function () {
   return `<div class="head"><div><h1>Avis reçus</h1><p>Les avis laissés sur tissaweb.fr et dans l'appli TissAlternance. Moyenne : <b>${moy}/5</b> sur ${rows.length} avis.</p></div></div>
   <ul class="list">${rows.length ? rows.map((d) => `<li class="item ${d.statut === "nouvelle" ? "info" : ""}"><div><b>${esc(d.nom)}</b> <span class="chip">${"★".repeat(note(d))}${"☆".repeat(5 - note(d))}</span> <small class="note">${esc((d.activite || "").replace(/ : \d\/5$/, ""))} · ${ago(d.created_at)}</small><p style="margin:6px 0 0;white-space:pre-line">${esc(d.message || "")}</p><small class="note">${esc(d.email || "")}</small></div>${d.statut === "nouvelle" ? `<button class="btn" type="button" data-avislu="${d.id}">Lu</button>` : ""}</li>`).join("") : `<li class="item"><div>Aucun avis pour l'instant.</div></li>`}</ul>`;
 };
+/* réponse à une demande du site, adaptée à l'offre choisie */
+function demReply(d) {
+  const o = (d.offre || "").toLowerCase(), lanc = !D.pub || +D.pub.places_restantes > 0, pn = prenomDe(d.nom, null, true);
+  const dv = d.client_id ? D.pieces.find((p) => p.client_id === d.client_id && p.type === "devis") : null;
+  const pro = /professionnel/.test(o), ess = /essentiel|lancement/.test(o);
+  const offre = pro ? `Vous avez choisi notre offre Professionnel à 850 € : jusqu'à 5 pages sur-mesure, galerie photos, avis, plan d'accès et référencement local.${lanc ? " Avec l'offre de lancement (-30 %), elle revient à 595 €." : ""}`
+    : ess ? `Vous avez choisi notre offre Essentiel à 450 € : un site d'une page sur-mesure, adapté au téléphone, avec bouton d'appel et formulaire de contact.${lanc ? " Avec l'offre de lancement (-30 %), elle revient à 315 €." : ""}`
+    : `Nous avons deux formules à prix fixe : Essentiel à 450 € et Professionnel à 850 €${lanc ? " (315 € et 595 € avec l'offre de lancement)" : ""}. Le détail est ici : https://tissaweb.fr/#tarifs`;
+  const body = `Bonjour${pn ? " " + pn : ""},\n\nMerci pour votre demande sur tissaweb.fr, elle est bien arrivée.\n\n${offre} Le site est livré en ${pro ? 10 : 7} jours.${dv ? `\n\nVous trouverez notre devis ${dv.numero} en pièce jointe.` : ""}\n\nPour bien le personnaliser${d.activite ? ` (${d.activite.toLowerCase()})` : ""}, pouvez-vous me dire en deux mots ce que vous aimeriez mettre en avant : services, horaires, photos, prise de rendez-vous… ?\n\nNous pouvons aussi nous appeler dix minutes si c'est plus simple : quel moment vous arrangerait ?\n\nBien à vous,`;
+  sheetCompose({ key: "ctx:demande:" + d.id, to: d.email || "", subject: "Votre demande de site – TissaWeb", body, client_id: d.client_id || null, pieceId: dv ? dv.id : "", ctx: { kind: "demande", id: d.id }, tpl: { prenom: pn, cat: "question" } }, true);
+}
+function demActs(d, cls) {
+  const dv = d.client_id ? D.pieces.find((p) => p.client_id === d.client_id && p.type === "devis") : null;
+  return `${d.email ? `<button class="${cls} primary" type="button" data-demreply="${d.id}">${ic("reply")}Répondre</button>` : ""}${d.statut !== "convertie" ? `<button class="${cls}" type="button" data-dem2devis="${d.id}">${ic("file")}Créer le devis</button>` : dv ? `<button class="${cls}" type="button" data-piece="${dv.id}">Devis ${esc(dv.numero)}</button>` : ""}${d.client_id && client(d.client_id) ? `<a class="${cls}" href="#client/${d.client_id}" data-close>Fiche client</a>` : `<button class="${cls}" type="button" data-dem2client="${d.id}">${ic("users")}Créer le client</button>`}`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-demreply],[data-dem2client]"); if (!b) return;
+  try {
+    if (b.dataset.demreply) return demReply(byId("demandes", b.dataset.demreply));
+    const d = byId("demandes", b.dataset.dem2client); if (!d) return;
+    let c = D.clients.find((x) => x.email && d.email && x.email.toLowerCase() === d.email.toLowerCase());
+    if (!c) c = await ins("clients", { nom: d.nom, email: d.email, tel: d.telephone || "", activite: d.activite || "", source: "Site tissaweb.fr" });
+    await upd("demandes", d.id, { client_id: c.id }); await log("demande", `Client créé depuis une demande du site`, { client_id: c.id });
+    toast("Client créé : " + (c.entreprise || c.nom || "")); rerender();
+  } catch (err) { console.error(err); }
+});
 VIEWS.demandes = function () {
-  const f = S.fDem || "ouvertes";
-  const rows = dems().filter((d) => f === "toutes" || (f === "ouvertes" ? ["nouvelle", "repondu"].includes(d.statut) : d.statut === f));
-  return `<div class="head"><div><h1>Demandes du site</h1><p>Chaque formulaire rempli sur tissaweb.fr arrive ici automatiquement, en temps réel.</p></div><div class="actions"><button class="btn" type="button" data-pushon>Notifications</button>${D.demandes.some((d) => ["archivee", "spam", "convertie"].includes(d.statut)) ? `<button class="btn ghost danger" type="button" data-danger data-purgedem>Vider les traitées</button>` : ""}</div></div>
-  <div class="filters"><select id="fDem"><option value="ouvertes"${f === "ouvertes" ? " selected" : ""}>À traiter</option><option value="convertie"${f === "convertie" ? " selected" : ""}>Devis créé</option><option value="archivee"${f === "archivee" ? " selected" : ""}>Archivées</option><option value="toutes"${f === "toutes" ? " selected" : ""}>Toutes</option></select></div>
-  <ul class="list">${rows.length ? rows.map((d) => `<li class="item click ${d.statut === "nouvelle" ? "info" : ""}" data-dem="${d.id}"><div><b>${esc(d.nom)}</b> <span class="chip ${DSTAT[d.statut] ? DSTAT[d.statut][1] : ""}">${DSTAT[d.statut] ? DSTAT[d.statut][0] : esc(d.statut)}</span><small>${esc(d.activite || "")}${d.offre ? " · " + esc(d.offre) : ""} · ${esc(d.email)} · ${ago(d.created_at)}${d.langue && d.langue !== "fr" ? " · site en " + esc(d.langue.toUpperCase()) : ""}</small>${d.message ? `<small style="margin-top:4px;color:var(--ink-2)">« ${esc(d.message.slice(0, 140))}${d.message.length > 140 ? "…" : ""} »</small>` : ""}</div></li>`).join("") : `<li class="item"><div class="empty"><h3>Aucune demande ici</h3>Dès qu'un visiteur remplit le formulaire de tissaweb.fr, elle apparaît ici et dans le tableau de bord.</div></li>`}</ul>`;
+  const f = S.fDem || "ouvertes", all = dems(), n = (k) => all.filter((d) => (k === "ouvertes" ? ["nouvelle", "repondu"].includes(d.statut) : d.statut === k)).length;
+  const rows = all.filter((d) => f === "toutes" || (f === "ouvertes" ? ["nouvelle", "repondu"].includes(d.statut) : d.statut === f));
+  const tab = (k, l, c) => `<button type="button" class="tab${f === k ? " on" : ""}" data-fdem="${k}" aria-pressed="${f === k}">${l}${c != null ? ` <b>${c}</b>` : ""}</button>`;
+  return `<div class="head"><div><h1>Demandes du site</h1><p>Chaque formulaire rempli sur tissaweb.fr arrive ici tout seul, en temps réel. Réponds, puis crée le devis.</p></div><div class="actions"><button class="btn" type="button" data-pushon>Notifications</button>${D.demandes.some((d) => ["archivee", "spam", "convertie"].includes(d.statut)) ? `<button class="btn ghost danger" type="button" data-danger data-purgedem>Vider les traitées</button>` : ""}</div></div>
+  <div class="tabs" role="group" aria-label="Filtrer les demandes">${tab("ouvertes", "À traiter", n("ouvertes"))}${tab("convertie", "Devis créé", n("convertie"))}${tab("archivee", "Archivées", n("archivee"))}${tab("toutes", "Toutes", all.length)}</div>
+  ${rows.length ? `<ul class="list dem">${rows.map((d) => `<li class="item click dem-it ${d.statut === "nouvelle" ? "info" : ""}" data-dem="${d.id}"><div><b>${esc(d.nom)}</b> <span class="chip ${DSTAT[d.statut] ? DSTAT[d.statut][1] : ""}">${DSTAT[d.statut] ? DSTAT[d.statut][0] : esc(d.statut)}</span>${d.offre ? ` <span class="chip">${esc(d.offre)}</span>` : ""}<small>${esc([d.activite, d.email, d.telephone].filter(Boolean).join(" · "))} · ${ago(d.created_at)}${d.langue && d.langue !== "fr" ? " · site en " + esc(d.langue.toUpperCase()) : ""}</small>${d.message ? `<p class="dem-msg">« ${esc(d.message.slice(0, 220))}${d.message.length > 220 ? "…" : ""} »</p>` : ""}</div><div class="actions dem-act">${demActs(d, "btn sm")}</div></li>`).join("")}</ul>` : `<div class="card empty"><h3>${f === "ouvertes" ? "Aucune demande à traiter" : "Aucune demande ici"}</h3>Dès qu'un visiteur remplit le formulaire de tissaweb.fr, sa demande apparaît ici et sur la page « Aujourd'hui ».</div>`}`;
 };
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-fdem]"); if (b) { S.fDem = b.dataset.fdem; render(); } });
 
 /* ---------- Pilote auto : progression + mails envoyés automatiquement ---------- */
 function autoQueue() {
@@ -647,12 +678,15 @@ VIEWS.ecoles = function () {
   <div class="card" style="margin-top:16px"><h2>Espaces école</h2>${esp.length ? `<ul class="list">${esp.map((e) => `<li class="item ${e.k[1]}"><div><b>${esc(e.ecole || e.email)}</b><small>${esc(e.contact || "")} · ${e.classes} classe${e.classes > 1 ? "s" : ""} · ${e.eleves} élève${e.eleves > 1 ? "s" : ""}</small></div><span class="chip ${e.k[1]}">${esc(e.k[0])}</span><a class="btn sm ghost" href="/alternance/prof.html#${esc(e.prof_code)}" target="_blank" rel="noopener">Voir</a></li>`).join("")}</ul>` : `<div class="empty"><h3>Aucun espace école</h3>Ils apparaissent ici dès qu'une école crée son essai.</div>`}</div>`;
 };
 VIEWS.clients = function () {
-  const q = (S.qCli || "").toLowerCase();
-  const rows = D.clients.filter((c) => !q || ((c.entreprise || "") + " " + (c.nom || "") + " " + (c.email || "")).toLowerCase().includes(q)).sort((a, b) => (a.entreprise || a.nom || "").localeCompare(b.entreprise || b.nom || ""));
-  return `<div class="head"><div><h1>Clients</h1><p>Chaque fiche regroupe ses demandes, devis, factures, projet et maintenance.</p></div><button class="btn primary" type="button" data-newclient>+ Client</button></div>
-  <div class="filters"><input id="qCli" type="search" placeholder="Rechercher un client" value="${esc(S.qCli || "")}"></div>
-  <div class="tablewrap stack"><table><thead><tr><th>Client</th><th>Contact</th><th>Origine</th><th class="r">Payé</th><th class="r">À encaisser</th><th></th></tr></thead><tbody>
-  ${rows.length ? rows.map((c) => { const ps = D.pieces.filter((p) => p.client_id === c.id && p.type === "facture"); return `<tr class="click" data-goclient="${c.id}"><td><b>${esc(c.entreprise || c.nom)}</b>${c.entreprise && c.nom ? `<br><small>${esc(c.nom)}</small>` : ""}</td><td><small>${esc(c.email || "")}<br>${esc(c.tel || "")}</small></td><td><small>${esc(c.source || "")}</small></td><td class="r num">${eur(ps.filter((p) => p.statut === "payee").reduce((s, p) => s + total(p), 0))}</td><td class="r num">${eur(ps.filter((p) => p.statut === "envoye").reduce((s, p) => s + total(p), 0))}</td><td class="r"><button class="btn sm ghost danger" type="button" data-danger data-delclient="${c.id}">Supprimer</button></td></tr>`; }).join("") : `<tr><td colspan="6"><div class="empty"><h3>Aucun client</h3>Les clients se créent tout seuls depuis une demande du site ou un prospect intéressé.</div></td></tr>`}
+  const q = (S.qCli || "").toLowerCase(), sum = (c, st) => D.pieces.filter((p) => p.client_id === c.id && p.type === "facture" && p.statut === st).reduce((s, p) => s + total(p), 0);
+  const all = D.clients.map((c) => ({ c, paye: sum(c, "payee"), du: sum(c, "envoye"), late: D.pieces.some((p) => p.client_id === c.id && pState(p).k === "retard") }));
+  const rows = all.filter(({ c }) => !q || ((c.entreprise || "") + " " + (c.nom || "") + " " + (c.email || "")).toLowerCase().includes(q)).sort((a, b) => (a.c.entreprise || a.c.nom || "").localeCompare(b.c.entreprise || b.c.nom || ""));
+  const tp = all.reduce((s, x) => s + x.paye, 0), td = all.reduce((s, x) => s + x.du, 0);
+  return `<div class="head"><div><h1>Clients</h1><p>Chaque fiche regroupe ses demandes, devis, factures, projet et maintenance. Clique sur une ligne pour l'ouvrir.</p></div><button class="btn primary" type="button" data-newclient>${ic("plus")}Client</button></div>
+  <div class="kpis three"><div class="kpi"><span>Clients</span><b class="num">${all.length}</b></div><div class="kpi"><span>Total payé</span><b class="num">${eur0(tp)}</b></div><div class="kpi"><span>Reste à encaisser</span><b class="num${td ? " warn" : ""}">${eur0(td)}</b><span>${all.filter((x) => x.du).length} client(s) concerné(s)</span></div></div>
+  <div class="filters"><input id="qCli" type="search" placeholder="Chercher un client" value="${esc(S.qCli || "")}"></div>
+  <div class="tablewrap stack"><table><thead><tr><th>Client</th><th>Contact</th><th>Origine</th><th class="r">Payé</th><th class="r">Reste à encaisser</th><th></th></tr></thead><tbody>
+  ${rows.length ? rows.map(({ c, paye, du, late }) => `<tr class="click" data-goclient="${c.id}"><td><b>${esc(c.entreprise || c.nom)}</b>${c.entreprise && c.nom ? `<br><small>${esc(c.nom)}</small>` : ""}</td><td><small>${esc(c.email || "")}${c.tel ? "<br>" + esc(c.tel) : ""}</small></td><td><small>${esc(c.source || "")}</small></td><td class="r num">${paye ? `<b class="amt ok">${eur(paye)}</b><small class="lbl"> payé</small>` : `<span class="note">—</span>`}</td><td class="r num">${du ? `<b class="amt ${late ? "bad" : "warn"}">${eur(du)}</b><small class="lbl"> à encaisser</small>${late ? ` <span class="chip bad">En retard</span>` : ""}` : `<span class="note">—</span>`}</td><td class="r"><button class="btn sm ghost danger" type="button" data-danger data-delclient="${c.id}">Supprimer</button></td></tr>`).join("") : `<tr><td colspan="6"><div class="empty"><h3>${q ? "Aucun client ne correspond" : "Aucun client"}</h3>${q ? "Essaie un autre mot." : "Les clients se créent tout seuls depuis une demande du site ou un prospect intéressé."}</div></td></tr>`}
   </tbody></table></div>`;
 };
 VIEWS.client = function () {
@@ -681,15 +715,54 @@ VIEWS.projets = function () {
   ${ps.length ? `<div class="board">${cols.map(([t, fn]) => { const it = ps.filter(fn); return `<div class="col"><h3>${t}<span class="chip">${it.length}</span></h3>${it.map(projetMini).join("") || `<p class="note">Aucun</p>`}</div>`; }).join("")}</div>` : `<div class="card empty"><h3>Aucun projet pour l'instant</h3>Quand un client accepte un devis, son projet apparaît ici avec les étapes à suivre.</div>`}`;
 };
 VIEWS.pieces = function () {
-  const ft = S.fType || "", fs = S.fStat || "", q = (S.qPie || "").toLowerCase();
-  const rows = D.pieces.filter(mine).filter((p) => { if (ft && p.type !== ft) return false; if (fs && pState(p).k !== fs) return false; return !q || (cname(p.client_id) + " " + p.numero).toLowerCase().includes(q); }).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.numero || "").localeCompare(a.numero || ""));
+  const ft = S.fType || "", fs = S.fStat || "", q = (S.qPie || "").toLowerCase(), mk = monthKey(), all = D.pieces.filter(mine);
+  const isDu = (p) => p.type === "facture" && p.statut === "envoye", isMois = (p) => p.type === "facture" && p.statut === "payee" && (p.paye_le || "").slice(0, 7) === mk;
+  const isAtt = (p) => p.type === "devis" && pState(p).k === "envoye", isLate = (p) => pState(p).k === "retard";
+  const sum = (fn) => { const l = all.filter(fn); return [l.reduce((s, p) => s + total(p), 0), l.length]; };
+  const K = { mois: sum(isMois), du: sum(isDu), retard: sum(isLate), attente: sum(isAtt) };
+  const rows = all.filter((p) => {
+    if (ft && p.type !== ft) return false;
+    if (fs === "du" ? !isDu(p) : fs === "mois" ? !isMois(p) : fs && pState(p).k !== fs) return false;
+    return !q || (cname(p.client_id) + " " + p.numero).toLowerCase().includes(q);
+  }).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.numero || "").localeCompare(a.numero || ""));
   const opt = (v, l, cur) => `<option value="${v}"${cur === v ? " selected" : ""}>${l}</option>`;
+  const on = { mois: fs === "mois", du: fs === "du", retard: fs === "retard", attente: ft === "devis" && fs === "envoye" };
+  const kpi = (k, label, sub, tone) => `<button type="button" class="kpi kbtn${on[k] ? " on" : ""}" data-pkpi="${k}" aria-pressed="${on[k]}"><span>${label}</span><b class="num${tone && K[k][0] ? " " + tone : ""}">${eur0(K[k][0])}</b><span>${sub(K[k][1])}</span></button>`;
   return `<div class="head"><div><h1>Devis et factures</h1><p>Les factures d'acompte, de solde et de maintenance se préparent automatiquement. Il ne reste qu'à les envoyer.</p></div><button class="btn primary" type="button" data-new="devis">${ic("plus")}Nouveau devis</button></div>
-  <div class="filters"><select id="fType">${opt("", "Tous les types", ft)}${opt("devis", "Devis", ft)}${opt("facture", "Factures", ft)}</select><select id="fStat">${opt("", "Tous les statuts", fs)}${opt("brouillon", "À envoyer", fs)}${opt("envoye", "Envoyé", fs)}${opt("accepte", "Accepté", fs)}${opt("retard", "En retard", fs)}${opt("payee", "Payée", fs)}${opt("refuse", "Refusé", fs)}</select><input id="qPie" type="search" placeholder="Client ou numéro" value="${esc(S.qPie || "")}"></div>
-  <div class="tablewrap stack"><table><thead><tr><th>Numéro</th><th>Client</th><th>Date</th><th>Par</th><th>Statut</th><th class="r">Montant</th></tr></thead><tbody>
-  ${rows.length ? rows.map((p) => `<tr class="click" data-piece="${p.id}"><td class="num"><b>${esc(p.numero)}</b><br><small>${kindLabel(p)}</small></td><td>${esc(cname(p.client_id))}</td><td class="num">${sDate(p.date)}</td><td>${first(p.emetteur)}</td><td>${chip(p)}</td><td class="r num"><b>${eur(total(p))}</b></td></tr>`).join("") : `<tr><td colspan="6"><div class="empty"><h3>Aucun document</h3>Crée un devis, ou traite une demande du site : le devis se remplit tout seul.</div></td></tr>`}
+  <div class="kpis" role="group" aria-label="Filtrer par chiffre">
+    ${kpi("mois", "Encaissé en " + MOIS[new Date().getMonth()], (n) => n ? `${n} facture${n > 1 ? "s" : ""} payée${n > 1 ? "s" : ""}` : "Rien encore ce mois-ci")}
+    ${kpi("du", "Reste à encaisser", (n) => n ? `${n} facture${n > 1 ? "s" : ""} envoyée${n > 1 ? "s" : ""}` : "Rien en attente", "warn")}
+    ${kpi("retard", "En retard", (n) => n ? `${n} facture${n > 1 ? "s" : ""} à relancer` : "Aucun retard", "bad")}
+    ${kpi("attente", "Devis en attente", (n) => n ? `${n} devis sans réponse` : "Aucun devis en attente")}
+  </div>
+  <div class="filters"><select id="fType" aria-label="Type">${opt("", "Tous les types", ft)}${opt("devis", "Devis", ft)}${opt("facture", "Factures", ft)}</select><select id="fStat" aria-label="Statut">${opt("", "Tous les statuts", fs)}${opt("brouillon", "À envoyer", fs)}${opt("envoye", "Envoyé", fs)}${opt("accepte", "Accepté", fs)}${opt("du", "À encaisser", fs)}${opt("retard", "En retard", fs)}${opt("payee", "Payée", fs)}${opt("mois", "Payée ce mois-ci", fs)}${opt("refuse", "Refusé", fs)}</select><input id="qPie" type="search" placeholder="Client ou numéro" value="${esc(S.qPie || "")}">${ft || fs || q ? `<button class="btn ghost sm" type="button" data-pkpi="">Tout afficher</button>` : ""}</div>
+  <div class="tablewrap stack"><table><thead><tr><th>Numéro</th><th>Client</th><th>Date</th><th>Par</th><th>Statut</th><th class="r">Montant</th><th class="r"><span class="sr">Actions</span></th></tr></thead><tbody>
+  ${rows.length ? rows.map((p) => `<tr class="click" data-piece="${p.id}"><td class="num"><b>${esc(p.numero)}</b><br><small>${kindLabel(p)}</small></td><td>${esc(cname(p.client_id))}</td><td class="num">${sDate(p.date)}</td><td>${first(p.emetteur)}</td><td>${chip(p)}</td><td class="r num"><b>${eur(total(p))}</b></td><td class="r pq"><span class="pq-in">${pieceActs(p, "btn sm")}</span><button class="iconbtn pq-more" type="button" data-pqmenu="${p.id}" aria-label="Actions pour ${esc(p.numero)}">${ic("dots")}</button></td></tr>`).join("") : `<tr><td colspan="7"><div class="empty"><h3>${ft || fs || q ? "Aucun document ne correspond" : "Aucun document"}</h3>${ft || fs || q ? "Clique sur « Tout afficher » pour revoir toute la liste." : "Crée un devis, ou traite une demande du site : le devis se remplit tout seul."}</div></td></tr>`}
   </tbody></table></div>`;
 };
+/* actions rapides d'un devis ou d'une facture (ligne du tableau, ou menu « … » sur téléphone) */
+function pieceActs(p, cls) {
+  const st = pState(p).k, isF = p.type === "facture", due = isF && (st === "envoye" || st === "retard"), rel = due || (!isF && (st === "envoye" || st === "expire"));
+  return `${due ? `<button class="${cls}" type="button" data-pqpay="${p.id}">${ic("check")}<span>Marquer payée</span></button>` : ""}${rel ? `<button class="${cls}" type="button" data-pqrel="${p.id}">${ic("mail")}<span>Relancer</span></button>` : ""}${!isF ? `<button class="${cls}" type="button" data-pqdup="${p.id}">${ic("file")}<span>Dupliquer</span></button>` : ""}<button class="${cls}" type="button" data-pdf="${p.id}">${ic("arrow")}<span>PDF</span></button>`;
+}
+function relancePiece(p) {
+  const c = client(p.client_id) || {}, isF = p.type === "facture";
+  const m = isF ? mailPiece(p, "relance") : { to: c.email, sub: "Votre devis TissaWeb – " + p.numero, body: `Bonjour${c.nom ? " " + c.nom : ""},\n\nJe me permets de revenir vers vous au sujet du devis ${p.numero} (${eur(total(p))}) envoyé le ${frDate(p.envoye_le || p.date)}. Vous le trouverez à nouveau en pièce jointe.\n\nAvez-vous eu le temps de le regarder ? Je reste disponible si vous avez des questions ou si vous souhaitez l'ajuster.\n\nPour valider, il suffit de répondre « Bon pour accord » à ce mail.\n\nBien à vous,` };
+  sheetCompose({ key: "ctx:relance:" + p.id, to: m.to || "", subject: m.sub, body: m.body, pieceId: p.id, client_id: p.client_id, ctx: { kind: "piece", id: p.id } }, true);
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-pkpi],[data-pqpay],[data-pqrel],[data-pqdup],[data-pqmenu]"); if (!b) return; const ds = b.dataset;
+  try {
+    if (ds.pkpi != null) {
+      const k = ds.pkpi, cur = S.fStat === k || (k === "attente" && S.fType === "devis" && S.fStat === "envoye");
+      S.qPie = k ? S.qPie : ""; S.fType = !k || cur ? "" : k === "attente" ? "devis" : "facture"; S.fStat = !k || cur ? "" : k === "attente" ? "envoye" : k; return render();
+    }
+    if (ds.pqpay) { sheetPiece(ds.pqpay); const pb = $("payBox"); if (pb) { pb.hidden = false; pb.scrollIntoView({ block: "center" }); } return; }
+    if (ds.pqrel) return relancePiece(byId("pieces", ds.pqrel));
+    if (ds.pqdup) { const p = byId("pieces", ds.pqdup); const r = await insPiece({ type: "devis", emetteur: p.emetteur, client_id: p.client_id, date: today(), lignes: JSON.parse(JSON.stringify(p.lignes || [])), note: p.note || "", statut: "brouillon" }); await log("devis", `Devis ${r.numero} créé (copie de ${p.numero})`, { client_id: p.client_id }); toast("Copie créée : " + r.numero); render(); return sheetEditor(r.id); }
+    if (ds.pqmenu) { const id = ds.pqmenu; return openSheet(() => { const p = byId("pieces", id); return p ? kindLabel(p) + " " + p.numero : "Document"; }, () => { const p = byId("pieces", id); if (!p) return "<p>Introuvable.</p>"; return `<p class="note">${esc(cname(p.client_id))} · ${eur(total(p))} · ${pState(p).l}</p><div class="picks slim"><button class="pick" type="button" data-piece="${p.id}">${ic("file")}<span>Ouvrir</span></button>${pieceActs(p, "pick")}</div>`; }); }
+  } catch (err) { console.error(err); }
+});
 VIEWS.abonnements = function () {
   const ab = D.abonnements.filter(mine), act = ab.filter((a) => a.actif);
   return `<div class="head"><div><h1>Maintenance</h1><p>Chaque 1er du mois, la facture de chaque abonnement actif est préparée automatiquement. ${act.length} abonnement(s) actif(s) · ${eur0(act.reduce((s, a) => s + +a.montant, 0))} par mois.</p></div><button class="btn primary" type="button" data-newabo="">+ Abonnement</button></div>
@@ -723,25 +796,35 @@ VIEWS.urssaf = function () {
   return `<div class="head"><div><h1>URSSAF</h1><p>Montants encaissés à déclarer sur autoentrepreneur.urssaf.fr, chacun pour sa micro-entreprise. À déclarer même à 0 €.</p></div><a class="btn" href="https://autoentrepreneur.urssaf.fr" target="_blank" rel="noopener">Ouvrir le site URSSAF</a></div><div class="grid2 even">${cards}</div><p class="note" style="margin-top:14px">Estimation : 25,6 % (BNC 2026) ou environ 19,2 % avec l'ACRE. Le montant exact est calculé par l'URSSAF.</p>`;
 };
 VIEWS.reglages = function () {
-  const field = (k, f, l, h, t) => `<label class="f${t === "area" ? " full" : ""}">${l}${h ? ` <span class="h">${h}</span>` : ""}${t === "area" ? `<textarea data-k="${k}" data-f="${f}">${esc(em(k)[f])}</textarea>` : `<input data-k="${k}" data-f="${f}" value="${esc(em(k)[f])}">`}</label>`;
-  return `<div class="head"><div><h1>Réglages</h1><p>Informations reprises sur les devis, factures et mails.</p></div></div>
-  <div class="grid2 even">${["hugo", "lucas"].map((k) => `<div class="card"><h2>${esc(em(k).nom)} EI</h2><div class="fgrid">${field(k, "nom", "Nom")}${field(k, "siret", "SIRET / SIREN", "9 chiffres en attendant les 14 du SIRET")}${field(k, "email", "Email")}${field(k, "tel", "Téléphone", "facultatif")}${field(k, "adresse", "Adresse de l'entreprise", "", "area")}${field(k, "iban", "IBAN")}${field(k, "bic", "BIC")}
-    <label class="f full">Lien de paiement par carte <span class="h">SumUp, Stripe ou PayPal, facultatif</span><input data-k="${k}" data-f="lien" value="${esc(em(k).lien)}" placeholder="https://"></label>
-    <label class="f">Déclaration URSSAF<select data-k="${k}" data-f="periodicite"><option value="trimestrielle"${em(k).periodicite !== "mensuelle" ? " selected" : ""}>Trimestrielle</option><option value="mensuelle"${em(k).periodicite === "mensuelle" ? " selected" : ""}>Mensuelle</option></select></label>
-    <label class="f">ACRE la 1re année<select data-k="${k}" data-f="acre"><option value="1"${em(k).acre ? " selected" : ""}>Oui (≈ 19,2 %)</option><option value="0"${!em(k).acre ? " selected" : ""}>Non (25,6 %)</option></select></label></div></div>`).join("")}</div>
-  <div class="card" style="margin-top:16px"><h2>Règles automatiques</h2><div class="fgrid">
-    <label class="f">Validité des devis (jours)<input id="sValid" type="number" min="1" value="${cfg().validite}"></label>
-    <label class="f">Délai de paiement des factures (jours)<input id="sDelay" type="number" min="0" value="${cfg().delai}"></label>
-    <label class="f">Acompte à la commande (%)<input id="sDeposit" type="number" min="0" max="100" value="${cfg().acompte}"></label>
-    <label class="f">Relance des prospects après (jours)<input id="sRel" type="number" min="1" value="${cfg().relance_prospect}"></label></div></div>
-  <div class="card" style="margin-top:16px"><h2>Envoi automatique aux prospects</h2><p class="note" style="margin-bottom:12px">Du lundi au vendredi entre 9 h et 11 h, l'appli envoie toute seule le 1er mail aux prospects « à contacter » qui ont une adresse (priorité sous 50), puis une seule relance s'ils n'ont pas répondu. Un prospect qui répond n'est plus relancé, et « STOP » l'arrête. Les mails partent de equipe@tissaweb.fr, signés Hugo.</p><div class="fgrid">
-    <label class="f">Envoi auto<select id="sAuto"><option value="1"${cfg().auto_prospect === true ? " selected" : ""}>Activé</option><option value="0"${cfg().auto_prospect !== true ? " selected" : ""}>Coupé</option></select></label>
-    <label class="f">Mails auto par jour (max)<input id="sAutoN" type="number" min="1" max="20" value="${cfg().auto_par_jour || 5}"></label>
-    <label class="f">Relance auto après (jours)<input id="sAutoR" type="number" min="2" max="30" value="${cfg().auto_relance_jours || 7}"></label></div></div>
-  <div class="actions" style="margin-top:16px"><button class="btn primary" type="button" id="saveCfg">Enregistrer les réglages</button></div>
-  <div class="card" style="margin-top:16px"><h2>Notifications</h2><p class="note" style="margin-bottom:12px">Reçois une notification pour chaque nouvelle demande, chaque nouveau mail, et un résumé chaque matin à 8 h. À activer sur chaque appareil (iPhone : depuis l'icône de l'écran d'accueil).</p><button class="btn primary" type="button" data-pushon>Activer sur cet appareil</button></div>
-  ${reglagesExtra()}
-  <div class="card" style="margin-top:16px"><h2>Équipe</h2><ul class="list">${D.equipe.map((u) => `<li class="item"><div><b>${esc(u.nom)}</b><small>${esc(u.email)}</small></div></li>`).join("")}</ul></div>`;
+  if (!S.tplEdit) S.tplEdit = JSON.parse(JSON.stringify(modeles()));
+  const field = (k, f, l, h, t, attr) => `<label class="f${t === "area" ? " full" : ""}">${l}${h ? ` <span class="h">${h}</span>` : ""}${t === "area" ? `<textarea data-k="${k}" data-f="${f}">${esc(em(k)[f])}</textarea>` : `<input data-k="${k}" data-f="${f}" value="${esc(em(k)[f])}"${attr || ""}>`}</label>`;
+  const n = D.pub ? +D.pub.places_restantes : 5;
+  const SEC = [["set-ent", "Mon entreprise"], ["set-doc", "Devis et factures"], ["set-auto", "Envois automatiques"], ["set-tpl", "Modèles de réponse"], ["set-notif", "Notifications"], ["set-site", "Site"], ["set-team", "Équipe"], ["set-save", "Sauvegarde"]];
+  return `<div class="head"><div><h1>Réglages</h1><p>Tout se règle ici. Rien n'est enregistré tant que tu n'as pas cliqué sur « Enregistrer », en bas.</p></div></div>
+  <div class="set">
+  <nav class="set-nav" aria-label="Sommaire des réglages">${SEC.map((s) => `<button type="button" data-setgo="${s[0]}">${s[1]}</button>`).join("")}</nav>
+  <div class="set-body">
+    <section class="card set-sec" id="set-ent"><h2>Mon entreprise</h2><p class="note">Repris sur les devis, les factures et les mails. Chacun a sa micro-entreprise.</p>
+      <div class="set-2">${["hugo", "lucas"].map((k) => `<div class="set-em"><h3>${esc(em(k).nom)} EI</h3><div class="fgrid">${field(k, "nom", "Nom")}${field(k, "siret", "SIRET / SIREN", "9 chiffres en attendant les 14 du SIRET", "", ' inputmode="numeric"')}${field(k, "email", "Email", "", "", ' type="email" inputmode="email" autocapitalize="off"')}${field(k, "tel", "Téléphone", "facultatif", "", ' type="tel" inputmode="tel"')}${field(k, "adresse", "Adresse de l'entreprise", "", "area")}${field(k, "iban", "IBAN")}${field(k, "bic", "BIC")}
+        <label class="f full">Lien de paiement par carte <span class="h">SumUp, Stripe ou PayPal, facultatif</span><input data-k="${k}" data-f="lien" value="${esc(em(k).lien)}" placeholder="https://" inputmode="url" autocapitalize="off"></label>
+        <label class="f">Déclaration URSSAF<select data-k="${k}" data-f="periodicite"><option value="trimestrielle"${em(k).periodicite !== "mensuelle" ? " selected" : ""}>Trimestrielle</option><option value="mensuelle"${em(k).periodicite === "mensuelle" ? " selected" : ""}>Mensuelle</option></select></label>
+        <label class="f">ACRE la 1re année<select data-k="${k}" data-f="acre"><option value="1"${em(k).acre ? " selected" : ""}>Oui (≈ 19,2 %)</option><option value="0"${!em(k).acre ? " selected" : ""}>Non (25,6 %)</option></select></label></div></div>`).join("")}</div></section>
+    <section class="card set-sec" id="set-doc"><h2>Devis et factures</h2><p class="note">Règles appliquées à chaque nouveau document.</p><div class="fgrid three">
+      <label class="f">Validité des devis <span class="h">en jours</span><input id="sValid" type="number" inputmode="numeric" min="1" value="${cfg().validite}"></label>
+      <label class="f">Délai de paiement des factures <span class="h">en jours</span><input id="sDelay" type="number" inputmode="numeric" min="0" value="${cfg().delai}"></label>
+      <label class="f">Acompte à la commande <span class="h">en %</span><input id="sDeposit" type="number" inputmode="numeric" min="0" max="100" value="${cfg().acompte}"></label></div></section>
+    <section class="card set-sec" id="set-auto"><h2>Envois automatiques</h2><p class="note">Du lundi au vendredi entre 9 h et 11 h, l'appli envoie toute seule le 1er mail aux prospects « à contacter » qui ont une adresse (priorité sous 50), puis une seule relance s'ils n'ont pas répondu. Un prospect qui répond n'est plus relancé, et « STOP » l'arrête. Les mails partent de equipe@tissaweb.fr, signés Hugo.</p><div class="fgrid">
+      <label class="f">Envoi automatique<select id="sAuto"><option value="1"${cfg().auto_prospect === true ? " selected" : ""}>Activé</option><option value="0"${cfg().auto_prospect !== true ? " selected" : ""}>Coupé</option></select></label>
+      <label class="f">Mails automatiques par jour <span class="h">maximum</span><input id="sAutoN" type="number" inputmode="numeric" min="1" max="20" value="${cfg().auto_par_jour || 5}"></label>
+      <label class="f">Relance automatique après <span class="h">en jours</span><input id="sAutoR" type="number" inputmode="numeric" min="2" max="30" value="${cfg().auto_relance_jours || 7}"></label>
+      <label class="f">Rappel « à relancer » après un mail envoyé à la main <span class="h">en jours</span><input id="sRel" type="number" inputmode="numeric" min="1" value="${cfg().relance_prospect}"></label></div></section>
+    <section class="card set-sec" id="set-tpl"><h2>Modèles de réponse</h2><p class="note">Les boutons « Réponses prêtes » qui apparaissent quand tu réponds à un mail. Tu peux écrire <code>{prenom}</code>, <code>{entreprise}</code> et <code>{lien}</code> (lien de l'aperçu du site) : ils sont remplacés tout seuls quand l'information est connue. La signature est ajoutée à l'envoi.</p><div id="tplBox">${tplEditHTML()}</div></section>
+    <section class="card set-sec" id="set-notif"><h2>Notifications</h2><p class="note">Reçois une notification pour chaque nouvelle demande, chaque nouveau mail, et un résumé chaque matin à 8 h. À activer sur chaque appareil (iPhone : depuis l'icône de l'écran d'accueil).</p><div class="actions"><button class="btn" type="button" data-pushon>Activer sur cet appareil</button></div></section>
+    <section class="card set-sec" id="set-site"><h2>Site</h2><p class="note">Nombre de places encore disponibles à −30 %. Le compteur s'affiche sur tissaweb.fr (à 0, il disparaît).</p><div class="fgrid three"><label class="f">Places restantes<input id="sPlaces" type="number" inputmode="numeric" min="0" max="20" value="${isNaN(n) ? 5 : n}"></label></div></section>
+    <section class="card set-sec" id="set-team"><h2>Équipe</h2><ul class="list">${D.equipe.map((u) => `<li class="item"><div><b>${esc(u.nom)}</b><small>${esc(u.email)}</small></div></li>`).join("")}</ul></section>
+    <section class="card set-sec" id="set-save"><h2>Sauvegarde</h2><p class="note">Télécharge toutes vos données (clients, prospects, devis, factures, agenda, notes, mails) dans un fichier Excel. Pratique pour garder une copie ou pour ton comptable.</p><div class="actions"><button class="btn" type="button" data-export>Télécharger en Excel</button></div></section>
+  </div></div>
+  <div class="savebar"><span class="note" id="saveState">${S.setDirty ? "Changements non enregistrés" : "Aucun changement à enregistrer"}</span><button class="btn primary" type="button" id="saveCfg"${S.setDirty ? "" : " disabled"}>Enregistrer</button></div>`;
 };
 
 /* ================= panneaux ================= */
@@ -751,22 +834,12 @@ function closeSheet() { $("sheet").hidden = true; S.sheetRender = null; S.mail =
 function sheetDemande(id) {
   openSheet("Demande du site", () => {
     const d = byId("demandes", id); if (!d) return "<p>Introuvable.</p>";
-    const m = mailDemande(d); S.mail = m; const dv = d.client_id ? D.pieces.find((p) => p.client_id === d.client_id && p.type === "devis") : null;
     return `<div class="row"><span class="chip ${DSTAT[d.statut] ? DSTAT[d.statut][1] : ""}">${DSTAT[d.statut] ? DSTAT[d.statut][0] : esc(d.statut)}</span><span class="note">Reçue ${ago(d.created_at)}${d.traite_par ? " · traitée par " + esc(d.traite_par) : ""}</span></div>
     <div class="card"><h2>${esc(d.nom)}</h2><div class="fgrid"><div><span class="eyebrow">Email</span><br><a href="mailto:${esc(d.email)}">${esc(d.email)}</a></div><div><span class="eyebrow">Téléphone</span><br>${d.telephone ? `<a href="tel:${esc(d.telephone.replace(/\s/g, ""))}">${esc(d.telephone)}</a>` : "—"}</div><div><span class="eyebrow">Activité</span><br>${esc(d.activite || "—")}</div><div><span class="eyebrow">Offre</span><br>${esc(d.offre || "—")}</div>${d.message ? `<div class="full"><span class="eyebrow">Message</span><p style="margin:4px 0 0;white-space:pre-line">${esc(d.message)}</p></div>` : ""}</div></div>
-    <div class="actions">${d.statut !== "convertie" ? `<button class="btn primary" type="button" data-dem2devis="${d.id}">Créer le client et le devis</button>` : dv ? `<button class="btn primary" type="button" data-piece="${dv.id}">Voir le devis ${esc(dv.numero)}</button>` : ""}${d.statut === "nouvelle" ? `<button class="btn" type="button" data-demstat="repondu" data-id="${d.id}">Marquer comme répondu</button>` : ""}${d.statut !== "archivee" ? `<button class="btn ghost" type="button" data-demstat="archivee" data-id="${d.id}">Archiver</button>` : ""}<button class="btn ghost danger" type="button" data-demstat="spam" data-id="${d.id}">Spam</button><button class="btn ghost danger" type="button" data-danger data-deldem="${d.id}">Supprimer</button></div>
-    ${mailBlock(m, { kind: "demande", id: d.id })}`;
+    <div class="actions">${demActs(d, "btn")}${d.statut === "nouvelle" ? `<button class="btn" type="button" data-demstat="repondu" data-id="${d.id}">Marquer comme répondu</button>` : ""}${d.statut !== "archivee" ? `<button class="btn ghost" type="button" data-demstat="archivee" data-id="${d.id}">Archiver</button>` : ""}<button class="btn ghost danger" type="button" data-demstat="spam" data-id="${d.id}">Spam</button><button class="btn ghost danger" type="button" data-danger data-deldem="${d.id}">Supprimer</button></div>
+`;
   });
 }
-/* réglages émetteur : enregistrement automatique (évite de perdre l'IBAN si l'appli se recharge) */
-let cfgT = null;
-async function autoSaveEm() {
-  const c = JSON.parse(JSON.stringify(cfg())); c.emetteurs = { hugo: em("hugo"), lucas: em("lucas") };
-  document.querySelectorAll("[data-k][data-f]").forEach((i) => { let v = i.value.trim(); if (i.dataset.f === "acre") v = v === "1"; c.emetteurs[i.dataset.k][i.dataset.f] = v; });
-  await saveCfg(c); S.cfgDirty = false; toast("Enregistré automatiquement");
-}
-document.addEventListener("input", (e) => { if (!e.target.matches || !e.target.matches("[data-k][data-f]")) return; S.cfgDirty = true; clearTimeout(cfgT); cfgT = setTimeout(() => autoSaveEm().catch(() => {}), 900); });
-document.addEventListener("change", (e) => { if (!e.target.matches || !e.target.matches("[data-k][data-f]")) return; S.cfgDirty = true; clearTimeout(cfgT); autoSaveEm().catch(() => {}); });
 const PDF = ["pEnt", "pAct", "pTel", "pMail", "pAdr", "pAng", "pNotes"], PDK = (id) => "tw-pdraft-" + (id || "new");
 function pDraft(id) { try { return JSON.parse(localStorage.getItem(PDK(id)) || "null"); } catch (e) { return null; } }
 function pDraftDel(id) { try { localStorage.removeItem(PDK(id)); } catch (e) {} }
@@ -1376,7 +1449,7 @@ VIEWS.messages = function () {
   const item = (c) => {
     const m = c.last, att = c.msgs.some((x) => x.has_attachments || (x.pieces_jointes || []).length);
     const tags = `${catChip(c.cat).trim()}${c.unread > 1 ? `<span class="chip info ml-x">${c.unread} non lus</span>` : ""}${m.boite === "equipe" ? `<span class="chip ml-x">equipe@</span>` : ""}${c.msgs.length > 1 ? `<span class="ml-n ml-x">${c.msgs.length} messages</span>` : ""}${att ? `<span class="ml-n">${ic("clip")}</span>` : ""}`;
-    return `<li class="ml-li"><span class="ml-swipe" aria-hidden="true">${ic("archive")}${arch ? "Désarchiver" : "Archiver"}</span><a class="ml-it${c.unread ? " un" : ""}${c.email === key ? " sel" : ""}" data-key="${esc(c.email)}" href="#messages/${encodeURIComponent(c.email)}"${c.email === key ? ' aria-current="true"' : ""}>
+    return `<li class="ml-li"><span class="ml-swipe" aria-hidden="true">${ic("archive")}${arch ? "Désarchiver" : "Archiver"}</span><a class="ml-it${c.unread ? " un" : ""}${c.email === key ? " sel" : ""}${!key && c.email === S.msgCur ? " cur" : ""}" data-key="${esc(c.email)}" href="#messages/${encodeURIComponent(c.email)}"${c.email === key ? ' aria-current="true"' : ""}>
       ${avatar(c.name, c.email)}
       <span class="ml-main"><span class="ml-top">${c.unread ? `<i class="dot" role="img" aria-label="Non lu"></i>` : ""}<b>${esc(c.name)}</b><time>${whenShort(m.date)}</time></span>
         <span class="ml-subj">${m.direction === "out" ? `<i>Vous : </i>` : ""}${esc(m.subject || "(sans objet)")}</span>
@@ -1386,7 +1459,7 @@ VIEWS.messages = function () {
   return `<div class="mail${key ? " reading" : ""}">
   <section class="mail-list" aria-label="Conversations">
     <div class="ml-head">
-      <div class="ml-title"><h1>${arch ? "Archives" : "Mails"}</h1></div>
+      <div class="ml-title"><h1>${arch ? "Archives" : "Mails"}</h1><button class="iconbtn kb-q" type="button" data-kbhelp title="Raccourcis clavier" aria-label="Raccourcis clavier">?</button></div>
       <div class="ml-search"><input id="qMsg" type="search" placeholder="Chercher un nom, un objet" value="${esc(S.qMsg || "")}" aria-label="Chercher dans les mails" enterkeyhint="search"><button class="iconbtn" type="button" data-syncmail title="Relever les mails maintenant" aria-label="Relever les mails maintenant">${ic("refresh")}</button><button class="btn primary" type="button" data-compose-new aria-label="Écrire un mail">${ic("pen")}<span>Écrire</span></button></div>
       <div class="ml-filters"><select id="fMsgScope" aria-label="Afficher les mails de"><option value=""${!sc ? " selected" : ""}>Tout le monde</option><option value="sites"${sc === "sites" ? " selected" : ""}>Commerçants (${base.length - nEco})</option><option value="ecoles"${sc === "ecoles" ? " selected" : ""}>Écoles (${nEco})</option></select>
         <div class="tabs scroll" role="group" aria-label="Filtrer les mails">${tab("", "Tous")}${tab("nonlus", "Non lus", nUn, "info")}${["accepte", "question", "refus", "absence", "non_distribue", "pub", "spam"].filter((k) => cnt[k]).map((k) => tab(k, CAT[k][0], cnt[k])).join("")}<button type="button" class="tab${arch ? " on" : ""}" data-msgarch aria-pressed="${arch}">${ic("archive")}Archives</button></div></div>
@@ -1434,7 +1507,7 @@ function convReader(key) {
     </header>
     <div class="mr-thread">${msgs.map(one).join("")}</div>
     <section class="reply" id="reply"><h3>${ic("reply")}<span>Répondre à ${esc(c.name)}</span><button class="iconbtn reply-x" type="button" data-replyclose aria-label="Fermer la réponse">${ic("x")}</button></h3>
-      ${composerHTML({ key: "conv:" + key, to: (lastIn && lastIn.from_email) || (last.direction === "out" ? last.to_email : "") || key, from: (lastIn || last).boite || "contact", subject: reSubj, body: "", client_id: cli ? cli.id : null, prospect_id: pro ? pro.id : null, in_reply_to: lastIn ? lastIn.message_id : null }, true)}
+      ${composerHTML({ key: "conv:" + key, to: (lastIn && lastIn.from_email) || (last.direction === "out" ? last.to_email : "") || key, from: (lastIn || last).boite || "contact", subject: reSubj, body: "", client_id: cli ? cli.id : null, prospect_id: pro ? pro.id : null, in_reply_to: lastIn ? lastIn.message_id : null, tpl: { cat: (lastIn && lastIn.categorie) || c.cat || "", prenom: /no-?reply|notification|mailer-daemon|postmaster|newsletter/.test(key) ? "" : cli ? prenomDe(cli.nom, cli.entreprise, true) : prenomDe(lastIn && lastIn.from_name, pro && pro.entreprise), entreprise: (cli && cli.entreprise) || (pro && pro.entreprise) || "", lien: pro && window.TWEssai ? TWEssai.lien(pro.entreprise, pvMetier(pro)) : cli && cli.entreprise && window.TWEssai ? TWEssai.lien(cli.entreprise, TWEssai.metier(cli.activite)) : "" } }, true)}
     </section>
     <nav class="mr-bar" aria-label="Actions sur la conversation"><button class="btn primary" type="button" data-goreply>${ic("reply")}Répondre</button><button class="btn" type="button" data-convarch="${esc(key)}">${ic("archive")}${c.archived ? "Désarchiver" : "Archiver"}</button><button class="btn" type="button" data-convmenu="${esc(key)}" aria-label="Autres actions">${ic("dots")}</button></nav>`;
 }
@@ -1451,6 +1524,83 @@ function markRead(key) {
   sb.from("messages").update({ lu: true }).in("id", ids).then(() => { S._marking = false; D.messages.forEach((m) => { if (ids.includes(m.id)) m.lu = true; }); bgRender(); }, () => { S._marking = false; });
 }
 /* ---------- Écrire / répondre ---------- */
+/* ---------- Réponses toutes prêtes (modifiables dans Réglages, enregistrées dans config.main.data.modeles_reponse) ---------- */
+const DEF_MODELES = [
+  { id: "rdv", nom: "Proposer un rendez-vous", cat: "accepte", texte: "Bonjour {prenom},\n\nMerci pour votre réponse, cela me fait très plaisir !\n\nJe vous propose de passer vous voir pour vous montrer à quoi pourrait ressembler le site de {entreprise}. Cela prend une vingtaine de minutes, sans engagement.\n\nSeriez-vous disponible :\n- [jour] à [heure] ;\n- ou [jour] à [heure] ?\n\nSi un autre moment vous arrange, dites-le-moi simplement.\n\nBien à vous," },
+  { id: "appel", nom: "Proposer un appel", cat: "accepte", texte: "Bonjour {prenom},\n\nMerci pour votre réponse !\n\nLe plus simple est que je vous appelle pour en parler : dix minutes suffisent.\n\nQuel moment vous arrange le mieux ?\n- [jour] vers [heure] ;\n- ou [jour] vers [heure].\n\nÀ quel numéro puis-je vous joindre ?\n\nBien à vous," },
+  { id: "tarifs", nom: "Donner les tarifs", cat: "question", texte: "Bonjour {prenom},\n\nMerci pour votre message.\n\nNos tarifs sont fixes, sans surprise :\n- Essentiel : 450 € (315 € avec l'offre de lancement). Un site d'une page sur-mesure, adapté au téléphone, avec bouton d'appel et formulaire de contact ;\n- Professionnel : 850 € (595 € avec l'offre de lancement). Jusqu'à 5 pages, galerie photos, avis, plan d'accès et référencement local.\n\nLe détail est ici : https://tissaweb.fr/#tarifs\n\nLe site est livré en 7 jours. Souhaitez-vous que je vous prépare gratuitement un aperçu pour {entreprise} ?\n\nBien à vous," },
+  { id: "refus", nom: "Remercier (refus)", cat: "refus", texte: "Bonjour {prenom},\n\nMerci d'avoir pris le temps de me répondre. C'est bien noté, je ne vous relancerai pas.\n\nSi un jour vous avez besoin d'un site pour {entreprise}, vous pouvez m'écrire à tout moment.\n\nBonne continuation," },
+  { id: "merci", nom: "Merci, je reviens vers vous", cat: "", texte: "Bonjour {prenom},\n\nMerci pour votre message, je l'ai bien reçu.\n\nJe regarde cela et je reviens vers vous très vite.\n\nBien à vous," },
+  { id: "apercu", nom: "Envoyer le lien de l'aperçu", cat: "", texte: "Bonjour {prenom},\n\nVoici un aperçu de ce que pourrait être le site de {entreprise}, à votre nom :\n{lien}\n\nCe n'est qu'une première idée : les couleurs, les textes et les photos seront les vôtres.\n\nQu'en pensez-vous ?\n\nBien à vous," }
+];
+function modeles() { const m = cfg().modeles_reponse; return Array.isArray(m) && m.length ? m : DEF_MODELES; }
+const PRENOM_NON = /^(salon|institut|garage|boulangerie|restaurant|contact|accueil|service|direction|secr[ée]tariat|sarl|sas|eurl|les?|la|chez|mail|info|admin|admissions?|[ée]quipe|cabinet|agence|soci[ée]t[ée]|ets|mairie|[ée]cole|lyc[ée]e|cfa|centre|atelier|pizzeria|plomberie|boutique|maison|team|support|notification|no-?reply|mr|mme|monsieur|madame|dr|microsoft|google|apple|netlify|supabase|facebook|meta|linkedin|instagram|tiktok|mail)$/i;
+/* prénom probable d'après le nom affiché (« Nathalie Perrin » → Nathalie) ; rien si ça ressemble à un nom de commerce */
+function prenomDe(nom, entreprise, seul) {
+  nom = String(nom || "").trim(); if (!nom || /[@\d]/.test(nom) || (entreprise && nom.toLowerCase() === String(entreprise).toLowerCase())) return "";
+  const w = nom.split(/\s+/); if (w.length > 4 || (w.length < 2 && !seul)) return "";
+  const p = w[0].replace(/[^\p{L}-]/gu, ""); if (p.length < 3 || PRENOM_NON.test(p)) return "";
+  return p.toLowerCase().replace(/(^|-)\p{L}/gu, (c) => c.toUpperCase());
+}
+function tplFill(t, x) {
+  x = x || {};
+  return String(t || "").replace(/[ \t]*\{prenom\}/g, x.prenom ? " " + x.prenom : "").replace(/\{entreprise\}/g, x.entreprise || "votre entreprise").replace(/\{lien\}/g, x.lien || "https://tissaweb.fr/#essai").replace(/\{moi\}/g, S.me ? S.me.nom.split(" ")[0] : "");
+}
+function tplRow(o) {
+  const cat = (o.tpl && o.tpl.cat) || "", rank = (m) => (cat && m.cat === cat ? 0 : !m.cat ? 1 : 2);
+  const list = modeles().map((m, i) => [m, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  return `<div class="tpl" role="group" aria-label="Réponses toutes prêtes"><span class="tpl-l">Réponses prêtes</span><div class="tpl-s">${list.map((m) => `<button type="button" class="tab${cat && m.cat === cat ? " ok sug" : ""}" data-tpl="${esc(m.id)}">${esc(m.nom)}</button>`).join("")}</div></div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tpl]"); if (!b) return;
+  const root = b.closest("[data-composer]"); if (!root) return;
+  const key = root.dataset.composer, o = S.composers[key] || {}, m = modeles().find((x) => String(x.id) === b.dataset.tpl), ta = root.querySelector('[data-m="body"]'); if (!m || !ta) return;
+  const txt = tplFill(m.texte, o.tpl), cur = ta.value.trim(); S.tplLast = S.tplLast || {};
+  if (cur && cur !== S.tplLast[key] && !b.dataset.sure) { // tu as déjà écrit quelque chose : on demande avant d'écraser
+    b.dataset.sure = "1"; const l = b.textContent; b.textContent = "Remplacer mon texte ?"; b.classList.add("ask");
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = l; b.classList.remove("ask"); } }, 3000); return;
+  }
+  ta.value = txt; (S.drafts[key] = S.drafts[key] || {}).body = txt; S.tplLast[key] = txt.trim();
+  root.querySelectorAll("[data-tpl]").forEach((x) => x.classList.toggle("on", x === b));
+  ta.focus({ preventScroll: true }); const i = txt.indexOf("["), j = i >= 0 ? txt.indexOf("]", i) : -1;
+  try { if (j > 0) ta.setSelectionRange(i, j + 1); else ta.setSelectionRange(txt.length, txt.length); } catch (x) {}
+  ta.scrollTop = 0; if (!phone()) ta.style.height = Math.min(380, ta.scrollHeight + 6) + "px";
+});
+/* éditeur des modèles (page Réglages) */
+const TPL_CATS = [["", "Toujours proposé"], ["accepte", "Quand le mail est classé « Accepte »"], ["question", "Quand le mail est classé « Question »"], ["refus", "Quand le mail est classé « Refus »"], ["absence", "Quand le mail est classé « Absence »"]];
+function tplEditHTML() {
+  return `${S.tplEdit.map((m, i) => `<div class="tpl-ed"><div class="fgrid"><label class="f">Nom du bouton<input data-ti="${i}" data-tf="nom" value="${esc(m.nom)}"></label><label class="f">Mis en avant<select data-ti="${i}" data-tf="cat">${TPL_CATS.map(([k, l]) => `<option value="${k}"${(m.cat || "") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label><label class="f full">Texte<textarea data-ti="${i}" data-tf="texte" rows="7">${esc(m.texte)}</textarea></label></div><div class="actions"><button class="btn sm ghost danger" type="button" data-danger data-tpldel="${i}">Supprimer ce modèle</button></div></div>`).join("")}
+  <div class="actions"><button class="btn sm" type="button" data-tpladd>${ic("plus")}Ajouter un modèle</button><button class="btn sm ghost" type="button" data-danger data-tplreset>Remettre les modèles d'origine</button></div>`;
+}
+function setTouched() { S.setDirty = true; const b = $("saveCfg"); if (b) { b.disabled = false; $("saveState").textContent = "Changements non enregistrés"; } }
+document.addEventListener("input", (e) => { const t = e.target; if (t.dataset && t.dataset.tf && S.tplEdit && S.tplEdit[+t.dataset.ti]) S.tplEdit[+t.dataset.ti][t.dataset.tf] = t.value; });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tpladd],[data-tpldel],[data-tplreset]"); if (!b || !S.tplEdit) return;
+  if (b.hasAttribute("data-tpladd")) S.tplEdit.push({ id: "m" + Date.now().toString(36), nom: "Nouveau modèle", cat: "", texte: "Bonjour {prenom},\n\n\n\nBien à vous," });
+  else if (b.dataset.tpldel != null) S.tplEdit.splice(+b.dataset.tpldel, 1);
+  else S.tplEdit = JSON.parse(JSON.stringify(DEF_MODELES));
+  $("tplBox").innerHTML = tplEditHTML(); setTouched();
+});
+const setDirtyOn = (e) => { if (S.view === "reglages" && e.target.closest && e.target.closest(".set-body") && e.target.matches("input,select,textarea")) setTouched(); };
+document.addEventListener("input", setDirtyOn); document.addEventListener("change", setDirtyOn);
+window.addEventListener("beforeunload", (e) => { if (S.setDirty) { e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-setgo]"); if (!b) return; const s = $(b.dataset.setgo); if (s) s.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+/* un seul enregistrement pour toute la page Réglages */
+async function saveSettings(quiet) {
+  const c = JSON.parse(JSON.stringify(cfg())); c.emetteurs = { hugo: em("hugo"), lucas: em("lucas") };
+  document.querySelectorAll("[data-k][data-f]").forEach((i) => { let v = i.value.trim(); if (i.dataset.f === "acre") v = v === "1"; c.emetteurs[i.dataset.k][i.dataset.f] = v; });
+  if ($("sValid")) { c.validite = +$("sValid").value || 30; c.delai = Math.max(0, +$("sDelay").value || 0); c.acompte = Math.min(100, Math.max(0, +$("sDeposit").value || 0)); c.relance_prospect = +$("sRel").value || 5; }
+  if ($("sAuto")) { c.auto_prospect = $("sAuto").value === "1"; c.auto_par_jour = Math.min(20, Math.max(1, +$("sAutoN").value || 5)); c.auto_relance_jours = Math.min(30, Math.max(2, +$("sAutoR").value || 7)); }
+  if (S.tplEdit) {
+    const clean = S.tplEdit.map((m) => ({ id: String(m.id), nom: String(m.nom || "").trim() || "Modèle", cat: m.cat || "", texte: String(m.texte || "") })).filter((m) => m.texte.trim());
+    if (Array.isArray((D.config.data || {}).modeles_reponse) || JSON.stringify(clean) !== JSON.stringify(DEF_MODELES)) c.modeles_reponse = clean;
+  }
+  const places = $("sPlaces") ? Math.max(0, Math.min(20, parseInt($("sPlaces").value, 10) || 0)) : null, old = D.pub ? +D.pub.places_restantes : null;
+  S.setDirty = false; S.tplEdit = null;
+  await saveCfg(c);
+  if (places != null && places !== old) { const { data, error } = await sb.from("config").upsert({ id: "public", data: Object.assign({}, D.pub || {}, { places_restantes: places }) }).select().single(); if (error) dbErr(error); D.pub = data.data; }
+  toast("Réglages enregistrés"); if (!quiet) render();
+}
 function composerHTML(o, compact) {
   const key = o.key || "new"; S.composers[key] = o;
   const d = Object.assign({ from: o.from || (o.ctx && o.ctx.kind === "prospect" ? "equipe" : "contact"), to: o.to || "", subject: o.subject || "", body: o.body || "", att: o.pieceId || "" }, S.drafts[key] || {});
@@ -1459,10 +1609,10 @@ function composerHTML(o, compact) {
   const fTo = `<label class="f full">À<input data-m="to" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(d.to)}" placeholder="adresse@client.fr" autocomplete="off"></label>`;
   const fSub = `<label class="f full">Objet<input data-m="subject" value="${esc(d.subject)}"></label>`;
   const fAtt = ps.length ? `<label class="f full">Joindre un document<select data-m="att"><option value="">Aucun</option>${ps.map((p) => `<option value="${p.id}"${p.id === d.att ? " selected" : ""}>${kindLabel(p)} ${esc(p.numero)} · ${eur(total(p))}</option>`).join("")}</select></label>` : "";
-  const fBody = `<label class="f full">${compact ? `<span class="sr">Ta réponse</span>` : "Message"}<textarea data-m="body" data-fk="body:${esc(key)}" placeholder="${compact ? "Écris ta réponse ici…" : ""}" style="min-height:${compact ? 130 : d.body ? 260 : 160}px">${esc(d.body)}</textarea></label>`;
+  const fBody = `<label class="f full">${compact ? `<span class="sr">Ta réponse</span>` : "Message"}<textarea data-m="body" data-fk="body:${esc(key)}" placeholder="${compact ? "Écris ta réponse ici…" : ""}" style="min-height:${compact ? (d.body && d.body.length > 200 ? 260 : 130) : d.body ? 260 : 160}px">${esc(d.body)}</textarea></label>`;
   return `<div class="composer" data-composer="${esc(key)}">${compact
-    ? `<div class="fgrid">${fBody}</div><details class="more" data-fold="cmp:${esc(key)}"${foldOpen("cmp:" + key, false)}><summary>Changer l'objet, le destinataire${ps.length ? ", joindre un devis ou une facture" : ""}</summary><div class="fgrid">${fTo}${fSub}${fFrom}${fAtt}</div></details>`
-    : `<div class="fgrid">${fFrom}${fTo}${fSub}${fBody}${fAtt}</div>`}
+    ? `${o.tpl ? tplRow(o) : ""}<div class="fgrid">${fBody}</div><details class="more" data-fold="cmp:${esc(key)}"${foldOpen("cmp:" + key, false)}><summary>Changer l'objet, le destinataire${ps.length ? ", joindre un devis ou une facture" : ""}</summary><div class="fgrid">${fTo}${fSub}${fFrom}${fAtt}</div></details>`
+    : `<div class="fgrid">${fFrom}${fTo}${fSub}${o.tpl ? `<div class="full">${tplRow(o)}</div>` : ""}${fBody}${fAtt}</div>`}
   <div class="composer-foot"><button class="btn primary" type="button" data-sendmail>${ic("send")}${compact ? "Envoyer la réponse" : "Envoyer"}</button><p class="note">Signé ${esc(me || "TissaWeb")} : ta signature (logo, nom, coordonnées) est ajoutée toute seule à l'envoi.</p></div></div>`;
 }
 document.addEventListener("click", (e) => {
@@ -1618,7 +1768,7 @@ document.addEventListener("click", async (ev) => {
     if (t.hasAttribute("data-bulk")) return sheetBulk();
     if (t.hasAttribute("data-bulkgo")) return bulkSend(t);
     if (ds.conv) return openConv(ds.conv);
-    if (t.hasAttribute("data-compose-new")) return sheetCompose({ key: "new", to: "", subject: "", body: "" });
+    if (t.hasAttribute("data-compose-new")) return sheetCompose({ key: "new", to: "", subject: "", body: "", tpl: {} });
     if (t.hasAttribute("data-compose")) { const c = S.mailCtx || {}, m = c.m || {}; const piece = c.kind === "piece" ? byId("pieces", c.id) : null; const pr = c.kind === "prospect" ? byId("prospects", c.id) : null; return sheetCompose({ key: "ctx:" + (c.kind || "") + ":" + (c.id || ""), to: m.to, subject: m.sub, body: m.body, pieceId: piece ? piece.id : "", client_id: piece ? piece.client_id : (c.kind === "demande" ? (byId("demandes", c.id) || {}).client_id : null), prospect_id: pr ? pr.id : null, ctx: c }, true); }
     if (t.hasAttribute("data-syncmail")) { t.disabled = true; t.classList.add("busy"); await syncMail(true); if (t.isConnected) { t.disabled = false; t.classList.remove("busy"); } return; }
     if (t.hasAttribute("data-msgarch")) { S.msgArch = !S.msgArch; S.msgCat = ""; S.msgMax = 80; return render(); }
@@ -1684,12 +1834,7 @@ document.addEventListener("click", async (ev) => {
       const r = ds.prsave ? await upd("prospects", ds.prsave, d) : await ins("prospects", d); pDraftDel(ds.prsave); toast("Prospect enregistré"); render(); return sheetProspect(r.id);
     }
     if (ds.prdel) { await del("prospects", ds.prdel); closeSheet(); return render(); }
-    if (t.id === "saveCfg") {
-      const c = JSON.parse(JSON.stringify(cfg())); c.emetteurs = { hugo: em("hugo"), lucas: em("lucas") };
-      document.querySelectorAll("[data-k]").forEach((i) => { let v = i.value.trim(); if (i.dataset.f === "acre") v = v === "1"; c.emetteurs[i.dataset.k][i.dataset.f] = v; });
-      c.validite = +$("sValid").value || 30; c.delai = Math.max(0, +$("sDelay").value || 0); c.acompte = Math.min(100, Math.max(0, +$("sDeposit").value || 0)); c.relance_prospect = +$("sRel").value || 5; if ($("sAuto")) { c.auto_prospect = $("sAuto").value === "1"; c.auto_par_jour = Math.min(20, Math.max(1, +$("sAutoN").value || 5)); c.auto_relance_jours = Math.min(30, Math.max(2, +$("sAutoR").value || 7)); }
-      await saveCfg(c); toast("Réglages enregistrés"); return render();
-    }
+    if (t.id === "saveCfg") return saveSettings();
     if (t.id === "notifBtn") { if (!("Notification" in window)) return toast("Notifications non disponibles sur cet appareil"); const r = await Notification.requestPermission(); return toast(r === "granted" ? "Notifications activées" : "Notifications refusées"); }
     if (t.id === "menuBtn") { const o = $("side").classList.toggle("open"); $("scrim").hidden = !o; t.setAttribute("aria-expanded", o ? "true" : "false"); return; }
     if (t.id === "logout") { await sb.auth.signOut(); location.reload(); }
@@ -1741,16 +1886,43 @@ function extraBadges() {
 }
 
 /* ----- agenda ----- */
+/* ----- agenda : vue semaine (ordinateur) ou liste par jour (téléphone) ----- */
+const mondayOf = (s) => addDays(s, -((new Date(s + "T12:00:00").getDay() + 6) % 7));
+const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 VIEWS.agenda = function () {
-  const now = Date.now(), list = D.rdv.slice().sort((a, b) => new Date(a.debut) - new Date(b.debut));
-  const next = list.filter((r) => new Date(r.debut).getTime() + (r.duree || 30) * 60000 >= now), past = list.filter((r) => !next.includes(r)).reverse().slice(0, 15);
-  const groups = []; next.forEach((r) => { const k = iso(new Date(r.debut)); let g = groups.find((x) => x.k === k); if (!g) groups.push(g = { k, d: r.debut, items: [] }); g.items.push(r); });
-  const item = (r) => `<li class="item rdv-it ${r.type || "rdv"}"><div class="rdv-time num">${hhmm(r.debut)}<small>${r.duree || 30} min</small></div><div><b>${esc(r.titre)}</b><small>${esc(RDV_TYPES[r.type] || "Rendez-vous")}${rdvLink(r) ? " · " + esc(rdvLink(r)) : ""}${r.lieu ? " · " + esc(r.lieu) : ""}${r.auteur ? " · " + esc(r.auteur) : ""}</small></div><button class="btn sm" type="button" data-rdv="${r.id}">Ouvrir</button></li>`;
-  return `<div class="head"><div><h1>Agenda</h1><p>Rendez-vous, appels et visites. Une notification te prévient 1 h avant.</p></div><button class="btn primary" type="button" data-rdvnew>+ Rendez-vous</button></div>
-  ${sql4Alert()}
-  ${groups.length ? groups.map((g) => `<div class="card agenda-day"><h2>${rdvDay(g.d)}</h2><ul class="list">${g.items.map(item).join("")}</ul></div>`).join("") : `<div class="card empty-state"><b>Aucun rendez-vous prévu</b><p class="note">Ajoute tes appels et visites de prospects : tu recevras un rappel sur ton téléphone.</p><button class="btn primary" type="button" data-rdvnew>Planifier un rendez-vous</button></div>`}
-  ${past.length ? `<details class="card past"><summary>Rendez-vous passés (${past.length})</summary><ul class="list">${past.map(item).join("")}</ul></details>` : ""}`;
+  const t = today(), w0 = S.agWeek || mondayOf(t), days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(w0, i)), wide = !phone();
+  const dOf = (r) => iso(new Date(r.debut)), evs = D.rdv.filter((r) => r.debut && dOf(r) >= days[0] && dOf(r) <= days[6]).sort((a, b) => new Date(a.debut) - new Date(b.debut));
+  const a = new Date(days[0] + "T12:00:00"), z = new Date(days[6] + "T12:00:00");
+  const title = `Semaine du ${a.getDate()}${a.getMonth() === z.getMonth() ? "" : " " + MOIS[a.getMonth()]} au ${z.getDate()} ${MOIS[z.getMonth()]} ${z.getFullYear()}`;
+  const later = D.rdv.filter((r) => r.debut && dOf(r) > days[6]).sort((x, y) => new Date(x.debut) - new Date(y.debut)).slice(0, 5);
+  const nav = `<div class="ag-nav"><button class="iconbtn" type="button" data-agw="-1" aria-label="Semaine précédente">${ic("back")}</button><button class="btn sm" type="button" data-agw="0"${w0 === mondayOf(t) ? ' aria-current="true"' : ""}>Aujourd'hui</button><button class="iconbtn" type="button" data-agw="1" aria-label="Semaine suivante">${ic("arrow")}</button><b class="ag-t">${title}</b></div>`;
+  const sub = (r) => `${esc(RDV_TYPES[r.type] || "Rendez-vous")}${rdvLink(r) ? " · " + esc(rdvLink(r)) : ""}${r.lieu ? " · " + esc(r.lieu) : ""}`;
+  let body;
+  if (wide) {
+    const HH = 52, hs = evs.map((r) => new Date(r.debut).getHours()), he = evs.map((r) => { const e = new Date(new Date(r.debut).getTime() + (r.duree || 30) * 60000); return e.getHours() + (e.getMinutes() ? 1 : 0); });
+    const h0 = Math.min(8, ...hs), h1 = Math.max(19, ...he, ...hs.map((h) => h + 1)), hours = []; for (let h = h0; h < h1; h++) hours.push(h);
+    const now = new Date(), nowTop = (now.getHours() + now.getMinutes() / 60 - h0) * HH;
+    const col = (day, i) => {
+      const list = evs.filter((r) => dOf(r) === day), ends = [];
+      list.forEach((r) => { const s = new Date(r.debut).getTime(), e = s + (r.duree || 30) * 60000; let c = ends.findIndex((x) => x <= s); if (c < 0) c = ends.length; ends[c] = e; r._c = c; });
+      const n = Math.max(1, ends.length);
+      return `<div class="ag-col${day === t ? " today" : ""}">${hours.map((h) => `<button type="button" class="ag-slot" data-agslot="${day}T${pad2(h)}:00" aria-label="Nouveau rendez-vous ${JOURS[i]} à ${h} h"></button>`).join("")}${list.map((r) => { const d = new Date(r.debut), top = (d.getHours() + d.getMinutes() / 60 - h0) * HH, hgt = Math.max(24, ((r.duree || 30) / 60) * HH - 2); return `<button type="button" class="ag-ev ${r.type || "rdv"}" data-rdv="${r.id}" style="top:${top.toFixed(0)}px;height:${hgt.toFixed(0)}px;left:calc(${(r._c * 100) / n}% + 2px);width:calc(${100 / n}% - 4px)" title="${esc(hhmm(r.debut) + " · " + r.titre)}"><b>${hhmm(r.debut)}</b> ${esc(r.titre)}${hgt > 40 ? `<small>${sub(r)}</small>` : ""}</button>`; }).join("")}${day === t && nowTop > 0 && nowTop < hours.length * HH ? `<i class="ag-now" style="top:${nowTop.toFixed(0)}px"></i>` : ""}</div>`;
+    };
+    body = `<div class="ag card"><div class="ag-head"><span></span>${days.map((d, i) => `<div class="ag-dh${d === t ? " today" : ""}"><small>${JOURS[i].slice(0, 3)}.</small><b>${+d.slice(8)}</b></div>`).join("")}</div>
+      <div class="ag-body" style="--hh:${HH}px"><div class="ag-hours">${hours.map((h) => `<span>${pad2(h)}:00</span>`).join("")}</div>${days.map(col).join("")}</div></div>
+      <p class="note ag-hint">Clique sur un créneau vide pour ajouter un rendez-vous à cette heure-là.</p>`;
+  } else {
+    body = days.map((d, i) => { const list = evs.filter((r) => dOf(r) === d); return `<div class="card agenda-day${d === t ? " today" : ""}${list.length ? "" : " none"}"><div class="card-h"><h2>${JOURS[i]} ${+d.slice(8)}${d === t ? ` <span class="chip ok">Aujourd'hui</span>` : ""}</h2><button class="iconbtn" type="button" data-agslot="${d}T10:00" aria-label="Ajouter un rendez-vous ${JOURS[i]}">${ic("plus")}</button></div>${list.length ? `<ul class="list">${list.map((r) => `<li class="item rdv-it click ${r.type || "rdv"}" data-rdv="${r.id}"><div class="rdv-time num">${hhmm(r.debut)}<small>${r.duree || 30} min</small></div><div><b>${esc(r.titre)}</b><small>${sub(r)}</small></div></li>`).join("")}</ul>` : `<p class="note">Rien de prévu</p>`}</div>`; }).join("");
+  }
+  return `<div class="head"><div><h1>Agenda</h1><p>Rendez-vous, appels et visites. Une notification te prévient 1 h avant.</p></div><button class="btn primary" type="button" data-rdvnew>${ic("plus")}Rendez-vous</button></div>
+  ${sql4Alert()}${nav}${body}
+  ${later.length ? `<div class="card ag-later"><h2>Ensuite</h2><ul class="list">${later.map((r) => `<li class="item click" data-rdv="${r.id}"><div><b>${esc(r.titre)}</b><small>${rdvDay(r.debut)} à ${hhmm(r.debut)} · ${sub(r)}</small></div></li>`).join("")}</ul></div>` : ""}`;
 };
+document.addEventListener("click", (e) => {
+  const w = e.target.closest("[data-agw]"); if (w) { const k = +w.dataset.agw; S.agWeek = k ? addDays(S.agWeek || mondayOf(today()), 7 * k) : null; return render(); }
+  const s = e.target.closest("[data-agslot]"); if (s) sheetRdv(null, { debut: new Date(s.dataset.agslot).toISOString() });
+});
+matchMedia("(max-width:900px)").addEventListener("change", () => { if (!$("app").hidden && !S.setDirty) bgRender(); });
 function sheetRdv(id, preset) {
   openSheet(() => (id ? "Rendez-vous" : "Nouveau rendez-vous"), () => {
     const r = id ? byId("rdv", id) : Object.assign({ titre: "", type: "rdv", duree: 30, lieu: "", notes: "", debut: null }, preset || {});
@@ -1835,16 +2007,6 @@ function prospectHistory(p) {
 }
 
 /* ----- réglages : site + sauvegarde ----- */
-function reglagesExtra() {
-  const n = D.pub ? +D.pub.places_restantes : 5;
-  return `<div class="grid2 even" style="margin-top:16px">
-    <div class="card"><h2>Site internet</h2><p class="note" style="margin-bottom:12px">Nombre de places encore disponibles à −30 %. Le compteur s'affiche sur tissaweb.fr (à 0, il disparaît).</p>
-      <div class="fgrid"><label class="f">Places restantes<input id="sPlaces" type="number" min="0" max="20" value="${isNaN(n) ? 5 : n}"></label></div>
-      <div class="actions" style="margin-top:12px"><button class="btn" type="button" data-placessave>Mettre à jour le site</button></div></div>
-    <div class="card"><h2>Sauvegarde</h2><p class="note" style="margin-bottom:12px">Télécharge toutes vos données (clients, prospects, devis, factures, agenda, notes, mails) dans un fichier Excel. Pratique pour garder une copie ou pour ton comptable.</p>
-      <div class="actions"><button class="btn" type="button" data-export>Télécharger en Excel</button></div></div>
-  </div>`;
-}
 function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("Chargement impossible")); document.head.appendChild(s); }); }
 async function exportExcel(btn) {
   btn.disabled = true; const l = btn.textContent; btn.textContent = "Préparation…";
@@ -2025,6 +2187,30 @@ document.addEventListener("click", (e) => {
   if (t.id === "palette" && e.target === t) closeSearch();
 });
 
+/* ---------- Mails : raccourcis clavier (ordinateur) ---------- */
+function kbHelp() {
+  const r = (k, t) => `<li><span>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(" ou ")}</span>${t}</li>`;
+  openSheet("Raccourcis clavier des mails", () => `<ul class="kbd-list">${r("j ↓", "Conversation suivante")}${r("k ↑", "Conversation précédente")}${r("Entrée", "Ouvrir la conversation")}${r("r", "Répondre")}${r("e", "Archiver")}${r("/", "Chercher dans les mails")}${r("Échap", "Fermer la conversation, ou sortir d'un champ")}${r("?", "Afficher cette aide")}</ul><p class="note">Les raccourcis sont coupés pendant que tu écris dans un champ. <kbd>Ctrl</kbd> <kbd>K</kbd> ouvre la recherche générale depuis n'importe quelle page.</p>`);
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-kbhelp]")) kbHelp(); });
+document.addEventListener("keydown", (e) => {
+  if (S.view !== "messages" || $("app").hidden || phone() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+  if (!$("palette").hidden || !$("sheet").hidden) return;
+  if (typing) { if (e.key === "Escape") { e.preventDefault(); t.blur(); } return; }
+  const keys = Array.from(document.querySelectorAll(".ml-it")).map((a) => a.dataset.key), open = S.param ? S.param.toLowerCase() : null, cur = open || S.msgCur, i = keys.indexOf(cur);
+  const go = (k) => { if (!k) return; S.msgCur = k; if (open) { location.hash = "#messages/" + encodeURIComponent(k); return; } document.querySelectorAll(".ml-it").forEach((a) => a.classList.toggle("cur", a.dataset.key === k)); const a = document.querySelector(".ml-it.cur"); if (a) a.scrollIntoView({ block: "nearest" }); };
+  const k = e.key;
+  if (k === "j" || k === "ArrowDown") { e.preventDefault(); return go(keys[i < 0 ? 0 : Math.min(keys.length - 1, i + 1)]); }
+  if (k === "k" || k === "ArrowUp") { e.preventDefault(); return go(keys[i < 0 ? 0 : Math.max(0, i - 1)]); }
+  if (k === "Enter" && !open && (t === document.body || !t.closest("a,button,summary"))) { const x = S.msgCur && keys.includes(S.msgCur) ? S.msgCur : keys[0]; if (x) { e.preventDefault(); location.hash = "#messages/" + encodeURIComponent(x); } return; }
+  if (k === "r" && open) { e.preventDefault(); const b = document.querySelector(".mr-head [data-goreply]"); if (b) b.click(); return; }
+  if (k === "e" && cur && i >= 0) { e.preventDefault(); S.msgCur = keys[i + 1] || keys[i - 1] || null; return archiveConv(cur); }
+  if (k === "/") { e.preventDefault(); const q = $("qMsg"); if (q) q.focus(); return; }
+  if (k === "?") { e.preventDefault(); return kbHelp(); }
+  if (k === "Escape" && open) { e.preventDefault(); S.msgCur = open; location.hash = "#messages"; }
+});
+
 /* ================= thème clair / sombre ================= */
 function applyTheme(t) {
   const sys = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
@@ -2099,7 +2285,7 @@ async function start() {
   syncMail(); setInterval(() => { if (!document.hidden) syncMail(); }, 120000);
   registerSW();
   // rafraîchit tout au retour sur l'appli
-  document.addEventListener("visibilitychange", async () => { if (!document.hidden) { try { await loadAll(); if (S.cfgDirty || document.querySelector("[data-k]:focus")) return; bgRender(); } catch (e) {} } });
+  document.addEventListener("visibilitychange", async () => { if (!document.hidden) { try { await loadAll(); if (S.setDirty || document.querySelector("[data-k]:focus")) return; bgRender(); } catch (e) {} } });
 }
 
 /* ================= Pubs & perfs (fonction tw-perfs) ================= */
