@@ -847,6 +847,9 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
 .af-msg{margin:0;font-weight:600}
 @media (prefers-reduced-motion:reduce){.tn-blink,.hs-promo{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.topnote,.hero-student,.hero-student .hs-tissa{animation:none!important}}
+/* iPhone : pas de zoom au focus ; petits écrans (320px) : l'en-tête tient sans déborder */
+#avisForm input[type=text],#avisForm input[type=email],#avisForm select,#avisForm textarea{font-size:16px}
+@media (max-width:360px){.site-header .nav{gap:8px}.site-header .nav-cta{gap:4px}.site-header .logo{font-size:1.15rem;gap:6px}.site-header .logo .mark{width:40px!important;height:30px!important}}
 </style>
 </head>
 <body>
@@ -1513,7 +1516,7 @@ html:lang(ar) .eyebrow,html:lang(ar) .label,html:lang(ar) .kind{letter-spacing:0
         <label>Ton avis<textarea id="a-txt" required maxlength="800" rows="3" placeholder="Ce qui t'a plu, ce qu'on peut améliorer…"></textarea></label>
         <label class="af-ok"><input id="a-ok" type="checkbox" checked> J'accepte que mon prénom et mon avis soient publiés sur tissaweb.fr</label>
         <p class="af-pro" style="margin:0;font-size:.85rem;opacity:.8">🎁 Si tu as un compte TissAlternance à cette adresse, ton avis (positif ou négatif) débloque l'offre Pro de l'appli. Les avis publiés ici peuvent donc venir d'utilisateurs remerciés de cette façon.</p>
-        <input id="a-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+        <input id="a-hp" class="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button type="submit" class="btn btn-accent">Envoyer mon avis</button>
         <p id="avisMsg" class="af-msg" role="status" hidden></p>
       </form>

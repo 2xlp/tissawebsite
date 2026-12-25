@@ -25,21 +25,21 @@
   .ec h2{font:800 clamp(26px,4.5vw,36px)/1.1 var(--display);margin:40px 0 16px;text-align:center}
   .ec-packs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   @media(max-width:900px){.ec-packs{grid-template-columns:1fr}}
-  .pk{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:22px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);position:relative}
-  .pk.pk-top{border-color:var(--accent);box-shadow:0 20px 50px -24px rgba(14,148,118,.6)}
-  .pk .ruban{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font:700 12.5px var(--body);padding:5px 12px;border-radius:99px;white-space:nowrap}
-  .pk h3{margin:0;font:800 22px var(--display)}
-  .pk .px{font:800 44px/1 var(--display)}
-  .pk .px small{font:600 15px var(--body);color:var(--muted)}
-  .pk .sub{color:var(--muted);font-size:14px;margin:-4px 0 4px}
-  .pk ul{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:15px;flex:1;align-content:start}
-  .pk li::before{content:"✓ ";color:var(--accent);font-weight:800}
-  .pk .btn{margin-top:8px}
+  .ec-pk{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:22px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);position:relative}
+  .ec-pk.ec-pk-top{border-color:var(--accent);box-shadow:0 20px 50px -24px rgba(14,148,118,.6)}
+  .ec-pk .ruban{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font:700 12.5px var(--body);padding:5px 12px;border-radius:99px;white-space:nowrap}
+  .ec-pk h3{margin:0;font:800 22px var(--display)}
+  .ec-pk .px{font:800 44px/1 var(--display)}
+  .ec-pk .px small{font:600 15px var(--body);color:var(--muted)}
+  .ec-pk .sub{color:var(--muted);font-size:14px;margin:-4px 0 4px}
+  .ec-pk ul{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:15px;flex:1;align-content:start}
+  .ec-pk li::before{content:"✓ ";color:var(--accent);font-weight:800}
+  .ec-pk .btn{margin-top:8px}
   .lanc{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;background:linear-gradient(90deg,#0B1B33,#1d1752);color:#fff;border-radius:18px;padding:16px 20px;margin:0 0 18px;text-align:center}
   .lanc b{font:800 20px var(--display)}
   .lanc span{color:#A9B8D6;font-size:15px}
   .lanc i{font-style:normal;background:#FFD23F;color:#0B1B33;font:800 13px var(--body);padding:5px 10px;border-radius:99px}
-  .pk .lc{display:inline-block;align-self:flex-start;background:#FFF4C7;color:#7A5A00;font:700 12px var(--body);padding:4px 9px;border-radius:99px}
+  .ec-pk .lc{display:inline-block;align-self:flex-start;background:#FFF4C7;color:#7A5A00;font:700 12px var(--body);padding:4px 9px;border-radius:99px}
   .ec-why{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
   @media(max-width:820px){.ec-why{grid-template-columns:1fr}}
   .ec-why div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -95,7 +95,7 @@
   <h2>Des prix pensés pour les écoles</h2>
   <div class="lanc"><i>🚀 TARIF DE LANCEMENT</i><b>Réservé aux 10 premières écoles</b><span>Prix garanti pendant toute la première année · 30 jours d'essai offerts</span></div>
   <div class="ec-packs">
-    <div class="pk">
+    <div class="ec-pk">
       <span class="lc">Tarif de lancement</span>
       <h3>Pack Classe</h3>
       <div class="px">99 € <small>/ an</small></div>
@@ -103,7 +103,7 @@
       <ul><li>1 classe, jusqu'à 35 élèves</li><li>Offre Pro pour tous les élèves</li><li>Tableau de bord du prof</li><li>Export Excel du suivi</li></ul>
       <a class="btn btn-ghost" href="#essai">Essayer 30 jours gratuits</a>
     </div>
-    <div class="pk pk-top">
+    <div class="ec-pk ec-pk-top">
       <span class="ruban">Le plus choisi</span>
       <span class="lc">Tarif de lancement</span>
       <h3>Pack École</h3>
@@ -112,7 +112,7 @@
       <ul><li>Classes et élèves illimités</li><li>Offre Pro pour tous les élèves</li><li>Un tableau de bord par classe</li><li>Présentation de l'appli à vos élèves (Dijon et alentours, ou en visio)</li><li>Aide prioritaire par mail</li></ul>
       <a class="btn btn-accent" href="#essai">Essayer 30 jours gratuits</a>
     </div>
-    <div class="pk">
+    <div class="ec-pk">
       <h3>Pack Réseau</h3>
       <div class="px">Sur devis</div>
       <p class="sub">CFA multi-sites, réseaux d'écoles</p>

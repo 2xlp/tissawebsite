@@ -77,7 +77,8 @@
     };
   })();
   CNT("view");
-  function toast(t) { var el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
+  function msgReseau(t) { return /^(Failed to fetch|Load failed|NetworkError)/.test(t) ? "Pas de connexion. Vérifie ton réseau et réessaie." : t; }
+  function toast(t) { var el = $("#toast"); el.textContent = msgReseau(t); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
   /* ---------- animations "en direct" ---------- */
   var CALME = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function compte(el, fin, ms) {
@@ -395,7 +396,7 @@
       if (page === 1) pousseCompte();
     } catch (e) {
       scan(false);
-      if (page === 1) list.innerHTML = '<div class="empty"><b>Oups</b>' + esc(e.message) + '</div>';
+      if (page === 1) list.innerHTML = '<div class="empty"><b>Oups</b>' + esc(msgReseau(e.message)) + '</div>';
       else toast(e.message);
       $("#r-resume").textContent = "La recherche n'a pas marché.";
     } finally { R.loading = false; $("#r-more").disabled = false; }
@@ -1200,6 +1201,7 @@
   var cur = null, curDoc = "mail";
   function openSheet(x, doc) {
     if (!x) return;
+    if (!S.profil) { toast("Remplis ton profil (1 min) pour postuler"); tab("profil", true); return; }
     cur = x; var id = keyOf(x), s = S.suivi[id];
     $("#sh-title").textContent = nomCourt(x.nom);
     $("#sh-sub").textContent = [x.activite, x.ville].filter(Boolean).join(" · ");
@@ -1417,7 +1419,6 @@
   function ofRang() { return S.pass && S.pass.admin ? 2 : OFFRES[tier() || "gratuit"].r; }
   function ofMaj() {
     var r = ofRang();
-    $("#of-compte").addEventListener("click", function () { $("#paywall").hidden = true; ouvreCompte(); });
   $$(".of-plan").forEach(function (c) {
       var k = c.dataset.plan, o = OFFRES[k];
       var bloque = o.r < r || (k === "essentiel" && (ofWhy === "envoi" || ofWhy === "kit"));
@@ -1450,6 +1451,7 @@
     ofMaj();
     $("#paywall").hidden = false; document.body.style.overflow = "hidden";
   }
+  $("#of-compte").addEventListener("click", function () { $("#paywall").hidden = true; ouvreCompte(); });
   $$(".of-plan").forEach(function (c) { c.addEventListener("click", function () { if (c.disabled) return; ofChoix = c.dataset.plan; ofMaj(); }); });
   $("#of-go").addEventListener("click", function (e) { if (this.dataset.close) { e.preventDefault(); $("#paywall").hidden = true; document.body.style.overflow = ""; } });
   $$("[data-close-pw]").forEach(function (b) { b.addEventListener("click", function () { $("#paywall").hidden = true; document.body.style.overflow = ""; }); });
@@ -1571,8 +1573,7 @@
     if (!S.suivi[keyOf(x)] && suiviPlein()) { paywall("suivi"); return; }
     btn.disabled = true; var old = btn.textContent; btn.textContent = "Envoi en cours…";
     try {
-      var id = keyOf(x), s = S.suivi[id] || (S.suivi[id] = { e: x, statut: "envoye", date: new Date().toISOString(), textes: {} });
-      statEvt(x, "envoi");
+      var id = keyOf(x), s = S.suivi[id] || { e: x, statut: "envoye", date: new Date().toISOString(), textes: {} }, relance = curDoc === "relance";
       if (m === "lba") {
         var msg = curDoc === "lettre" ? $("#sh-texte").value : (s.textes && s.textes.lettre) || texteLettre(S.profil, x);
         CNT("alt_envoi");
@@ -1587,7 +1588,9 @@
           attachments: [{ name: PJ.cv.name, content: await dataUrl(PJ.cv) }, { name: PJ.lettre.name, content: await dataUrl(PJ.lettre) }], relance: rel });
         s.via = d.via === "gmail" ? "gmail" : "auto"; s.envoiId = d.id; s.relanceAuto = d.relance_at || null;
       }
-      s.statut = "envoye"; s.date = s.date || new Date().toISOString(); s.to = $("#sh-to").value.trim();
+      S.suivi[id] = s; statEvt(x, "envoi"); // inscrit au suivi seulement si l'envoi a réussi
+      if (relance) { s.relance = new Date().toISOString(); s.statut = "relance"; } else s.statut = "envoye";
+      s.date = s.date || new Date().toISOString(); s.to = $("#sh-to").value.trim();
       s.doc = curDoc === "relance" ? "mail" : curDoc; s.textes = s.textes || {}; s.textes[curDoc] = $("#sh-texte").value;
       save(); closeSheet(); renderList(); badge();
       toast(m === "lba" ? "Candidature envoyée ! Le recruteur te répondra par mail." : "Candidature envoyée" + (s.via === "gmail" ? " depuis ton Gmail" : "") + " !" + (s.relanceAuto ? " Relance auto dans 7 jours." : ""));

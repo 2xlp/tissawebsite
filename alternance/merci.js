@@ -16,6 +16,6 @@
         document.getElementById("m-s").textContent = "Un reçu t'a été envoyé par mail. Sur un autre appareil, utilise « Récupérer mon Pass » avec " + d.email + ".";
         setTimeout(function () { location.replace("/alternance/?pass=ok"); }, 2200);
       })
-      .catch(function (e) { if (++essais < 4 && /pas encore validé/.test(e.message)) return setTimeout(go, 3000); fin("Activation impossible pour l'instant", e.message + " Ton paiement est bien enregistré : utilise « Récupérer mon Pass » dans l'appli avec ton adresse mail."); });
+      .catch(function (e) { var reseau = e instanceof TypeError; if (++essais < 4 && (reseau || /pas encore validé/.test(e.message))) return setTimeout(go, 3000); fin("Activation impossible pour l'instant", (reseau ? "Pas de connexion." : e.message) + " Ton paiement est bien enregistré : utilise « Récupérer mon Pass » dans l'appli avec ton adresse mail."); });
   })();
 })();
