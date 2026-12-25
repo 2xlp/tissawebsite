@@ -114,6 +114,8 @@
     document.body.appendChild(box); setTimeout(function () { box.remove(); }, 3400);
   }
   function jours(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); }
+  /* compteurs venus du serveur : toujours des nombres avant d'être additionnés ou affichés */
+  function num(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.floor(v) : 0; }
   function dateFr(iso) { return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); }
   function nomCourt(n) { var s = String(n || "").replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, "").trim(); return s || n; }
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
@@ -137,7 +139,7 @@
     if (name === "accueil") $$(".tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === "accueil")); b.tabIndex = b.dataset.tab === "accueil" ? 0 : -1; });
     if (!depuisHisto && av !== name) {
       var url = location.pathname + location.search + PH[name];
-      if (av === null) history.replaceState({ pg: name }, "", url); else history.pushState({ pg: name }, "", url);
+      if (av === null || (history.state && history.state.fiche)) history.replaceState({ pg: name }, "", url); else history.pushState({ pg: name }, "", url);
     }
     if (av !== name) scrollTo(0, 0);
     if (av !== null && av !== name) CNT("alt_page_" + name);
@@ -1220,6 +1222,7 @@
     chargeContact(x);
     $("#sh-done").textContent = s ? "Enregistrer" : "J'ai envoyé ma candidature moi-même";
     $("#sheet").hidden = false; document.body.style.overflow = "hidden";
+    if (!(history.state && history.state.fiche)) history.pushState({ pg: PAGE, fiche: 1 }, "", location.href);
     setDoc(doc || "mail").then(prepare);
     setTimeout(function () { $(".x", $("#sheet")).focus(); }, 50);
   }
@@ -1302,7 +1305,16 @@
     $$("[data-ctm]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
     toast("Adresse ajoutée");
   });
-  function closeSheet() { tapeFin(); $("#sheet").hidden = true; document.body.style.overflow = ""; cur = null; PJ = { cv: null, lettre: null }; ojMaj(); }
+  function cacheSheet() { tapeFin(); $("#sheet").hidden = true; document.body.style.overflow = ""; cur = null; PJ = { cv: null, lettre: null }; ojMaj(); }
+  var ficheRetour = false;
+  function closeSheet() { cacheSheet(); if (history.state && history.state.fiche) { ficheRetour = true; history.back(); } }
+  /* bouton Retour : il ferme la fiche, sans changer la page derrière (en capture : avant les autres écouteurs) */
+  addEventListener("popstate", function (e) {
+    var fermee = ficheRetour; ficheRetour = false;
+    if (!fermee && ($("#sheet").hidden || (e.state && e.state.fiche))) return;
+    if (!fermee) cacheSheet();
+    e.stopImmediatePropagation();
+  }, true);
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
   $$("[data-doc]").forEach(function (b) { b.addEventListener("click", function () { setDoc(b.dataset.doc).then(prepare); }); });
@@ -1369,7 +1381,7 @@
       .catch(function (e) { if (e && e.name !== "AbortError") toast("Partage impossible ici : télécharge les PDF"); });
   });
   $("#sh-dl-lettre").addEventListener("click", async function () { try { var f = PJ.lettre || await lettreFichier(); dl(f, f.name); } catch (e) { toast(e.message); } });
-  $("#sh-dl-cv").addEventListener("click", async function () { try { var f = PJ.cv || await cvFichier(); if (!f) { closeSheet(); tab("cv", true); return toast("Ajoute d'abord ton CV"); } dl(f, f.name); } catch (e) { toast(e.message); } });
+  $("#sh-dl-cv").addEventListener("click", async function () { try { var f = PJ.cv || await cvFichier(); if (!f) { cacheSheet(); tab("cv", true); return toast("Ajoute d'abord ton CV"); } dl(f, f.name); } catch (e) { toast(e.message); } });
   $("#sh-copy-objet").addEventListener("click", async function () { try { await navigator.clipboard.writeText($("#sh-objet").value); toast("Objet copié"); } catch (e) { toast("Copie impossible"); } });
   $("#sh-copy").addEventListener("click", async function () {
     var t = $("#sh-texte").value;
@@ -4526,7 +4538,9 @@
     }
     b.innerHTML = '<p class="obj-t">Chargement…</p>';
     try {
-      var d = await api4("promo", { membre: S.promo.membre }); passPromo(d); majFerme(d);
+      var d = await api4("promo", { membre: S.promo.membre });
+      d.membres.forEach(function (x) { var s = x.stats = x.stats || {}; s.cand = num(s.cand); s.ent = num(s.ent); s.niv = num(s.niv); });
+      passPromo(d); majFerme(d);
       var m = d.membres.slice().sort(function (a, c) { return (c.stats.ok - a.stats.ok) || (c.stats.cand - a.stats.cand); });
       var trouve = m.filter(function (x) { return x.stats.ok; }).length;
       PISTES = d.pistes || [];

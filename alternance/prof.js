@@ -7,6 +7,16 @@
   try { bienvenue = sessionStorage.getItem("tw-ecole-new") === code; sessionStorage.removeItem("tw-ecole-new"); } catch (e) {}
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jours(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); }
+  /* compteurs venus du serveur : toujours des nombres avant d'être additionnés ou affichés */
+  function num(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.floor(v) : 0; }
+  function compteursNum(d) {
+    (d.membres || []).forEach(function (m) {
+      var s = m.stats, f = m.fiche;
+      if (s) { s.cand = num(s.cand); s.rep = num(s.rep); s.ent = num(s.ent); }
+      if (f) { f.arel = num(f.arel); f.semaine = num(f.semaine); f.obj = num(f.obj); f.gardees = num(f.gardees); }
+    });
+    return d;
+  }
   function dateFr(iso) { return iso ? new Date(iso).toLocaleDateString("fr-FR") : ""; }
   /* équipe TissaWeb sur l'espace d'une école : lecture seule, sauf si l'école a demandé de l'aide */
   var EQUIPE = (function () {
@@ -91,7 +101,7 @@
   function dessineClasses() {
     var el = document.getElementById("pf-classes"); if (!el || !CL) return;
     el.innerHTML = '<span class="pf-cls-t">Vos classes</span>' + CL.classes.map(function (c) {
-      return '<button type="button" class="pf-cl' + (c.actuelle ? " on" : "") + '" data-classe="' + esc(c.prof_code) + '"' + (c.actuelle ? ' aria-current="page"' : "") + ">" + esc(c.nom) + " <small>" + c.membres + "</small></button>";
+      return '<button type="button" class="pf-cl' + (c.actuelle ? " on" : "") + '" data-classe="' + esc(c.prof_code) + '"' + (c.actuelle ? ' aria-current="page"' : "") + ">" + esc(c.nom) + " <small>" + num(c.membres) + "</small></button>";
     }).join("") + '<button type="button" class="pf-cl pf-cl-new" data-classe-new>＋ Nouvelle classe</button>' +
       '<form class="pf-cl-form" id="pf-cl-form" hidden><input id="pf-cl-nom" maxlength="60" placeholder="Nom de la classe (ex. BTS MCO 2e année)" required><button class="btn btn-accent" type="submit">Créer</button><button class="btn btn-ghost" type="button" data-classe-annule>Annuler</button></form>' +
       (CL.peut_creer ? "" : '<p class="pf-cl-info" id="pf-cl-info" hidden>' + (CL.essai ? "✨ " : "") + esc(CL.raison || "") + (CL.essai ? ' <a href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack École TissAlternance – " + ((D && D.promo && D.promo.ecole) || "")) + '">En savoir plus</a>' : "") + "</p>");
@@ -130,7 +140,7 @@
   });
   function charge() {
     if (!/^[A-Za-z0-9]{12,20}$/.test(code)) { box.innerHTML = '<div class="empty"><b>Lien incomplet</b>Vérifiez que vous avez copié le lien en entier, ou <a href="ecoles.html#essai">créez votre espace école</a>.</div>'; return; }
-    api("prof").then(function (d) { D = d; try { if (!EQUIPE) localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); classes(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
+    api("prof").then(function (d) { D = compteursNum(d); try { if (!EQUIPE) localStorage.setItem("tw-ecole-espace", code); } catch (x) {} rendu(); classes(); }).catch(function (e) { box.innerHTML = '<div class="empty"><b>Espace école indisponible</b>' + esc(e.message) + "</div>"; });
   }
 
   /* --- lecture d'une liste collée (Excel, CSV, ou une adresse par ligne) --- */
@@ -353,7 +363,7 @@
     var el = document.getElementById("pf-an-list"), rs = document.getElementById("pf-an-res"), mo = document.getElementById("pf-an-more"); if (!el) return;
     var d = AN.data;
     if (!d) return;
-    rs.innerHTML = "<b>" + d.total + "</b> annonce" + (d.total > 1 ? "s" : "") + " d'alternance à moins de " + d.rayon + " km de " + esc(d.commune.nom) + (d.nouveaux && !d.jours ? ", dont <b>" + d.nouveaux + "</b> de moins de 48 h" : "") + ", les plus récentes d'abord.";
+    rs.innerHTML = "<b>" + num(d.total) + "</b> annonce" + (d.total > 1 ? "s" : "") + " d'alternance à moins de " + num(d.rayon) + " km de " + esc(d.commune.nom) + (d.nouveaux && !d.jours ? ", dont <b>" + num(d.nouveaux) + "</b> de moins de 48 h" : "") + ", les plus récentes d'abord.";
     el.innerHTML = AN.items.length ? AN.items.map(function (x) { return anCard(x, false); }).join("") : '<div class="empty">Aucune annonce ici pour ces critères. Élargissez le rayon ou choisissez « Tous les secteurs ».</div>';
     mo.hidden = AN.page >= AN.pages;
   }
@@ -483,7 +493,7 @@
       (n ? '<div class="pf-f" role="group" aria-label="Filtrer">' + [["tous", "Tous"], ["aider", "⚠️ À aider"], ["act", "📨 Cherchent"], ["ent", "🎤 En entretien"], ["ok", "✅ Ont trouvé"]].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (filtre === f[0]) + '">' + f[1] + " <small>" + nb(f[0]) + "</small></button>"; }).join("") + "</div>" : "") +
       '<p class="pf-cl-info" id="pf-pdf-info" hidden>✨ Le rapport d\'insertion en PDF (taux d\'insertion, candidatures, entretiens, détail par élève) est inclus dans le Pack Classe et le Pack École : idéal pour votre direction et vos indicateurs Qualiopi. <a href="mailto:equipe@tissaweb.fr?subject=' + encodeURIComponent("Pack TissAlternance – " + (p.ecole || p.nom)) + '">En savoir plus</a></p>' +
       (n ? '<div class="pf-w"><table><thead><tr><th data-t="prenom">Élève</th><th data-t="statut">Situation</th><th data-t="cand" class="n">Candidatures</th><th class="n">Réponses</th><th class="n">Entretiens</th><th data-t="maj">Dernière activité</th></tr></thead><tbody>' +
-        lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return '<tr class="pf-row" data-vc="' + i + '"><td><b>' + esc(x.nom || x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '<br><button type="button" class="pf-vc" data-vc="' + i + '">👁 Voir sa fiche</button></td><td><span class="st ' + st[1] + '">' + st[2] + '</span>' + alertes(x) + '</td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + ficheHtml(x) + "</td></tr>"; }).join("") +
+        lm.map(function (x, i) { var s = x.stats || {}, st = statut(x), cs = x.cands || []; return '<tr class="pf-row" data-vc="' + i + '"><td><b>' + esc(x.nom || x.prenom) + "</b>" + (s.metier ? "<br><small>" + esc(s.metier) + "</small>" : "") + '<br><button type="button" class="pf-vc" data-vc="' + i + '">👁 Voir sa fiche</button></td><td><span class="st ' + st[1] + '">' + esc(st[2]) + '</span>' + alertes(x) + '</td><td class="n">' + (s.cand || 0) + '</td><td class="n">' + (s.rep || 0) + '</td><td class="n">' + (s.ent || 0) + "</td><td>" + esc(dateFr(x.maj)) + "</td></tr>" + '<tr class="pf-cd" id="pf-cd-' + i + '" hidden><td colspan="6">' + ficheHtml(x) + "</td></tr>"; }).join("") +
         "</tbody></table></div>" : '<div class="empty"><b>Aucun élève inscrit pour l\'instant</b>Invitez-les juste au-dessus : seuls les élèves invités par mail peuvent rejoindre la classe.</div>') +
       (n && !lm.length ? '<div class="empty">Aucun élève dans ce filtre.</div>' : "") +
       blocRecrute() + blocEntreprises(m) +

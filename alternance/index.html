@@ -11,6 +11,9 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tissaweb.fr/alternance/">
 <meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://tissaweb.fr/alternance/presentation.jpg">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
 <meta name="theme-color" content="#0B1B33">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -510,7 +513,7 @@
       <button type="button" class="tool tool-hot" id="s-toile"><i aria-hidden="true">🕸️</i><span><b>Ma toile</b><small>L'image de ta recherche, à poster en story</small></span></button>
       <button type="button" class="tool" id="s-promo"><i aria-hidden="true">🎓</i><span><b id="s-promo-t">Ma promo</b><small id="s-promo-s">Cherchez ensemble avec ta classe et partagez vos pistes</small></span></button>
       <button type="button" class="tool" id="s-check"><i aria-hidden="true">✅</i><span><b>Mes démarches</b><small id="s-check-s">Contrat, école, aides au logement… rien oublier</small></span></button>
-      <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes, et l'offre Pro t'est offerte</small></span></button>
+      <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes. Offre Pro (envois auto illimités, entretien blanc, 14 modèles de CV) offerte aux 20 premiers avis, positifs ou négatifs, compte créé depuis 24 h.</small></span></button>
       <button type="button" class="tool" id="s-sal"><i aria-hidden="true">💶</i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
       <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true">🕷️</i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>
       <button type="button" class="tool" id="s-kit"><i aria-hidden="true">🎤</i><span><b>Kit entretien</b><small>15 questions, conseils, mail de remerciement</small></span><em class="lock" data-lock="pro">Pro</em></button>
@@ -807,7 +810,7 @@
     <textarea id="av-txt" rows="3" maxlength="800" placeholder="Ce qui t'a plu, ce qui bloque… (facultatif)"></textarea>
     <label class="av-ok"><input type="checkbox" id="av-pub" checked> J'accepte que mon prénom et mon avis soient publiés sur tissaweb.fr</label>
     <button class="btn btn-accent btn-wide" type="submit" id="av-go">Envoyer mon avis</button>
-    <p class="av-pro" hidden>🎁 Pour te remercier, ton avis (positif ou négatif) débloque l'offre <b>Pro</b> : réservé aux <b>20 premiers avis</b>, plus que <b id="av-rest">…</b> places. Compte créé depuis au moins 24 h.</p>
+    <p class="av-pro" hidden>🎁 Pour te remercier, ton avis (positif ou négatif) débloque l'offre <b>Pro</b> : réservé aux <b>20 premiers avis</b>, plus que <b id="av-rest">…</b> places. Compte créé depuis au moins 24 h.<br>Avec Pro : envois automatiques illimités (relance auto pour les envois par mail), kit et entretien blanc, 14 modèles de CV, suivi illimité.</p>
     <p class="av-err" id="av-err" hidden></p>
   </form>
 </div>
@@ -894,6 +897,6 @@
 <script src="cv.js" defer></script>
 <script src="cartes-data.js?v=9" defer></script>
 <script src="cartes-cursus.js?v=9" defer></script>
-<script src="app.js?v=187" defer></script>
+<script src="app.js?v=188" defer></script>
 </body>
 </html>

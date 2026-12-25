@@ -48,7 +48,7 @@
     ".twc-row b{display:block;color:#0C1310}.twc-row span{font-size:14px;color:#33403A}" +
     ".twc-row input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#0B7A55}" +
     ".twc .twc-save{display:none}.twc.perso .twc-save{display:block;width:100%;margin-top:8px}" +
-    "@media (max-width:480px){.twc{padding:16px;font-size:14px}.twc button{font-size:14px;padding:10px 6px}}@media (max-width:330px){.twc-btns{grid-template-columns:1fr}}" +
+    "@media (max-width:480px){.twc{left:8px;right:8px;bottom:8px;padding:10px 12px;font-size:12.5px;line-height:1.4;max-height:calc(100% - 16px);overflow:auto}.twc h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.twc p{margin:0 0 8px}.twc button{font-size:13.5px;padding:8px 4px}}@media (max-width:330px){.twc-btns{grid-template-columns:1fr}}" +
     "[data-theme=dark] .twc{background:#141C18;color:#EBEEF1;border-color:#7D8C85}[data-theme=dark] .twc h2,[data-theme=dark] .twc-row b{color:#EBEEF1}" +
     "[data-theme=dark] .twc p,[data-theme=dark] .twc-row span{color:#AEBBB4}[data-theme=dark] .twc a{color:#3DDC97}" +
     "[data-theme=dark] .twc button{background:#EBEEF1;color:#0C1310;border-color:#EBEEF1}";
