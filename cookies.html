@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/seo.css">
 <link rel="stylesheet" href="/legal.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebPage", "name": "Politique de cookies", "url": "https://tissaweb.fr/cookies.html", "inLanguage": "fr-FR", "dateModified": "2026-11-08", "isPartOf": {"@type": "WebSite", "name": "TissaWeb", "url": "https://tissaweb.fr/"}, "publisher": {"@id": "https://tissaweb.fr/#entreprise"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://tissaweb.fr/"}, {"@type": "ListItem", "position": 2, "name": "Politique de cookies", "item": "https://tissaweb.fr/cookies.html"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebPage", "name": "Politique de cookies", "url": "https://tissaweb.fr/cookies.html", "inLanguage": "fr-FR", "dateModified": "2026-12-25", "isPartOf": {"@type": "WebSite", "name": "TissaWeb", "url": "https://tissaweb.fr/"}, "publisher": {"@id": "https://tissaweb.fr/#entreprise"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://tissaweb.fr/"}, {"@type": "ListItem", "position": 2, "name": "Politique de cookies", "item": "https://tissaweb.fr/cookies.html"}]}]</script>
 <style>
 /* Tissa : animation du logo */
 .tissa-logo{transform-origin:50% 15%;animation:tissaBob 3.2s ease-in-out infinite}
@@ -30,10 +30,10 @@
 <main id="contenu" class="legal wrap">
 <nav class="crumbs" aria-label="Fil d'Ariane"><ol><li><a href="/">Accueil</a></li><li aria-current="page">Politique de cookies</li></ol></nav>
 <h1>Politique de cookies</h1>
-<p class="maj">Dernière mise à jour : <time datetime="2026-11-08">8 novembre 2026</time></p>
+<p class="maj">Dernière mise à jour : <time datetime="2026-12-25">25 décembre 2026</time></p>
 <p class="intro">Ce site ne contient ni publicité, ni bouton de réseau social, ni traceur d'une autre entreprise. Les polices de caractères sont hébergées chez nous : votre navigateur ne contacte pas Google.</p>
 <h2>1. Ce qui est enregistré sur votre appareil</h2>
-<p>Nous n'utilisons pas de cookies au sens strict, mais le stockage local de votre navigateur. La loi les traite de la même façon (article 82 de la loi Informatique et Libertés, transposant l'article 5.3 de la directive 2002/58/CE « ePrivacy »).</p>
+<p>Nous utilisons surtout le stockage local de votre navigateur ; un seul cookie au sens strict existe, dans la version Cursus de l'appli TissAlternance (voir plus bas). La loi les traite de la même façon (article 82 de la loi Informatique et Libertés, transposant l'article 5.3 de la directive 2002/58/CE « ePrivacy »).</p>
 <div class="tbl" role="region" aria-labelledby="t-ck" tabindex="0">
 <table>
 <caption id="t-ck">Éléments stockés sur votre appareil</caption>
@@ -45,6 +45,32 @@
 <tr><th scope="row"><code>tw-lang</code></th><td>Langue que vous avez choisie</td><td>Jusqu'à ce que vous la changiez</td><td>Non requis (demandé par vous)</td></tr>
 <tr><th scope="row"><code>hw-off</code>, <code>hw-torch</code></th><td>Ne pas rejouer une animation déjà vue</td><td>Fermeture de l'onglet</td><td>Non requis (fonctionnement)</td></tr>
 <tr><th scope="row"><code>tw-s</code></th><td>Identifiant aléatoire pour compter les visites (mesure d'audience)</td><td>Fermeture de l'onglet</td><td><strong>Oui</strong> : déposé seulement si vous acceptez</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="appli">Appli TissAlternance (tissaweb.fr/alternance)</h3>
+<p>Ces éléments ne sont créés que si vous utilisez l'appli, l'espace école ou l'espace équipe. Les clés <code>tw-noaudience</code> (ci-dessus) et <code>tw-admin</code> y sont aussi lues pour ne pas vous compter.</p>
+<div class="tbl" role="region" aria-labelledby="t-app" tabindex="0">
+<table>
+<caption id="t-app">Éléments stockés par l'appli TissAlternance</caption>
+<thead><tr><th scope="col">Nom</th><th scope="col">Rôle</th><th scope="col">Durée</th><th scope="col">Consentement</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>tw-alt</code></th><td>localStorage : ton profil, ton CV, tes textes, ton suivi, ta connexion au compte, ton Gmail connecté, ton Pass et ton identifiant de joueur</td><td>Jusqu'à la déconnexion ou l'effacement</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-cursus-jeu</code></th><td>localStorage : mêmes données, pour la version Cursus (jeu de la classe)</td><td>Jusqu'à l'effacement</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-mode</code>, <code>tw-cursus</code></th><td>localStorage et sessionStorage : rouvrir la bonne version de l'appli</td><td>Jusqu'à l'effacement (<code>tw-mode</code>) ; fermeture de l'onglet (<code>tw-cursus</code>)</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-cursus-nom</code></th><td>localStorage (Cursus) : ne pas redemander ton prénom</td><td>Jusqu'à l'effacement</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>twcj</code></th><td>Cookie (Cursus uniquement) : copie de secours de ton identifiant de joueur</td><td>1 an</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-al-…</code>, <code>tw-msg-…</code></th><td>localStorage (Cursus) : ne pas répéter une alerte ou une notification de message déjà vue</td><td>Jusqu'à l'effacement</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-alt-ref</code></th><td>localStorage : code de parrainage d'un lien d'invitation</td><td>Jusqu'à la connexion à un compte</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-inv</code>, <code>tw-auto-cl</code></th><td>sessionStorage : garder l'invitation d'une école le temps de te connecter et rejoindre la classe</td><td>Fermeture de l'onglet</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-alt-gstate</code>, <code>tw-alt-retour</code>, <code>tw-alt-login</code></th><td>sessionStorage : sécuriser et terminer la connexion avec Google</td><td>Fermeture de l'onglet</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-alt-rl</code>, <code>tw-alt-toast</code></th><td>sessionStorage : rechargement de l'appli et message à afficher après la récupération de tes données ou une session expirée</td><td>Fermeture de l'onglet</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-ecole-espace</code></th><td>localStorage : code de l'espace école ouvert sur cet appareil</td><td>Jusqu'à l'effacement</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-ecole-an-…</code></th><td>localStorage (espace école) : ville, rayon et secteur choisis pour chercher des annonces</td><td>Jusqu'à l'effacement</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-ecole-new</code>, <code>tw-eco-vu</code>, <code>tw-prof-edit-…</code></th><td>sessionStorage (espace école) : message de bienvenue, message déjà affiché, mode modification activé par l'équipe TissaWeb</td><td>Fermeture de l'onglet</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tw-admin</code></th><td>localStorage (équipe TissaWeb) : connexion à l'espace équipe ; ces visites ne sont pas comptées</td><td>Jusqu'à la déconnexion</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>tissalternance</code></th><td>IndexedDB : le CV que tu importes en PDF, gardé sur ton appareil</td><td>Jusqu'à l'effacement</td><td>Non requis (fonctionnement)</td></tr>
+<tr><th scope="row"><code>ta-v…</code></th><td>Cache du navigateur (service worker) : fichiers de l'appli, pour l'ouvrir même sans connexion</td><td>Jusqu'à la mise à jour suivante ou l'effacement</td><td>Non requis (fonctionnement)</td></tr>
 </tbody>
 </table>
 </div>
