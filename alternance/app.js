@@ -204,17 +204,8 @@
       S.quick = Object.assign({ contrat: "alternance", ville: "", q: "" }, S.quick || {}, { secteur: b.dataset.rsec });
       sel.value = b.dataset.rsec; CNT("alt_rdom"); majRdom(); R.data = null; search(1);
     });
-    /* Première visite sans profil : on arrive direct sur le swipe */
-    setTimeout(function () {
-      var qs = new URLSearchParams(location.search), autres = false;
-      qs.forEach(function (v, k) { if (!/^(utm_|ttclid|fbclid|gclid|source|lang)/.test(k)) autres = true; });
-      if (S.profil || S.quick || autres || (location.hash && location.hash !== "#") || CURSUS) { majRdom(); return; }
-      S.quick = { contrat: "alternance", secteur: "commerce", ville: "", q: "" };
-      S.zone = "france"; $$("[data-zone]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.zone === "france")); });
-      sel.value = "commerce"; window.__twAuto = true; CNT("alt_auto"); majRdom();
-      R.data = null; R.loading = false; tab("recherche"); if (!R.loading) search(1);
-      (function va(n) { setTimeout(function () { try { var l = $("#r-swipe"), st = $("#sw-stack"); if (l && l.offsetParent && st && st.children.length && !R.loading) { window.scrollTo({ top: l.getBoundingClientRect().top + scrollY - 70, behavior: "smooth" }); return; } } catch (x) {} if (n < 30) va(n + 1); }, 300); })(0);
-    }, 250);
+    /* 2027 : première visite sans profil, on reste sur l'accueil (quartier en 3D). Avant, l'appli ouvrait tout de suite le swipe. */
+    majRdom();
     /* Sans profil : une action sur une entreprise demande d'abord le profil */
     $("#r-list").addEventListener("click", function (e) {
       if (S.profil) return;
