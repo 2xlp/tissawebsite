@@ -55,3 +55,26 @@ footer a{color:var(--muted)}
 .checks li:last-child{border-bottom:0}
 .checks li::before{content:"✗";position:absolute;left:4px;top:9px;color:#B42318;font-weight:700}
 .alt a:not(.btn){color:#08603F}
+
+/* ===== Style 2027 : mêmes couleurs que l'accueil (menthe, bleu nuit, jaune) ===== */
+@font-face{font-family:"Alfa Slab One";font-display:swap;src:url(/fonts/alfa-slab-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Karla;font-display:swap;font-weight:200 800;src:url(/fonts/karla-latin-wght-normal.woff2) format("woff2")}
+:root{--bg:#fff;--bg-alt:#93e6c5;--surface:#fff;--ink:#14183a;--ink-2:#14183a;--muted:#3a3f63;--line:#14183a;--accent:#14183a;--accent-hover:#2fb98a;--web:#14183a;--display:"Alfa Slab One",Rockwell,serif;--body:Karla,system-ui,sans-serif}
+body{font-size:18px;line-height:1.55}
+h1,h2,h3,.logo,.price{font-weight:400;letter-spacing:0;line-height:1.16}
+.logo{font-weight:400}.logo em{color:inherit}
+.top{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:3px solid var(--ink)}
+.btn{border-radius:0;border:3px solid var(--ink);font-weight:800;min-height:48px;transition:none}.btn:hover{transform:none}
+.btn-accent:hover,.btn-outline:hover{background:#2fb98a;color:var(--ink);box-shadow:none}
+.hero{background:#93e6c5;color:var(--ink)}.hero h1 span,.hero p,.crumbs,.crumbs a{color:var(--ink)}
+.pills li{border:2px solid var(--ink);border-radius:0;color:var(--ink);background:#fff}
+section.alt{background:#ffd34d}.alt a:not(.btn){color:var(--ink)}
+.card,.faq details{border:3px solid var(--ink);border-radius:0}.price small{font-weight:700}
+.steps li{border-top:8px solid var(--ink)}.steps li:before{content:none}
+.cta{border-radius:0;padding-block:52px}.cta p{color:#fff}.cta .btn-accent{background:#2fb98a;color:var(--ink)}
+.links a{border:2px solid var(--ink);border-radius:0}.links a:hover{background:#2fb98a;color:var(--ink)}
+.links a[aria-current],.links a[aria-current]:hover,.alt .links a[aria-current]{background:var(--ink);color:#fff}
+.advice{border:3px solid var(--ink);border-radius:0}.advice p{color:var(--ink)}.checks li{border-bottom:2px solid var(--ink)}
+footer{border-top:3px solid var(--ink)}
+.mbar{background:#fff!important;backdrop-filter:none!important;border-top:3px solid var(--ink)!important}
+:focus-visible{outline:4px solid #d6336c;outline-offset:3px}
