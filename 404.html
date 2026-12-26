@@ -2,50 +2,21 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Page introuvable – TissaWeb</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page introuvable | TissaWeb</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0C1310">
+<meta name="theme-color" content="#0a0e2b">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
-
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/seo.css">
 <style>
-:root{--ink:#0C1310;--accent:#0B7A55;--web:#3DDC97;--muted:#9FAAA4}
-*{box-sizing:border-box}html,body{height:100%}
-body{margin:0;background:var(--ink);color:#fff;font-family:"Onest",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;position:relative;overflow:hidden}
-body:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
-.box{position:relative;max-width:520px;text-align:center}
-.logo{display:inline-flex;align-items:center;gap:10px;font:800 1.4rem "Schibsted Grotesk",sans-serif;color:#fff;text-decoration:none;letter-spacing:-.02em}
-.logo em{font-style:normal;color:var(--web)}
-.mark{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
-.code{font:800 clamp(5rem,22vw,9rem)/1 "Schibsted Grotesk",sans-serif;letter-spacing:-.05em;margin:38px 0 6px;background:linear-gradient(180deg,#fff,#5f6b65);-webkit-background-clip:text;background-clip:text;color:transparent}
-h1{font:700 1.6rem "Schibsted Grotesk",sans-serif;margin:0 0 12px;letter-spacing:-.02em}
-p{color:var(--muted);line-height:1.6;margin:0 0 30px}
-.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 22px;border-radius:12px;font-weight:600;text-decoration:none;transition:transform .15s,background .15s}
-.btn:hover{transform:translateY(-1px)}
-.btn-a{background:var(--accent);color:#fff}.btn-a:hover{background:#08603F}
-.btn-o{border:1px solid rgba(255,255,255,.2);color:#fff}.btn-o:hover{background:rgba(255,255,255,.06)}
-</style>
-<style>
-/* Tissa : animation du logo */
-.tissa-logo{transform-origin:50% 15%;animation:tissaBob 3.2s ease-in-out infinite}
-.logo:hover .tissa-logo{animation:tissaWiggle .7s ease-in-out}
-@keyframes tissaBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
-@keyframes tissaWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) scale(1.08)}40%{transform:rotate(12deg) scale(1.08)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
-@media (prefers-reduced-motion:reduce){.tissa-logo{animation:none!important}}
+body{min-height:100vh;background:radial-gradient(60% 60% at 50% 80%,#5b4a8a 0,#5b4a8a00),linear-gradient(#0a0e2b,#37366f);display:grid;place-items:center;padding:24px}
+main{max-width:620px;text-align:center}main img{width:min(300px,70vw);height:auto;display:block;margin:0 auto -9px;position:relative}
+.bloc{background:#fff;border-radius:30px;box-shadow:0 40px 60px -30px #000;padding:32px 24px}ol{text-align:left;max-width:34ch;margin:0 auto 24px}.go{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 </style>
 </head>
 <body>
-<main class="box">
-  <a href="/" class="logo"><span class="mark" aria-hidden="true" style="background:none;border-radius:0;width:60px;height:40px"><img class="tissa-logo" src="/img/tissa-logo.png" alt="" width="60" height="40" style="width:100%;height:100%;display:block;object-fit:contain"></span><span>Tissa<em>Web</em></span></a>
-  <img src="/img/tissa.webp" alt="Tissa, la mascotte de TissaWeb" width="720" height="473" style="width:180px;height:auto;display:block;margin:18px auto 0">
-  <div class="code">404</div>
-  <h1>Cette page n'existe pas</h1>
-  <p>Tissa a fouillé toute sa toile, sans succès. Le lien est peut-être ancien ou mal recopié. Pas de souci : tout ce qu'il vous faut est sur la page d'accueil.</p>
-  <div class="btns"><a class="btn btn-a" href="/">Retour à l'accueil</a><a class="btn btn-o" href="/#contact">Demander un devis</a></div>
-</main>
-<script src="/i18n.js" defer></script>
+<main><img src="/img/tissa-net.webp" alt="" width="720" height="474"><div class="bloc"><h1>Cette boutique a déménagé.</h1><p>La page que vous cherchez n'existe pas ou plus.</p><div class="go"><a class="btn btn-accent" href="/">Aller à l'accueil</a><a class="btn btn-outline" href="/#contact">Nous écrire</a></div></div></main>
 <script src="/consent.js" defer></script>
 </body>
 </html>
