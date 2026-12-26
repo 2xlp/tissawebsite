@@ -497,6 +497,9 @@ fieldset{border-color:var(--line);box-shadow:var(--shadow)}
 .temoin figcaption{margin-top:8px;font-size:13.5px;color:#A3B2C4}
 .temoin figcaption b{color:#fff;font-weight:700}
 
+/* balancement de Tissa (radar, fin de liste, entretien blanc) */
+@keyframes tissaSwing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+
 /* ---------- Mode swipe ---------- */
 .r-mode{display:flex;gap:6px;background:#E4ECEA;padding:4px;border-radius:14px;margin:0 0 16px;width:max-content;max-width:100%}
 .rm{appearance:none;border:0;background:transparent;font:600 14px var(--body);color:var(--ink-2);padding:8px 14px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:38px;transition:background .2s,color .2s,box-shadow .2s}

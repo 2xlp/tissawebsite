@@ -22,6 +22,7 @@
     } catch (e) { return q; }
   })();
   if (CURSUS) { try { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.href = "manifest-cursus.webmanifest"; } catch (e) {} }
+  if (CURSUS) { var c27 = document.getElementById("css27"); if (c27) c27.remove(); } // le look 2027 est celui de TissAlternance : Cursus garde le sien
   if (CURSUS) document.documentElement.classList.add("cursus-jeu", "tc-on"); if (CURSUS) { var dN = new Date(); if (dN.getMonth() === 11 || (dN.getMonth() === 0 && dN.getDate() <= 6)) document.documentElement.classList.add("tc-noel"); }
   // version Cursus : d'autres cartes (univers du Bachelor) sur les mêmes numéros, le serveur ne change pas
   // LA carte ultime de Cursus : 1 seule existe, 1 chance sur 200 millions par carte (ou 5 éclats)
