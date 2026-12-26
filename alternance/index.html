@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://tissaweb.fr/alternance/presentation.jpg">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1080">
-<meta name="theme-color" content="#0B1B33">
+<meta name="theme-color" content="#0a0e2b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,40 +23,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="/img/favicon-tissa.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="app.css?v=180">
-<style>
-.hero{position:relative}
-.tissa-alt{position:absolute;top:0;right:4%;width:clamp(90px,13vw,190px);z-index:3;transform-origin:50% 0;animation:tissaSwing 4.5s ease-in-out infinite;pointer-events:none}
-.tissa-alt .fil{display:block;width:2px;height:clamp(24px,6vw,80px);margin:0 auto;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.7))}
-.tissa-alt img{display:block;width:100%;height:auto;margin-top:-6%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
-@keyframes tissaSwing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-@media (max-width:820px){.tissa-alt{width:70px;right:3%}}
-@media (prefers-reduced-motion:reduce){.tissa-alt{animation:none}}
-</style>
-<style>
-/* Tissa : animation du logo */
-.tissa-logo{transform-origin:50% 15%;animation:tissaBob 3.2s ease-in-out infinite}
-.logo:hover .tissa-logo{animation:tissaWiggle .7s ease-in-out}
-@keyframes tissaBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
-@keyframes tissaWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) scale(1.08)}40%{transform:rotate(12deg) scale(1.08)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
-@media (prefers-reduced-motion:reduce){.tissa-logo{animation:none!important}}
-</style>
-<style>
-.tissa-alt{animation:tissaDrop 1.3s cubic-bezier(.3,1.4,.5,1) both, tissaSwing 4.5s ease-in-out 1.3s infinite}
-@keyframes tissaDrop{0%{transform:translateY(-110%)}100%{transform:translateY(0)}}
-.tissa-bulle{animation:tissaPop .45s cubic-bezier(.3,1.6,.5,1) 1.4s both}
-@keyframes tissaPop{0%{opacity:0;transform:scale(.4) translateY(10px)}100%{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.tissa-alt,.tissa-bulle{animation:none!important}}
-</style>
+<link rel="stylesheet" href="app.css?v=181">
+<link rel="stylesheet" href="app-2027.css?v=1" id="css27">
 </head>
 <body data-noi18n>
 <a class="skip" href="#app">Aller à l'appli</a>
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="/alternance/" aria-label="TissAlternance, accueil"><img class="logo-mark tissa-logo" src="/img/tissa-logo.png" alt="" width="48" height="32" style="background:none;border-radius:0;object-fit:contain;width:48px;height:32px"><span>Tiss<b>Alternance</b></span></a>
+    <a class="logo" href="/alternance/" aria-label="TissAlternance, accueil"><img class="logo-mark tissa-logo" src="tissa-net.webp" alt="" width="48" height="32" style="background:none;border-radius:0;object-fit:contain;width:48px;height:32px"><span>Tiss<b>Alternance</b></span></a>
     <button class="pill pill-btn" id="install" hidden>Installer l'appli</button>
-    <a class="pill pill-btn pill-eco" href="ecoles.html">🏫 Écoles</a>
+    <a class="pill pill-btn pill-eco" href="ecoles.html">Écoles</a>
     <span class="pill" id="free">Gratuit</span>
     <button class="pill pill-btn pill-pass" id="pass-btn" hidden>Offres</button>
     <button class="pill pill-acc" id="adm-btn" hidden>Admin</button>
@@ -67,21 +44,34 @@
 </header>
 
 <section class="hero">
-  <div class="tissa-alt" aria-hidden="true"><span class="fil"></span><img src="/img/tissa.webp" alt="" width="720" height="473" decoding="async"></div>
   <div class="wrap hero-in">
     <div class="hero-txt">
-      <p class="eyebrow">Basée en Bourgogne · utilisable partout en France</p>
-      <h1>Trouve ton alternance ou ton job.<br><span>On fait le CV et les lettres.</span></h1>
-      <p class="lead">Alternance, CDI, CDD ou stage : TissAlternance trouve les entreprises qui emploient autour de chez toi, crée ton CV, écrit ta lettre de motivation à leur nom et te dit quand relancer. Toi, tu relis et tu envoies.</p>
+      <h1>Trouve ton alternance près de chez toi.</h1>
+      <p class="lead">Les entreprises, ton CV et ta lettre à leur nom. Toi, tu relis et tu envoies.</p>
+    </div>
+    <div class="q3d" id="q3d">
+      <div class="q3d-s" id="q3d-s" role="img" aria-label="Un petit quartier en 3D avec six entreprises et Tissa, l'araignée à casquette, au milieu. Un chemin lumineux mène à l'entreprise choisie."><img src="ico/quartier.webp" alt="" width="960" height="808" decoding="async" fetchpriority="high"></div>
+      <div class="q3d-l"><p aria-live="polite"><small>Touche un bâtiment</small><b id="q3d-t">Commerce / vente</b></p><button type="button" class="btn btn-clair" id="q3d-go">Voir ces entreprises</button></div>
+    </div>
+    <div class="hero-cta">
+      <button type="button" class="btn btn-accent" id="acc-go">Chercher des entreprises</button>
+      <button type="button" class="btn btn-clair" id="acc-cv">Faire mon CV</button>
+      <span class="hero-note">Alternance, CDI, CDD ou stage, partout en France. Gratuit pour commencer, sans compte obligatoire.</span>
+    </div>
+  </div>
+</section>
+
+<section class="acc" aria-label="Recherche rapide et présentation">
+  <div class="wrap">
       <form class="quick" id="quick" novalidate>
-        <p class="quick-t">Touche ton domaine, on te montre qui recrute 👇</p>
+        <p class="quick-t">Touche ton domaine, on te montre qui recrute</p>
         <div class="q-chips" id="q-chips">
-          <button type="button" data-sec="commerce">🛍️ Commerce / vente</button>
-          <button type="button" data-sec="informatique">💻 Informatique</button>
-          <button type="button" data-sec="compta">📊 Compta / gestion</button>
-          <button type="button" data-sec="marketing">📣 Marketing / com</button>
-          <button type="button" data-sec="maintenance">🔧 Maintenance / industrie</button>
-          <button type="button" data-sec="rh">🤝 RH</button>
+          <button type="button" data-sec="commerce"><img src="ico/commerce.webp" alt="" width="40" height="40">Commerce / vente</button>
+          <button type="button" data-sec="informatique"><img src="ico/informatique.webp" alt="" width="40" height="40">Informatique</button>
+          <button type="button" data-sec="compta"><img src="ico/compta.webp" alt="" width="40" height="40">Compta / gestion</button>
+          <button type="button" data-sec="marketing"><img src="ico/marketing.webp" alt="" width="40" height="40">Marketing / com</button>
+          <button type="button" data-sec="maintenance"><img src="ico/maintenance.webp" alt="" width="40" height="40">Maintenance / industrie</button>
+          <button type="button" data-sec="rh"><img src="ico/rh.webp" alt="" width="40" height="40">RH</button>
         </div>
         <p class="quick-or">ou précise ta ville :</p>
         <div class="quick-row">
@@ -92,16 +82,13 @@
         <small class="quick-n">Gratuit, sans compte. Ton profil, seulement quand tu veux postuler.</small>
       </form>
       <p class="live-stat" id="live-stat" hidden><i class="live-dot"></i><span><b id="ls-n">0</b> entreprises trouvées avec TissAlternance ces 7 derniers jours</span></p>
-      <div class="hero-cta">
-        <a class="btn btn-ghost" href="#app" data-go="profil">Ou créer mon profil complet</a>
-        <span class="hero-note">Gratuit pour commencer · sans compte obligatoire.</span>
-      </div>
-    </div>
-    <div class="hero-vis">
+      <p class="acc-prof"><a href="#app" data-go="profil">Ou créer mon profil complet</a></p>
+    <div class="acc-demo">
+      <div class="acc-dt"><h2>De la recherche à l'entretien, sur ton téléphone.</h2><p>Tu gardes les entreprises qui te plaisent, Tissa écrit la lettre, tu envoies depuis ton adresse et l'appli te dit quand relancer.</p></div>
       <figure class="demo" id="demo" aria-label="Vidéo de présentation : TissAlternance en 20 secondes">
         <div class="ph">
           <div class="ph-notch"></div>
-          <div class="ph-bar"><span class="ph-logo">🕷️ TissAlternance</span><span class="ph-live"><i></i>EN DIRECT</span></div>
+          <div class="ph-bar"><span class="ph-logo">TissAlternance</span><span class="ph-live"><i></i>EN DIRECT</span></div>
           <div class="ph-scr">
             <section class="dsc s1"><p class="d-k">Étape 1</p><b class="d-h">Tu cherches quoi&nbsp;?</b>
               <div class="d-in"><span>Domaine</span><b class="d-type" data-t="Comptabilité"></b></div>
@@ -129,14 +116,14 @@
         <blockquote>« Franchement super appli ! J'ai pu trouver facilement des entreprises qui recrutent en compta et leurs adresses mail, et ça m'a beaucoup aidée pour préparer mes candidatures (lettres de motivation et mails). »</blockquote>
         <figcaption><b>Louiza</b> · Mastère manager administratif et financier · Paris<small>Avis du 29 novembre 2026, laissé depuis l'appli · <a href="/confidentialite.html#avis">avis vérifiés</a> · a reçu l'offre Pro en remerciement de son avis</small></figcaption>
       </figure>
-      <button type="button" class="avis-rapide" data-avis-open>⭐ Tu as testé ? Laisse un avis rapide</button>
+      <button type="button" class="avis-rapide" data-avis-open>Tu as testé ? Laisse un avis rapide</button>
     </div>
   </div>
 </section>
 
 <section class="eco-band" aria-label="Pour les écoles">
   <div class="wrap eco-in">
-    <span class="eco-i">🏫</span>
+    <img class="eco-i" src="ico/ecole.webp" alt="" width="84" height="84" loading="lazy">
     <p><b>Vous êtes une école, un CFA ou une mission locale ?</b> Créez votre <b>espace école gratuit</b> : ajoutez vos élèves en un copier-coller, ils ont l'offre Pro, et vous voyez qui a trouvé son entreprise.</p>
     <a class="btn btn-accent" href="ecoles.html">Créer mon espace école</a>
   </div>
@@ -404,16 +391,16 @@
       <p id="r-resume">Remplis ton profil pour lancer la recherche.</p>
     </div>
     <div class="r-dom" id="r-dom" role="group" aria-label="Ton domaine" hidden>
-      <button type="button" class="chip" data-rsec="commerce">🛍️ Commerce</button>
-      <button type="button" class="chip" data-rsec="informatique">💻 Info</button>
-      <button type="button" class="chip" data-rsec="compta">📊 Compta</button>
-      <button type="button" class="chip" data-rsec="marketing">📣 Marketing</button>
-      <button type="button" class="chip" data-rsec="maintenance">🔧 Industrie</button>
-      <button type="button" class="chip" data-rsec="rh">🤝 RH</button>
+      <button type="button" class="chip" data-rsec="commerce"><img src="ico/commerce.webp" alt="" width="24" height="24">Commerce</button>
+      <button type="button" class="chip" data-rsec="informatique"><img src="ico/informatique.webp" alt="" width="24" height="24">Info</button>
+      <button type="button" class="chip" data-rsec="compta"><img src="ico/compta.webp" alt="" width="24" height="24">Compta</button>
+      <button type="button" class="chip" data-rsec="marketing"><img src="ico/marketing.webp" alt="" width="24" height="24">Marketing</button>
+      <button type="button" class="chip" data-rsec="maintenance"><img src="ico/maintenance.webp" alt="" width="24" height="24">Industrie</button>
+      <button type="button" class="chip" data-rsec="rh"><img src="ico/rh.webp" alt="" width="24" height="24">RH</button>
     </div>
     <div class="nom-k" role="group" aria-label="Je cherche">
-      <button type="button" class="chip" data-nomk="ent" aria-pressed="true">🏢 Une entreprise</button>
-      <button type="button" class="chip" data-nomk="ecole" aria-pressed="false">🎓 Une école / un CFA</button>
+      <button type="button" class="chip" data-nomk="ent" aria-pressed="true">Une entreprise</button>
+      <button type="button" class="chip" data-nomk="ecole" aria-pressed="false">Une école / un CFA</button>
     </div>
     <form class="nom-f" id="nom-f" role="search" autocomplete="off">
       <label class="sr" for="nom-q">Chercher une entreprise par son nom</label>
@@ -503,21 +490,21 @@
       <p>Chaque candidature envoyée arrive ici. On te dit quand relancer.</p>
     </div>
     <button type="button" class="classe-band" id="classe-band" hidden></button>
-    <button type="button" class="bonus-row" id="bonus-row" hidden><span class="br-i" aria-hidden="true">🎁</span><span class="br-t"><b>Bonus motivation</b><small>Chaque candidature envoyée te fait gagner un booster de Tissa Cards. Une alternance trouvée en rapporte 3 dorés.</small></span><span class="br-go">Voir</span></button>
+    <button type="button" class="bonus-row" id="bonus-row" hidden><span class="br-i" aria-hidden="true"><img src="ico/cadeau.webp" alt="" width="52" height="52" loading="lazy"></span><span class="br-t"><b>Bonus motivation</b><small>Chaque candidature envoyée te fait gagner un booster de Tissa Cards. Une alternance trouvée en rapporte 3 dorés.</small></span><span class="br-go">Voir</span></button>
     <div class="stats" id="s-stats"></div>
     <div class="tissa-lv" id="s-tissa"></div>
     <div class="obj" id="s-obj"></div>
     <div class="s-tools">
-      <button type="button" class="tool" id="s-notif"><i aria-hidden="true">🔔</i><span><b id="s-notif-t">Me prévenir sur mon téléphone</b><small id="s-notif-s">Relances, objectif de la semaine, entretiens</small></span></button>
-      <button type="button" class="tool tool-hot" id="s-cartes"><i aria-hidden="true">🎴</i><span><b>Boosters Tissa</b><small id="s-cartes-s">Gagne des boosters en postulant, ouvre-les, complète ta collection</small></span></button>
-      <button type="button" class="tool tool-hot" id="s-toile"><i aria-hidden="true">🕸️</i><span><b>Ma toile</b><small>L'image de ta recherche, à poster en story</small></span></button>
-      <button type="button" class="tool" id="s-promo"><i aria-hidden="true">🎓</i><span><b id="s-promo-t">Ma promo</b><small id="s-promo-s">Cherchez ensemble avec ta classe et partagez vos pistes</small></span></button>
-      <button type="button" class="tool" id="s-check"><i aria-hidden="true">✅</i><span><b>Mes démarches</b><small id="s-check-s">Contrat, école, aides au logement… rien oublier</small></span></button>
-      <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true">⭐</i><span><b>Donne ton avis</b><small>20 secondes. Offre Pro (envois auto illimités, entretien blanc, 14 modèles de CV) offerte aux 20 premiers avis, positifs ou négatifs, compte créé depuis 24 h.</small></span></button>
-      <button type="button" class="tool" id="s-sal"><i aria-hidden="true">💶</i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
-      <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true">🕷️</i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>
-      <button type="button" class="tool" id="s-kit"><i aria-hidden="true">🎤</i><span><b>Kit entretien</b><small>15 questions, conseils, mail de remerciement</small></span><em class="lock" data-lock="pro">Pro</em></button>
-      <button type="button" class="tool" id="s-export"><i aria-hidden="true">📊</i><span><b>Exporter en Excel</b><small>Tout ton suivi dans un tableau</small></span><em class="lock" data-lock="essentiel">Essentiel</em></button>
+      <button type="button" class="tool" id="s-notif"><i aria-hidden="true"><img src="ico/cloche.webp" alt="" width="48" height="48" loading="lazy"></i><span><b id="s-notif-t">Me prévenir sur mon téléphone</b><small id="s-notif-s">Relances, objectif de la semaine, entretiens</small></span></button>
+      <button type="button" class="tool tool-hot" id="s-cartes"><i aria-hidden="true"><img src="ico/cartes.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Boosters Tissa</b><small id="s-cartes-s">Gagne des boosters en postulant, ouvre-les, complète ta collection</small></span></button>
+      <button type="button" class="tool tool-hot" id="s-toile"><i aria-hidden="true"><img src="ico/toile.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Ma toile</b><small>L'image de ta recherche, à poster en story</small></span></button>
+      <button type="button" class="tool" id="s-promo"><i aria-hidden="true"><img src="ico/promo.webp" alt="" width="48" height="48" loading="lazy"></i><span><b id="s-promo-t">Ma promo</b><small id="s-promo-s">Cherchez ensemble avec ta classe et partagez vos pistes</small></span></button>
+      <button type="button" class="tool" id="s-check"><i aria-hidden="true"><img src="ico/check.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Mes démarches</b><small id="s-check-s">Contrat, école, aides au logement… rien oublier</small></span></button>
+      <button type="button" class="tool tool-star" id="s-avis"><i aria-hidden="true"><img src="ico/avis.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Donne ton avis</b><small>20 secondes. Offre Pro (envois auto illimités, entretien blanc, 14 modèles de CV) offerte aux 20 premiers avis, positifs ou négatifs, compte créé depuis 24 h.</small></span></button>
+      <button type="button" class="tool" id="s-sal"><i aria-hidden="true"><img src="ico/salaire.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Combien je vais gagner ?</b><small>Ton salaire d'alternant selon ton âge et ton année</small></span></button>
+      <button type="button" class="tool tool-hot" id="s-blanc"><i aria-hidden="true"><img src="ico/bulle.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Entretien blanc avec Tissa</b><small>Tissa joue le recruteur et te note sur 20</small></span><em class="lock" data-lock="pro">Pro</em></button>
+      <button type="button" class="tool" id="s-kit"><i aria-hidden="true"><img src="ico/micro.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Kit entretien</b><small>15 questions, conseils, mail de remerciement</small></span><em class="lock" data-lock="pro">Pro</em></button>
+      <button type="button" class="tool" id="s-export"><i aria-hidden="true"><img src="ico/export.webp" alt="" width="48" height="48" loading="lazy"></i><span><b>Exporter en Excel</b><small>Tout ton suivi dans un tableau</small></span><em class="lock" data-lock="essentiel">Essentiel</em></button>
     </div>
     <div id="s-list" class="list"></div>
   </section>
@@ -798,7 +785,7 @@
   <div class="sheet-bg" data-av-close></div>
   <form class="sheet-in av-in" id="av-form" novalidate>
     <button type="button" class="x av-x" data-av-close aria-label="Fermer">×</button>
-    <img class="hm-tissa" src="/img/tissa.webp" alt="" width="120" height="79">
+    <img class="hm-tissa" src="tissa-net.webp" alt="" width="120" height="79">
     <h2 id="av-t">Ton avis en 20 secondes</h2>
     <fieldset class="av-stars" aria-label="Ta note sur 5"><legend class="sr">Ta note</legend>
       <input type="radio" name="avn" id="avn5" value="5"><label for="avn5" title="5 étoiles">★</label>
@@ -861,7 +848,7 @@
 <div class="sheet hm" id="hm" role="dialog" aria-modal="true" aria-labelledby="hm-t" hidden>
   <div class="sheet-bg" data-hm-close></div>
   <div class="sheet-in hm-in">
-    <img class="hm-tissa" src="/img/tissa.webp" alt="" width="120" height="79">
+    <img class="hm-tissa" src="tissa-net.webp" alt="" width="120" height="79">
     <p class="hm-de">Message de Hugo, créateur de TissAlternance</p>
     <h2 id="hm-t"></h2>
     <p class="hm-txt" id="hm-txt"></p>
@@ -871,7 +858,7 @@
 <div class="sheet eb" id="eb" role="dialog" aria-modal="true" aria-labelledby="eb-t" hidden>
   <div class="sheet-bg" data-eb-close></div>
   <div class="sheet-in eb-in">
-    <div class="eb-head"><img src="/img/tissa.webp" alt="" width="54" height="36"><div><b id="eb-t">Entretien blanc</b><small id="eb-sub">Tissa joue le recruteur</small></div><button type="button" class="x" data-eb-close aria-label="Fermer">×</button></div>
+    <div class="eb-head"><img src="tissa-net.webp" alt="" width="54" height="36"><div><b id="eb-t">Entretien blanc</b><small id="eb-sub">Tissa joue le recruteur</small></div><button type="button" class="x" data-eb-close aria-label="Fermer">×</button></div>
     <div class="eb-pick" id="eb-pick">
       <p>Choisis l'entreprise pour laquelle tu veux t'entraîner :</p>
       <div id="eb-list" class="eb-list"></div>
@@ -897,6 +884,7 @@
 <script src="cv.js" defer></script>
 <script src="cartes-data.js?v=9" defer></script>
 <script src="cartes-cursus.js?v=9" defer></script>
-<script src="app.js?v=188" defer></script>
+<script src="app.js?v=189" defer></script>
+<script src="accueil.js?v=1" type="module"></script>
 </body>
 </html>
